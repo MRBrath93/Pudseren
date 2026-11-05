@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { Eye, EyeOff } from '@lucide/vue';
 import { useAuth } from '../composables/useAuth.js';
 import AppButton from '../components/atoms/AppButton.vue';
+import SafeButton from '../components/atoms/SafeButton.vue';
 import TextField from '../components/molecules/TextField.vue';
 import AuthLayout from '../components/templates/AuthLayout.vue';
 
@@ -20,18 +21,25 @@ const useRecoveryCode = ref(false);
 const error = ref('');
 const busy = ref(false);
 const codeField = ref(null);
+const safeButton = ref(null);
 
 async function submitPassword() {
+  if (busy.value) return;
   error.value = '';
   busy.value = true;
+  // Lyd og animation startes med det samme i trykket. Knappen venter med fluebenet, til login har svaret.
+  const login = auth.login(email.value, password.value);
+  const unlocked = new Promise((resolve) => safeButton.value.play(resolve, login));
   try {
-    const needsCode = await auth.login(email.value, password.value);
+    const needsCode = await login;
     password.value = '';
+    await unlocked; // brugeren sendes først videre, når fluebenet er vist
     if (!needsCode) return router.replace(auth.homeRoute.value);
     step.value = 'code';
     await nextTick();
     codeField.value?.focus();
   } catch (e) {
+    safeButton.value?.reset();
     error.value = e.message;
   } finally {
     busy.value = false;
@@ -98,9 +106,7 @@ function toggleRecovery() {
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <AppButton type="submit" size="large" :disabled="busy || !email || !password">
-        {{ busy ? 'Logger ind …' : 'Log ind' }}
-      </AppButton>
+      <SafeButton ref="safeButton" :disabled="busy || !email || !password">Log ind</SafeButton>
     </form>
   </AuthLayout>
 
