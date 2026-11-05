@@ -5,6 +5,9 @@ import { api } from '../api.js';
 // der kalder useAuth(), deler de samme data. Det er det, vi ellers ville bruge Pinia til.
 const user = ref(null);
 const loaded = ref(false);
+// Sat lige efter login, så forsiden kan vise sin intro (fx tallet der ruller op) én gang.
+// Ligger kun i hukommelsen, så en genindlæsning af siden nulstiller den.
+let justLoggedIn = false;
 
 const isChef = computed(() => user.value?.role === 'chef');
 
@@ -33,6 +36,7 @@ async function login(email, password) {
   const data = await api.post('/auth/login', { email, password });
   if (data.twoFactorRequired) return true;
   user.value = data.user;
+  justLoggedIn = true;
   return false;
 }
 
@@ -40,7 +44,15 @@ async function login(email, password) {
 async function verifyTwoFactor(payload) {
   const data = await api.post('/auth/2fa/verify', payload);
   user.value = data.user;
+  justLoggedIn = true;
   return data;
+}
+
+// Svarer true første gang efter et login og derefter false.
+function takeJustLoggedIn() {
+  const result = justLoggedIn;
+  justLoggedIn = false;
+  return result;
 }
 
 async function logout() {
@@ -53,5 +65,5 @@ function markTwoFactorEnabled() {
 }
 
 export function useAuth() {
-  return { user, loaded, isChef, needsTwoFactorSetup, homeRoute, fetchMe, login, verifyTwoFactor, logout, markTwoFactorEnabled };
+  return { user, loaded, isChef, needsTwoFactorSetup, homeRoute, fetchMe, login, verifyTwoFactor, logout, markTwoFactorEnabled, takeJustLoggedIn };
 }

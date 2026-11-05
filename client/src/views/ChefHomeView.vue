@@ -4,13 +4,17 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Route } from '@lucide/vue';
 import { api } from '../api.js';
+import { useAuth } from '../composables/useAuth.js';
 import { daysLeftInWeek, todayText } from '../lib/dates.js';
 import AppButton from '../components/atoms/AppButton.vue';
+import RollingNumber from '../components/atoms/RollingNumber.vue';
 import ChipGroup from '../components/molecules/ChipGroup.vue';
 import SearchField from '../components/molecules/SearchField.vue';
 import DueGroup from '../components/organisms/DueGroup.vue';
 
 const router = useRouter();
+// Tallet ruller kun op med lyd lige efter login, ikke når siden genindlæses eller åbnes igen fra menuen.
+const intro = useAuth().takeJustLoggedIn();
 
 const customers = ref([]);
 const loading = ref(true);
@@ -97,7 +101,7 @@ onMounted(load);
     <section class="summary">
       <p class="muted">{{ todayText() }}</p>
       <template v-if="!loading && !error">
-        <p class="count" aria-hidden="true">{{ visible.length }}</p>
+        <p class="count" aria-hidden="true"><RollingNumber :value="visible.length" :intro="intro" /></p>
         <h1>
           <span class="visually-hidden">{{ visible.length }}</span>
           {{ visible.length === 1 ? 'kunde skal pudses' : 'kunder skal pudses' }}
