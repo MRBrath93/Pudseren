@@ -1,0 +1,507 @@
+// Rul og arbejdssedler: chefens planlægning. Kun chefen har adgang (demobrugeren kan se, men ikke ændre).
+//
+// Ruterne (year og month sendes som ?year=2026&month=11):
+//   GET    /workers                          Medarbejderne, der kan få en seddel.
+//   GET    /                                 Rullene i måneden med status, fx "3 kunder mangler arbejdsseddel".
+//   GET    /:roll                            Ét rul: postnumre og byer, sedler og hvad der mangler, før det kan godkendes.
+//   GET    /:roll/towns/:town                Én by i rullet: kunder uden seddel og sedlerne med deres kunder.
+//   POST   /:roll/sheets                     Opret en ny arbejdsseddel i en by med de valgte kunder.
+//   POST   /sheets/:id/customers             Tilføj kunder til en seddel. Står de på en anden seddel, flyttes de.
+//   DELETE /sheets/:id/customers/:customerId Fjern en kunde fra sedlen. Kunden kommer tilbage under "Uden arbejdsseddel".
+//   PUT    /sheets/:id/order                 Ny rækkefølge på sedlen.
+//   PUT    /:roll/sheets/:id/assignment      Medarbejder, dag og rækkefølge på dagen for sedlen i denne måned.
+//   POST   /:roll/approve                    Godkend rullet. Først da kan medarbejderne se sedlerne. Send {} som JSON.
+//
+// "By" er kundens bystednavn, fx Flauenskjold, eller postbyen, hvis bystednavnet er tomt.
+//
+// ════════ Sådan hænger det sammen ════════
+// I dag sorterer chefen papkortene i bunker efter rul og by og skriver en arbejdsseddel til hver medarbejder.
+// Systemet gør det samme i fire trin:
+//
+//   1. Hvem skal pudses? En kunde skal pudses i et rul, når kunden er aktiv, har rullet på kortet,
+//      og måneden står på kortet (fx rul 24. og november). Det står i DUE_CUSTOMERS.
+//   2. Arbejdssedler. Chefen samler kunderne i en by på en seddel, fx "Flauenskjold 1", i den rækkefølge,
+//      de skal pudses. Sedlen huskes, så næste gang rullet kommer, ligger kunderne allerede på den,
+//      og chefen skal ikke sortere kortene igen. Det er kernen i løsningen.
+//   3. Medarbejder og dag. Hver seddel får en medarbejder og en dag i denne måned. Medarbejderen fra
+//      sidste gang foreslås, men chefen bestemmer.
+//   4. Godkend. Rullet kan kun godkendes, når ingen kunder mangler en seddel, og ingen sedler mangler
+//      medarbejder eller dag. Så kan ingen kunde blive glemt. Først når rullet er godkendt, kan
+//      medarbejderne se sedlerne på telefonen (se route.js).
+//
+// Tallene og problemerne, chefen ser på skærmen, laves af den samme funktion (summarize), som
+// godkendelsen bruger. Så kan skærmen aldrig sige "klar", mens serveren siger nej, eller omvendt.
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireRole } from '../middleware/auth.js';
+import { isoDate, lastDayOfMonth, rollDays } from '../lib/rolls.js';
+
+const rollSchema = z.coerce.number().int().min(1).max(31);
+const idSchema = z.coerce.number().int().positive();
+const periodSchema = z.object({
+  year: z.coerce.number().int().min(2020).max(2100),
+  month: z.coerce.number().int().min(1).max(12),
+});
+const customerIdsSchema = z.object({ customer_ids: z.array(idSchema).min(1).max(500) });
+
+// Kunderne, der skal pudses i en måned, med deres seddel, tildeling og besøg.
+// En kunde skal pudses, når den er aktiv, har et rul, måneden står på kortet, og den ikke er sprunget over.
+// Står kunden på en seddel i et andet rul (fordi rullet er ændret), tæller den som uden seddel.
+export const DUE_CUSTOMERS = `
+  SELECT c.id, c.name, c.address, c.postal_code, c.city, c.district,
+         COALESCE(c.district, c.city) AS town, c.roll, c.notes,
+         c.price_outside IS NOT NULL AS outside, c.price_inside IS NOT NULL AS inside,
+         c.key_code_enc IS NOT NULL AS has_key_code,
+         ws.id AS sheet_id, ws.number AS sheet_number, ws.default_worker_id,
+         CASE WHEN ws.id IS NULL THEN NULL ELSE wsc.position END AS position,
+         r.approved_at, a.id AS assignment_id, a.worker_id, u.name AS worker_name,
+         to_char(a.work_date, 'YYYY-MM-DD') AS work_date, a.day_order, v.result AS visit_result
+  FROM customers c
+  LEFT JOIN work_sheet_customers wsc ON wsc.customer_id = c.id
+  LEFT JOIN work_sheets ws ON ws.id = wsc.sheet_id AND ws.roll = c.roll
+  LEFT JOIN roll_runs r ON r.roll = c.roll AND r.year = $1 AND r.month = $2
+  LEFT JOIN sheet_assignments a ON a.run_id = r.id AND a.sheet_id = ws.id
+  LEFT JOIN users u ON u.id = a.worker_id
+  LEFT JOIN visits v ON v.assignment_id = a.id AND v.customer_id = c.id
+  WHERE c.status = 'aktiv' AND c.roll IS NOT NULL AND $2 = ANY(c.months)
+    AND ($3::int IS NULL OR c.roll = $3)
+    AND NOT EXISTS (SELECT 1 FROM run_skips s WHERE s.run_id = r.id AND s.customer_id = c.id)
+  ORDER BY c.roll, c.postal_code, town, ws.number NULLS FIRST, wsc.position, c.name`;
+
+// Samler kunderne i et rul til tal og sedler. Bruges både til oversigten og til godkendelsen,
+// så det, chefen ser, altid er det samme, som godkendelsen tjekker.
+function summarize(customers) {
+  const sheets = new Map();
+  const unplacedByTown = new Map();
+  let placed = 0;
+  let visited = 0;
+
+  for (const c of customers) {
+    if (c.visit_result) visited += 1;
+    // Det mest sandsynlige først: kunden står på en seddel.
+    if (c.sheet_id) {
+      placed += 1;
+      if (!sheets.has(c.sheet_id)) {
+        sheets.set(c.sheet_id, {
+          id: c.sheet_id,
+          name: `${c.town} ${c.sheet_number}`,
+          town: c.town,
+          number: c.sheet_number,
+          customers: 0,
+          visited: 0,
+          worker_id: c.worker_id,
+          worker_name: c.worker_name,
+          work_date: c.work_date,
+          day_order: c.day_order,
+          suggested_worker_id: c.default_worker_id,
+        });
+      }
+      const sheet = sheets.get(c.sheet_id);
+      sheet.customers += 1;
+      if (c.visit_result) sheet.visited += 1;
+    } else {
+      unplacedByTown.set(c.town, (unplacedByTown.get(c.town) ?? 0) + 1);
+    }
+  }
+
+  const sheetList = [...sheets.values()];
+  const unassigned = sheetList.filter((s) => !s.worker_id || !s.work_date);
+
+  // Det, der skal være i orden, før rullet kan godkendes. Hvert problem har en by eller en seddel,
+  // så brugerfladen kan lave en knap, der fører direkte derhen.
+  const problems = [];
+  for (const [town, count] of unplacedByTown) {
+    problems.push({ type: 'uden_seddel', town, count });
+  }
+  for (const sheet of unassigned) {
+    problems.push({ type: 'mangler_tildeling', sheet_id: sheet.id, sheet: sheet.name, town: sheet.town });
+  }
+
+  return {
+    customers: customers.length,
+    placed,
+    unplaced: customers.length - placed,
+    visited,
+    sheets: sheetList,
+    unassigned_sheets: unassigned.length,
+    problems,
+  };
+}
+
+// Status til mærket på rul-kortet.
+function statusFor(summary, approvedAt) {
+  if (approvedAt && summary.customers > 0 && summary.visited === summary.customers) return 'faerdig';
+  if (approvedAt && summary.visited > 0) return 'i_gang';
+  if (approvedAt) return 'godkendt';
+  return summary.problems.length ? 'ikke_klar' : 'klar';
+}
+
+export function rollsRouter({ pool }) {
+  const router = Router();
+  router.use(requireRole('chef'));
+
+  // ════════ Hjælpefunktioner ════════
+
+  async function inTransaction(work) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await work(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function dueCustomers(year, month, roll = null) {
+    const { rows } = await pool.query(DUE_CUSTOMERS, [year, month, roll]);
+    return rows;
+  }
+
+  // De rul, der er i brug lige nu. Bruges til at regne ud, hvornår et rul slutter.
+  async function rollsInUse() {
+    const { rows } = await pool.query(
+      "SELECT DISTINCT roll FROM customers WHERE status = 'aktiv' AND roll IS NOT NULL ORDER BY roll",
+    );
+    return rows.map((r) => r.roll);
+  }
+
+  // Finder rullet i måneden eller opretter det. Det oprettes først, når chefen ændrer noget i det.
+  async function ensureRun(client, roll, year, month) {
+    const { rows } = await client.query(
+      `INSERT INTO roll_runs (roll, year, month) VALUES ($1, $2, $3)
+       ON CONFLICT (roll, year, month) DO UPDATE SET roll = EXCLUDED.roll
+       RETURNING id, approved_at`,
+      [roll, year, month],
+    );
+    return rows[0];
+  }
+
+  // Tjekker, at kunderne findes, er aktive og hører til samme rul og by som sedlen.
+  async function assertCustomersFit(client, sheet, customerIds) {
+    const { rows } = await client.query(
+      `SELECT id FROM customers
+       WHERE id = ANY($1::int[]) AND status = 'aktiv' AND roll = $2 AND COALESCE(district, city) = $3`,
+      [customerIds, sheet.roll, sheet.district],
+    );
+    if (rows.length !== new Set(customerIds).size) {
+      const error = new Error('Kunderne skal være aktive og høre til samme rul og by som sedlen.');
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  // Sætter kunderne sidst på sedlen. Står en kunde på en anden seddel, flyttes den hertil.
+  async function appendCustomers(client, sheetId, customerIds) {
+    await client.query('DELETE FROM work_sheet_customers WHERE customer_id = ANY($1::int[])', [customerIds]);
+    const { rows } = await client.query(
+      'SELECT COALESCE(MAX(position), 0) AS last FROM work_sheet_customers WHERE sheet_id = $1',
+      [sheetId],
+    );
+    let position = rows[0].last;
+    for (const customerId of customerIds) {
+      position += 1;
+      await client.query(
+        'INSERT INTO work_sheet_customers (sheet_id, customer_id, position) VALUES ($1, $2, $3)',
+        [sheetId, customerId, position],
+      );
+    }
+  }
+
+  async function findSheet(client, id) {
+    const { rows } = await client.query('SELECT id, roll, district, number FROM work_sheets WHERE id = $1', [id]);
+    return rows[0];
+  }
+
+  // ════════ Se rul ════════
+
+  router.get('/workers', async (req, res) => {
+    const { rows } = await pool.query("SELECT id, name FROM users WHERE role = 'medarbejder' ORDER BY name");
+    res.json({ workers: rows });
+  });
+
+  // Rullene i måneden, som kort på dashboardet.
+  router.get('/', async (req, res) => {
+    const { year, month } = periodSchema.parse(req.query);
+    const [customers, inUse] = await Promise.all([dueCustomers(year, month), rollsInUse()]);
+
+    const byRoll = new Map();
+    for (const c of customers) {
+      if (!byRoll.has(c.roll)) byRoll.set(c.roll, []);
+      byRoll.get(c.roll).push(c);
+    }
+
+    const rolls = [];
+    for (const [roll, list] of byRoll) {
+      const summary = summarize(list);
+      const approvedAt = list[0].approved_at;
+      const days = rollDays(roll, inUse, year, month);
+      rolls.push({
+        roll,
+        from: isoDate(year, month, days.from),
+        to: isoDate(year, month, days.to),
+        approved_at: approvedAt,
+        status: statusFor(summary, approvedAt),
+        customers: summary.customers,
+        unplaced: summary.unplaced,
+        visited: summary.visited,
+        sheets: summary.sheets.length,
+        unassigned_sheets: summary.unassigned_sheets,
+        problems: summary.problems,
+      });
+    }
+    res.json({ year, month, rolls });
+  });
+
+  // Ét rul: postnumre med byer, sedlerne og det, der mangler.
+  router.get('/:roll', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const { year, month } = periodSchema.parse(req.query);
+    const [customers, inUse] = await Promise.all([dueCustomers(year, month, roll), rollsInUse()]);
+    if (customers.length === 0) return res.status(404).json({ error: 'Ingen kunder i dette rul i måneden.' });
+
+    // Postnummer → byer. Hver by har sine egne tal, så kortene kan vise fx "4 af 7 på arbejdssedler".
+    const postalCodes = new Map();
+    for (const c of customers) {
+      if (!postalCodes.has(c.postal_code)) {
+        postalCodes.set(c.postal_code, { postal_code: c.postal_code, city: c.city, towns: new Map() });
+      }
+      const towns = postalCodes.get(c.postal_code).towns;
+      if (!towns.has(c.town)) towns.set(c.town, []);
+      towns.get(c.town).push(c);
+    }
+
+    const result = [];
+    for (const p of postalCodes.values()) {
+      const towns = [];
+      for (const [town, list] of p.towns) {
+        const s = summarize(list);
+        towns.push({ town, customers: s.customers, placed: s.placed, unplaced: s.unplaced, sheets: s.sheets.length, unassigned_sheets: s.unassigned_sheets });
+      }
+      result.push({ postal_code: p.postal_code, city: p.city, towns });
+    }
+
+    const summary = summarize(customers);
+    const approvedAt = customers[0].approved_at;
+    const days = rollDays(roll, inUse, year, month);
+    res.json({
+      roll,
+      year,
+      month,
+      from: isoDate(year, month, days.from),
+      to: isoDate(year, month, days.to),
+      approved_at: approvedAt,
+      status: statusFor(summary, approvedAt),
+      customers: summary.customers,
+      unplaced: summary.unplaced,
+      postal_codes: result,
+      sheets: summary.sheets,
+      problems: summary.problems,
+    });
+  });
+
+  // Én by i rullet: kunderne uden seddel og hver seddel med sine kunder i rækkefølge.
+  router.get('/:roll/towns/:town', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const town = z.string().trim().min(1).max(100).parse(req.params.town);
+    const { year, month } = periodSchema.parse(req.query);
+    const customers = (await dueCustomers(year, month, roll)).filter((c) => c.town === town);
+
+    // Alle sedler i byen tages med, også dem uden kunder denne måned, så chefen kan tilføje til dem.
+    const { rows: sheetRows } = await pool.query(
+      'SELECT id, number FROM work_sheets WHERE roll = $1 AND district = $2 ORDER BY number',
+      [roll, town],
+    );
+    const summary = summarize(customers);
+    const sheets = [];
+    for (const row of sheetRows) {
+      const info = summary.sheets.find((s) => s.id === row.id);
+      sheets.push({
+        ...(info ?? { id: row.id, name: `${town} ${row.number}`, town, number: row.number, customers: 0 }),
+        customer_list: customers.filter((c) => c.sheet_id === row.id).map(publicCustomer),
+      });
+    }
+
+    res.json({
+      roll,
+      town,
+      approved_at: customers[0]?.approved_at ?? null,
+      unplaced: customers.filter((c) => !c.sheet_id).map(publicCustomer),
+      sheets,
+    });
+  });
+
+  // ════════ Arbejdssedler ════════
+
+  router.post('/:roll/sheets', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const { town, customer_ids } = z
+      .object({ town: z.string().trim().min(1).max(100) })
+      .and(customerIdsSchema)
+      .parse(req.body);
+
+    const sheetId = await inTransaction(async (client) => {
+      // Næste nummer i byen, fx Flauenskjold 2. Låsen forhindrer, at to sedler får samme nummer.
+      await client.query('LOCK TABLE work_sheets IN SHARE ROW EXCLUSIVE MODE');
+      const { rows } = await client.query(
+        `INSERT INTO work_sheets (roll, district, number)
+         SELECT $1, $2, COALESCE(MAX(number), 0) + 1 FROM work_sheets WHERE roll = $1 AND district = $2
+         RETURNING id, roll, district, number`,
+        [roll, town],
+      );
+      await assertCustomersFit(client, rows[0], customer_ids);
+      await appendCustomers(client, rows[0].id, customer_ids);
+      return rows[0].id;
+    });
+    res.status(201).json({ sheet_id: sheetId });
+  });
+
+  router.post('/sheets/:id/customers', async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    const { customer_ids } = customerIdsSchema.parse(req.body);
+    const found = await inTransaction(async (client) => {
+      const sheet = await findSheet(client, id);
+      if (!sheet) return false;
+      await assertCustomersFit(client, sheet, customer_ids);
+      await appendCustomers(client, id, customer_ids);
+      return true;
+    });
+    if (!found) return res.status(404).json({ error: 'Sedlen findes ikke.' });
+    res.status(204).end();
+  });
+
+  router.delete('/sheets/:id/customers/:customerId', async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    const customerId = idSchema.parse(req.params.customerId);
+    const { rowCount } = await pool.query(
+      'DELETE FROM work_sheet_customers WHERE sheet_id = $1 AND customer_id = $2',
+      [id, customerId],
+    );
+    if (rowCount === 0) return res.status(404).json({ error: 'Kunden står ikke på sedlen.' });
+    res.status(204).end();
+  });
+
+  // Ny rækkefølge: listen skal indeholde præcis de kunder, der står på sedlen.
+  router.put('/sheets/:id/order', async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    const { customer_ids } = customerIdsSchema.parse(req.body);
+    const result = await inTransaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT customer_id FROM work_sheet_customers WHERE sheet_id = $1 FOR UPDATE',
+        [id],
+      );
+      if (rows.length === 0) return 'not_found';
+      const current = new Set(rows.map((r) => r.customer_id));
+      const same = customer_ids.length === current.size && customer_ids.every((c) => current.has(c));
+      if (!same) return 'mismatch';
+      for (let i = 0; i < customer_ids.length; i++) {
+        await client.query(
+          'UPDATE work_sheet_customers SET position = $1 WHERE sheet_id = $2 AND customer_id = $3',
+          [i + 1, id, customer_ids[i]],
+        );
+      }
+      return 'ok';
+    });
+    if (result === 'not_found') return res.status(404).json({ error: 'Sedlen findes ikke eller er tom.' });
+    if (result === 'mismatch') return res.status(400).json({ error: 'Listen skal indeholde præcis sedlens kunder.' });
+    res.status(204).end();
+  });
+
+  // ════════ Medarbejder og dag ════════
+
+  router.put('/:roll/sheets/:id/assignment', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const id = idSchema.parse(req.params.id);
+    const { year, month } = periodSchema.parse(req.query);
+    const body = z
+      .object({
+        worker_id: idSchema.nullable(),
+        work_date: z.iso.date().nullable(),
+        day_order: z.coerce.number().int().min(1).max(20).default(1),
+      })
+      .parse(req.body);
+
+    // Dagen skal ligge i måneden, så sedlen ikke ender i et andet rul.
+    if (body.work_date) {
+      const first = isoDate(year, month, 1);
+      const last = isoDate(year, month, lastDayOfMonth(year, month));
+      if (body.work_date < first || body.work_date > last) {
+        return res.status(400).json({ error: 'Dagen skal ligge i samme måned som rullet.', fields: [{ field: 'work_date' }] });
+      }
+    }
+
+    const result = await inTransaction(async (client) => {
+      const sheet = await findSheet(client, id);
+      if (!sheet || sheet.roll !== roll) return 'not_found';
+      if (body.worker_id) {
+        const { rows } = await client.query("SELECT 1 FROM users WHERE id = $1 AND role = 'medarbejder'", [body.worker_id]);
+        if (!rows[0]) return 'bad_worker';
+      }
+      const run = await ensureRun(client, roll, year, month);
+      await client.query(
+        `INSERT INTO sheet_assignments (run_id, sheet_id, worker_id, work_date, day_order)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (run_id, sheet_id)
+         DO UPDATE SET worker_id = EXCLUDED.worker_id, work_date = EXCLUDED.work_date, day_order = EXCLUDED.day_order`,
+        [run.id, id, body.worker_id, body.work_date, body.day_order],
+      );
+      // Medarbejderen huskes og foreslås, næste gang rullet kommer.
+      if (body.worker_id) {
+        await client.query('UPDATE work_sheets SET default_worker_id = $1 WHERE id = $2', [body.worker_id, id]);
+      }
+      return 'ok';
+    });
+    if (result === 'not_found') return res.status(404).json({ error: 'Sedlen findes ikke i dette rul.' });
+    if (result === 'bad_worker') return res.status(400).json({ error: 'Vælg en medarbejder.', fields: [{ field: 'worker_id' }] });
+    res.status(204).end();
+  });
+
+  // ════════ Godkend ════════
+
+  // Rullet kan kun godkendes, når alle kunder står på en seddel, og alle sedler har medarbejder og dag.
+  // Ellers svares 409 med listen over problemer, så brugerfladen kan vise, hvad der mangler.
+  router.post('/:roll/approve', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const { year, month } = periodSchema.parse(req.query);
+    const customers = await dueCustomers(year, month, roll);
+    if (customers.length === 0) return res.status(404).json({ error: 'Ingen kunder i dette rul i måneden.' });
+
+    const summary = summarize(customers);
+    if (summary.problems.length) {
+      return res.status(409).json({ error: 'Rullet er ikke klar til at blive godkendt.', problems: summary.problems });
+    }
+    await inTransaction(async (client) => {
+      const run = await ensureRun(client, roll, year, month);
+      await client.query(
+        'UPDATE roll_runs SET approved_at = COALESCE(approved_at, now()), approved_by = COALESCE(approved_by, $1) WHERE id = $2',
+        [req.session.user.id, run.id],
+      );
+    });
+    res.status(204).end();
+  });
+
+  return router;
+}
+
+// Det, brugerfladen får at vide om en kunde i planlægningen. Ingen priser og ingen nøglekode.
+function publicCustomer(c) {
+  return {
+    id: c.id,
+    name: c.name,
+    address: c.address,
+    postal_code: c.postal_code,
+    city: c.city,
+    district: c.district,
+    notes: c.notes,
+    outside: c.outside,
+    inside: c.inside,
+    has_key_code: c.has_key_code,
+    sheet_id: c.sheet_id,
+    position: c.position,
+    visit_result: c.visit_result,
+  };
+}

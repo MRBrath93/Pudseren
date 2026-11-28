@@ -1,0 +1,256 @@
+// Hele kæden: chefen samler kunder på en seddel, tildeler medarbejder og dag og godkender rullet.
+// Medarbejderen ser sedlen og registrerer besøgene.
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { createPool } from '../src/db.js';
+import { migrate } from '../scripts/migrate.js';
+import { todayInDenmark } from '../src/lib/rolls.js';
+import { visitOutcome } from '../src/routes/route.js';
+import { createUser, loginAs, testConfig as config } from './helpers.js';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+
+// Testene bruger dagens dato, så medarbejderens "i dag" passer.
+const today = todayInDenmark();
+const [year, month] = today.split('-').map(Number);
+const period = `year=${year}&month=${month}`;
+
+const base = {
+  address: 'Testvej 1',
+  postal_code: '9330',
+  city: 'Dronninglund',
+  roll: 24,
+  months: [month],
+  price_outside: 300,
+};
+
+describe('visitOutcome', () => {
+  it('ikke hjemme ved kun ude er stadig pudset', () => {
+    expect(visitOutcome('ikke_hjemme', { outside: true, inside: false }).result).toBe('pudset');
+  });
+  it('ikke hjemme ved ude og inde er delvist', () => {
+    expect(visitOutcome('ikke_hjemme', { outside: true, inside: true })).toMatchObject({
+      result: 'delvist', outside_done: true, inside_done: false,
+    });
+  });
+  it('ikke hjemme ved kun inde er ikke muligt', () => {
+    expect(visitOutcome('ikke_hjemme', { outside: false, inside: true })).toMatchObject({
+      result: 'ikke_muligt', reason: 'ikke_hjemme',
+    });
+  });
+});
+
+describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
+  let pool;
+  let app;
+  let chef;
+  let lars;
+  let ids;
+  // Chefen logges ind én gang pr. test. To-faktorkoden kan ikke bruges to gange inden for 30 sekunder (replay-beskyttelse).
+  let chefAgent;
+
+  beforeAll(async () => {
+    pool = createPool(databaseUrl);
+    await migrate(pool);
+    app = createApp({ pool, config, loginLimit: 1000, codeLimit: 1000, pruneSessions: false });
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  beforeEach(async () => {
+    await pool.query('TRUNCATE users, customers, work_sheets, roll_runs, "session" RESTART IDENTITY CASCADE');
+    chef = await createUser(pool, { name: 'Chef', email: 'chef@test.dk', role: 'chef', twoFactor: true });
+    lars = await createUser(pool, { name: 'Lars', email: 'lars@test.dk', role: 'medarbejder' });
+    chefAgent = await loginAs(app, chef);
+    const agent = chefAgent;
+    ids = {};
+    for (const c of [
+      { name: 'Anne', district: 'Flauenskjold', key_code: '4719' },
+      { name: 'Bo', district: 'Flauenskjold', price_inside: 200 },
+      { name: 'Cecilie', district: 'Flauenskjold', price_outside: null, price_inside: 250 },
+      { name: 'Dorte' },
+      { name: 'Ikke denne måned', months: [((month % 12) + 1)] },
+    ]) {
+      const res = await agent.post('/api/customers').send({ ...base, ...c }).expect(201);
+      ids[c.name] = res.body.customer.id;
+    }
+  });
+
+  // Lægger Flauenskjold-kunderne på en seddel og returnerer sedlens id.
+  async function makeSheet(agent, names = ['Anne', 'Bo', 'Cecilie']) {
+    const res = await agent
+      .post('/api/rolls/24/sheets')
+      .send({ town: 'Flauenskjold', customer_ids: names.map((n) => ids[n]) })
+      .expect(201);
+    return res.body.sheet_id;
+  }
+
+  it('viser rullet med de kunder, der skal pudses i måneden, og hvad der mangler', async () => {
+    const agent = chefAgent;
+    const res = await agent.get(`/api/rolls?${period}`).expect(200);
+    expect(res.body.rolls).toHaveLength(1);
+    expect(res.body.rolls[0]).toMatchObject({ roll: 24, customers: 4, unplaced: 4, status: 'ikke_klar' });
+    expect(res.body.rolls[0].problems).toEqual(
+      expect.arrayContaining([
+        { type: 'uden_seddel', town: 'Flauenskjold', count: 3 },
+        { type: 'uden_seddel', town: 'Dronninglund', count: 1 },
+      ]),
+    );
+  });
+
+  it('deler rullet op i postnumre og byer', async () => {
+    const agent = chefAgent;
+    const res = await agent.get(`/api/rolls/24?${period}`).expect(200);
+    const towns = res.body.postal_codes[0].towns.map((t) => t.town).sort();
+    expect(res.body.postal_codes[0].postal_code).toBe('9330');
+    expect(towns).toEqual(['Dronninglund', 'Flauenskjold']);
+  });
+
+  it('opretter en seddel med nummer og rækkefølge', async () => {
+    const agent = chefAgent;
+    await makeSheet(agent, ['Bo', 'Anne']);
+    const res = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    expect(res.body.sheets[0].name).toBe('Flauenskjold 1');
+    expect(res.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Bo', 'Anne']);
+    expect(res.body.unplaced.map((c) => c.name)).toEqual(['Cecilie']);
+  });
+
+  it('flytter en kunde, der allerede står på en anden seddel', async () => {
+    const agent = chefAgent;
+    const first = await makeSheet(agent, ['Anne', 'Bo']);
+    const second = await makeSheet(agent, ['Bo']);
+    expect(second).not.toBe(first);
+    const { rows } = await pool.query('SELECT sheet_id FROM work_sheet_customers WHERE customer_id = $1', [ids.Bo]);
+    expect(rows).toEqual([{ sheet_id: second }]);
+  });
+
+  it('afviser kunder fra en anden by', async () => {
+    const agent = chefAgent;
+    await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Dorte] }).expect(400);
+  });
+
+  it('ændrer rækkefølgen', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent);
+    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Cecilie, ids.Anne, ids.Bo] }).expect(204);
+    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Anne] }).expect(400);
+    const res = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    expect(res.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Cecilie', 'Anne', 'Bo']);
+  });
+
+  it('kan ikke godkende, før alle kunder er på en seddel med medarbejder og dag', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent);
+    const res = await agent.post(`/api/rolls/24/approve?${period}`).send({}).expect(409);
+    expect(res.body.problems.map((p) => p.type).sort()).toEqual(['mangler_tildeling', 'uden_seddel']);
+    expect(sheetId).toBeGreaterThan(0);
+  });
+
+  it('afviser en dag uden for måneden', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent);
+    await agent
+      .put(`/api/rolls/24/sheets/${sheetId}/assignment?${period}`)
+      .send({ worker_id: lars.id, work_date: `${year + 1}-01-01` })
+      .expect(400);
+  });
+
+  describe('når rullet er godkendt', () => {
+    let assignmentId;
+
+    beforeEach(async () => {
+      const agent = chefAgent;
+      const sheetId = await makeSheet(agent);
+      const dorte = await agent.post('/api/rolls/24/sheets').send({ town: 'Dronninglund', customer_ids: [ids.Dorte] }).expect(201);
+      for (const id of [sheetId, dorte.body.sheet_id]) {
+        await agent
+          .put(`/api/rolls/24/sheets/${id}/assignment?${period}`)
+          .send({ worker_id: lars.id, work_date: today, day_order: id === sheetId ? 1 : 2 })
+          .expect(204);
+      }
+      await agent.post(`/api/rolls/24/approve?${period}`).send({}).expect(204);
+      const { rows } = await pool.query('SELECT id FROM sheet_assignments WHERE sheet_id = $1', [sheetId]);
+      assignmentId = rows[0].id;
+    });
+
+    it('viser rullet som godkendt og husker medarbejderen til næste gang', async () => {
+      const agent = chefAgent;
+      const res = await agent.get(`/api/rolls?${period}`).expect(200);
+      expect(res.body.rolls[0].status).toBe('godkendt');
+      const { rows } = await pool.query('SELECT DISTINCT default_worker_id FROM work_sheets');
+      expect(rows).toEqual([{ default_worker_id: lars.id }]);
+    });
+
+    it('medarbejderen ser dagens sedler i chefens rækkefølge', async () => {
+      const agent = await loginAs(app, lars);
+      const res = await agent.get('/api/route/today').expect(200);
+      expect(res.body.sheets.map((s) => s.name)).toEqual(['Flauenskjold 1', 'Dronninglund 1']);
+      expect(res.body.sheets[0].customers.map((c) => c.name)).toEqual(['Anne', 'Bo', 'Cecilie']);
+      expect(res.body.total).toBe(4);
+      expect(JSON.stringify(res.body)).not.toContain('300');
+    });
+
+    it('chefen kan ikke bruge medarbejderens side, og medarbejderen ikke chefens', async () => {
+      await chefAgent.get('/api/route/today').expect(403);
+      const larsAgent = await loginAs(app, lars);
+      await larsAgent.get(`/api/rolls?${period}`).expect(403);
+    });
+
+    it('registrerer pudset, ikke hjemme og ikke muligt', async () => {
+      const agent = await loginAs(app, lars);
+      await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Anne, action: 'pudset' }).expect(201);
+      const bo = await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Bo, action: 'ikke_hjemme' }).expect(201);
+      expect(bo.body.visit.result).toBe('delvist');
+      await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Cecilie, action: 'ikke_muligt' }).expect(400);
+      await agent
+        .post('/api/route/visits')
+        .send({ assignment_id: assignmentId, customer_id: ids.Cecilie, action: 'ikke_muligt', reason: 'ingen_adgang' })
+        .expect(201);
+
+      const res = await agent.get('/api/route/today').expect(200);
+      expect(res.body.done).toBe(3);
+      expect(res.body.sheets[0].customers.map((c) => c.visit_result)).toEqual(['pudset', 'delvist', 'ikke_muligt']);
+    });
+
+    it('kan fortryde en registrering', async () => {
+      const agent = await loginAs(app, lars);
+      await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Anne, action: 'pudset' }).expect(201);
+      await agent.delete(`/api/route/visits/${assignmentId}/${ids.Anne}`).expect(204);
+      const res = await agent.get('/api/route/today').expect(200);
+      expect(res.body.done).toBe(0);
+    });
+
+    it('viser nøglekoden for kunder på egne sedler og logger det', async () => {
+      const agent = await loginAs(app, lars);
+      const res = await agent.get(`/api/route/customers/${ids.Anne}/key-code`).expect(200);
+      expect(res.body.keyCode).toBe('4719');
+      const { rows } = await pool.query('SELECT user_id FROM key_code_views');
+      expect(rows).toEqual([{ user_id: lars.id }]);
+    });
+
+    it('viser ikke nøglekoden for kunder på andres sedler', async () => {
+      const other = await createUser(pool, { name: 'Camilla', email: 'camilla@test.dk', role: 'medarbejder' });
+      const agent = await loginAs(app, other);
+      await agent.get(`/api/route/customers/${ids.Anne}/key-code`).expect(404);
+      await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Anne, action: 'pudset' }).expect(404);
+    });
+  });
+
+  it('medarbejderen ser intet, før rullet er godkendt', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent);
+    await agent.put(`/api/rolls/24/sheets/${sheetId}/assignment?${period}`).send({ worker_id: lars.id, work_date: today }).expect(204);
+    const larsAgent = await loginAs(app, lars);
+    const res = await larsAgent.get('/api/route/today').expect(200);
+    expect(res.body.sheets).toEqual([]);
+  });
+
+  it('demobrugeren kan se rullene, men ikke oprette sedler', async () => {
+    const demo = await createUser(pool, { name: 'Demo', email: 'demo@eksempel.dk', role: 'demo' });
+    const agent = await loginAs(app, demo);
+    await agent.get(`/api/rolls?${period}`).expect(200);
+    await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Anne] }).expect(403);
+  });
+});

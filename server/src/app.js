@@ -7,6 +7,8 @@ import { requireJson } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { twoFactorRouter } from './routes/twoFactor.js';
 import { customersRouter } from './routes/customers.js';
+import { rollsRouter } from './routes/rolls.js';
+import { routeRouter } from './routes/route.js';
 import { createEncryption } from './lib/encryption.js';
 
 // Opretter selve Express-appen. Den er adskilt fra index.js,
@@ -68,6 +70,8 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
   app.use('/api/auth', authRouter({ pool, encryption, loginLimit, codeLimit }));
   app.use('/api/auth/2fa', twoFactorRouter({ pool, encryption, codeLimit }));
   app.use('/api/customers', customersRouter({ pool, encryption }));
+  app.use('/api/rolls', rollsRouter({ pool }));
+  app.use('/api/route', routeRouter({ pool, encryption }));
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Findes ikke.' });
@@ -81,6 +85,10 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
         fields.push({ field: issue.path.join('.'), message: issue.message });
       }
       return res.status(400).json({ error: 'Ugyldige oplysninger.', fields });
+    }
+    // Fejl med en status, som ruterne selv har sat, fx 400 når kunderne ikke passer til sedlen.
+    if (error.status && error.status < 500 && error.message && !error.type) {
+      return res.status(error.status).json({ error: error.message });
     }
     if (error.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Ugyldig JSON.' });
