@@ -35,3 +35,30 @@ export function shortDate(iso) {
 export function count(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+// Mandagen i ugen for en dato, som tekst ÅÅÅÅ-MM-DD.
+export function mondayOf(iso) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+export function addDays(iso, days) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Ugenummer efter ISO 8601, som i den danske kalender: uge 1 er ugen med årets første torsdag.
+export function weekNumber(iso) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4, 12));
+  firstThursday.setUTCDate(firstThursday.getUTCDate() + 3 - ((firstThursday.getUTCDay() + 6) % 7));
+  return 1 + Math.round((d - firstThursday) / (7 * 24 * 3600 * 1000));
+}
+
+// Dagens dato som ÅÅÅÅ-MM-DD i brugerens tidszone.
+export function todayIso(now = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE').format(now);
+}

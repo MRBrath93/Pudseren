@@ -4,7 +4,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
-import { BookUser, ClipboardList, LogOut } from '@lucide/vue';
+import { BookUser, CalendarDays, ClipboardList, LogOut } from '@lucide/vue';
 import AppLogo from '../atoms/AppLogo.vue';
 
 const auth = useAuth();
@@ -12,6 +12,7 @@ const router = useRouter();
 
 const links = [
   { to: '/rul', label: 'Rul', icon: ClipboardList },
+  { to: '/uge', label: 'Uge', icon: CalendarDays },
   { to: '/kunder', label: 'Kunder', icon: BookUser },
 ];
 
