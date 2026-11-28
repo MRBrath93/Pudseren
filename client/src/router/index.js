@@ -3,7 +3,6 @@ import { useAuth } from '../composables/useAuth.js';
 
 // Siderne indlæses først, når de bruges (lazy loading), så medarbejderens telefon
 // ikke henter chefens sider og omvendt.
-const ComingSoon = () => import('../views/ComingSoonView.vue');
 
 const routes = [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { guest: true } },
@@ -19,7 +18,7 @@ const routes = [
       { path: 'rul', component: () => import('../views/RollsView.vue') },
       { path: 'rul/:roll', component: () => import('../views/RollView.vue') },
       { path: 'rul/:roll/:town', component: () => import('../views/TownView.vue') },
-      { path: 'kunder', component: ComingSoon, props: { title: 'Kunder' } },
+      { path: 'kunder', component: () => import('../views/CustomersView.vue') },
     ],
   },
   {
