@@ -2,6 +2,7 @@
 //
 // Ruterne:
 //   GET    /today?date=2026-11-24              Dagens arbejdssedler i den rækkefølge, chefen har valgt, med kunderne.
+//   GET    /week                               De næste 14 dages godkendte sedler, så hun kan se, hvor hun skal hen.
 //   GET    /customers/:id/key-code             Vis nøglekoden. Kun for kunder på medarbejderens egne sedler i dag. Logges.
 //   POST   /visits                             Registrér "Pudset", "Ikke hjemme" eller "Ikke muligt".
 //   DELETE /visits/:assignmentId/:customerId   Fortryd en registrering.
@@ -116,6 +117,38 @@ export function routeRouter({ pool, encryption }) {
       done += sheet.customers.filter((c) => c.visit_result).length;
     }
     res.json({ date, sheets, total, done });
+  });
+
+  // Ugen: de næste 14 dage fra i dag. Kun godkendte sedler, og kun hvor hun skal hen, ikke kunderne.
+  router.get('/week', async (req, res) => {
+    const from = todayInDenmark();
+    const end = new Date(`${from}T12:00:00Z`);
+    end.setUTCDate(end.getUTCDate() + 13);
+    const to = end.toISOString().slice(0, 10);
+
+    const months = [...new Set([from, to].map((d) => d.slice(0, 7)))];
+    const days = new Map();
+    for (const ym of months) {
+      const [year, month] = ym.split('-').map(Number);
+      const { rows } = await pool.query(DUE_CUSTOMERS, [year, month, null]);
+      for (const c of rows) {
+        if (!c.approved_at || c.worker_id !== req.session.user.id || !c.work_date) continue;
+        if (c.work_date < from || c.work_date > to) continue;
+        if (!days.has(c.work_date)) days.set(c.work_date, new Map());
+        const sheets = days.get(c.work_date);
+        if (!sheets.has(c.assignment_id)) {
+          sheets.set(c.assignment_id, { name: `${c.town} ${c.sheet_number}`, day_order: c.day_order, customers: 0, visited: 0 });
+        }
+        const sheet = sheets.get(c.assignment_id);
+        sheet.customers += 1;
+        if (c.visit_result) sheet.visited += 1;
+      }
+    }
+
+    const result = [...days.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, sheets]) => ({ date, sheets: [...sheets.values()].sort((a, b) => a.day_order - b.day_order) }));
+    res.json({ from, to, days: result });
   });
 
   // Finder kunden på en af medarbejderens godkendte sedler. Bruges til at tjekke adgang.
