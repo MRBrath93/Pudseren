@@ -3,6 +3,8 @@
 // Ruterne (year og month sendes som ?year=2026&month=11):
 //   GET    /workers                          Medarbejderne, der kan få en seddel.
 //   GET    /                                 Rullene i måneden med status, fx "3 kunder mangler arbejdsseddel".
+//   GET    /week?from=2026-11-23                 Ugeoversigten: hvem tager hvilke sedler hvilken dag (C10).
+//   PUT    /days/:date/order                 Rækkefølgen på sedlerne for en medarbejder på en dag.
 //   GET    /:roll                            Ét rul: postnumre og byer, sedler og hvad der mangler, før det kan godkendes.
 //   GET    /:roll/towns/:town                Én by i rullet: kunder uden seddel og sedlerne med deres kunder.
 //   POST   /:roll/sheets                     Opret en ny arbejdsseddel i en by med de valgte kunder.
@@ -10,6 +12,7 @@
 //   DELETE /sheets/:id/customers/:customerId Fjern en kunde fra sedlen. Kunden kommer tilbage under "Uden arbejdsseddel".
 //   PUT    /sheets/:id/order                 Ny rækkefølge på sedlen.
 //   PUT    /:roll/sheets/:id/assignment      Medarbejder, dag og rækkefølge på dagen for sedlen i denne måned.
+//   POST   /:roll/towns/:town/move           Flyt hele byen til et andet rul permanent. Sedlerne flytter med.
 //   POST   /:roll/skips                      Spring en kunde over i denne måned, fx fordi kunden har meldt afbud.
 //   DELETE /:roll/skips/:customerId          Fortryd: kunden skal alligevel pudses.
 //   POST   /:roll/approve                    Godkend rullet. Først da kan medarbejderne se sedlerne. Send {} som JSON.
@@ -279,6 +282,89 @@ export function rollsRouter({ pool }) {
     res.json({ year, month, rolls });
   });
 
+  // ════════ Ugeoversigt ════════
+  // Mandag til fredag i en uge. Viser kun det, chefen selv har tildelt: systemet foreslår ikke dage.
+  router.get('/week', async (req, res) => {
+    const from = z.iso.date().parse(req.query.from);
+    const days = [];
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(`${from}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + i);
+      days.push(d.toISOString().slice(0, 10));
+    }
+    const to = days[4];
+
+    // Ugen kan gå hen over et månedsskifte, så kunderne hentes for begge måneder.
+    const months = [...new Set([from, to].map((d) => d.slice(0, 7)))];
+    const customers = [];
+    for (const ym of months) {
+      const [year, month] = ym.split('-').map(Number);
+      customers.push(...(await dueCustomers(year, month)));
+    }
+
+    // Sedler med medarbejder og dag i ugen. Tallene er de kunder, der skal pudses, og hvor mange der er klaret.
+    const sheets = new Map();
+    for (const c of customers) {
+      if (!c.assignment_id || !c.work_date || c.work_date < from || c.work_date > to) continue;
+      if (!sheets.has(c.assignment_id)) {
+        sheets.set(c.assignment_id, {
+          assignment_id: c.assignment_id,
+          sheet_id: c.sheet_id,
+          name: `${c.town} ${c.sheet_number}`,
+          town: c.town,
+          roll: c.roll,
+          worker_id: c.worker_id,
+          worker_name: c.worker_name,
+          work_date: c.work_date,
+          day_order: c.day_order,
+          approved: Boolean(c.approved_at),
+          customers: 0,
+          visited: 0,
+        });
+      }
+      const sheet = sheets.get(c.assignment_id);
+      sheet.customers += 1;
+      if (c.visit_result) sheet.visited += 1;
+    }
+
+    // Sedler uden medarbejder eller dag i ugens måned(er). Dem skal chefen fordele.
+    const unassigned = [];
+    for (const ym of months) {
+      const [year, month] = ym.split('-').map(Number);
+      const monthCustomers = customers.filter((c) => c.work_date?.startsWith(ym) || !c.work_date);
+      for (const sheet of summarize(monthCustomers).sheets) {
+        if (sheet.worker_id && sheet.work_date) continue;
+        const roll = monthCustomers.find((c) => c.sheet_id === sheet.id)?.roll;
+        if (!unassigned.some((u) => u.sheet_id === sheet.id)) {
+          unassigned.push({ sheet_id: sheet.id, name: sheet.name, town: sheet.town, roll, year, month, customers: sheet.customers });
+        }
+      }
+    }
+
+    const { rows: workers } = await pool.query("SELECT id, name FROM users WHERE role = 'medarbejder' ORDER BY name");
+    const list = [...sheets.values()].sort((a, b) => a.day_order - b.day_order || a.name.localeCompare(b.name, 'da'));
+    res.json({ days, workers, sheets: list, unassigned });
+  });
+
+  // Ny rækkefølge for sedlerne på en dag. Listen er tildelingernes id'er i den nye rækkefølge.
+  router.put('/days/:date/order', async (req, res) => {
+    const date = z.iso.date().parse(req.params.date);
+    const { assignment_ids } = z.object({ assignment_ids: z.array(idSchema).min(1).max(20) }).parse(req.body);
+    const result = await inTransaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT id FROM sheet_assignments WHERE id = ANY($1::int[]) AND work_date = $2',
+        [assignment_ids, date],
+      );
+      if (rows.length !== new Set(assignment_ids).size) return 'mismatch';
+      for (let i = 0; i < assignment_ids.length; i++) {
+        await client.query('UPDATE sheet_assignments SET day_order = $1 WHERE id = $2', [i + 1, assignment_ids[i]]);
+      }
+      return 'ok';
+    });
+    if (result === 'mismatch') return res.status(400).json({ error: 'Sedlerne skal alle ligge på dagen.' });
+    res.status(204).end();
+  });
+
   // Ét rul: postnumre med byer, sedlerne og det, der mangler.
   router.get('/:roll', async (req, res) => {
     const roll = rollSchema.parse(req.params.roll);
@@ -494,6 +580,48 @@ export function rollsRouter({ pool }) {
     if (result === 'not_found') return res.status(404).json({ error: 'Sedlen findes ikke i dette rul.' });
     if (result === 'bad_worker') return res.status(400).json({ error: 'Vælg en medarbejder.', fields: [{ field: 'worker_id' }] });
     res.status(204).end();
+  });
+
+  // ════════ Flyt hele byen ════════
+  // Når en by vokser, flytter chefen typisk hele byen til et andet rul (heuristisk evaluering, fund 53).
+  // Kunderne og sedlerne flytter med, så rækkefølgen på sedlerne ikke skal laves igen.
+  router.post('/:roll/towns/:town/move', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const town = z.string().trim().min(1).max(100).parse(req.params.town);
+    const { to_roll } = z.object({ to_roll: rollSchema }).parse(req.body);
+    if (to_roll === roll) return res.status(400).json({ error: 'Vælg et andet rul.', fields: [{ field: 'to_roll' }] });
+
+    const moved = await inTransaction(async (client) => {
+      // a) Kunderne i byen får det nye rul.
+      const { rows: customers } = await client.query(
+        `UPDATE customers SET roll = $1, updated_at = now()
+         WHERE roll = $2 AND COALESCE(district, city) = $3 AND status <> 'opsagt'
+         RETURNING id`,
+        [to_roll, roll, town],
+      );
+
+      // b) Sedlerne flytter med. Har byen allerede sedler i det nye rul, nummereres de flyttede efter dem,
+      //    fx bliver Flauenskjold 1 til Flauenskjold 3, hvis der allerede er en 1 og en 2.
+      const { rows: existing } = await client.query(
+        'SELECT COALESCE(MAX(number), 0) AS last FROM work_sheets WHERE roll = $1 AND district = $2',
+        [to_roll, town],
+      );
+      await client.query(
+        'UPDATE work_sheets SET roll = $1, number = number + $2 WHERE roll = $3 AND district = $4',
+        [to_roll, existing[0].last, roll, town],
+      );
+
+      // c) Skriv i loggen for hver kunde, ligesom når én kunde ændres.
+      for (const c of customers) {
+        await client.query(
+          "INSERT INTO customer_changes (user_id, customer_id, action, changed_fields) VALUES ($1, $2, 'ændret', '{roll}')",
+          [req.session.user.id, c.id],
+        );
+      }
+      return customers.length;
+    });
+    if (moved === 0) return res.status(404).json({ error: 'Ingen kunder i byen i dette rul.' });
+    res.json({ moved });
   });
 
   // ════════ Spring over ════════
