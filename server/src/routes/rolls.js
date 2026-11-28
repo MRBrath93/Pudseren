@@ -10,6 +10,8 @@
 //   DELETE /sheets/:id/customers/:customerId Fjern en kunde fra sedlen. Kunden kommer tilbage under "Uden arbejdsseddel".
 //   PUT    /sheets/:id/order                 Ny rækkefølge på sedlen.
 //   PUT    /:roll/sheets/:id/assignment      Medarbejder, dag og rækkefølge på dagen for sedlen i denne måned.
+//   POST   /:roll/skips                      Spring en kunde over i denne måned, fx fordi kunden har meldt afbud.
+//   DELETE /:roll/skips/:customerId          Fortryd: kunden skal alligevel pudses.
 //   POST   /:roll/approve                    Godkend rullet. Først da kan medarbejderne se sedlerne. Send {} som JSON.
 //
 // "By" er kundens bystednavn, fx Flauenskjold, eller postbyen, hvis bystednavnet er tomt.
@@ -44,27 +46,43 @@ const periodSchema = z.object({
 });
 const customerIdsSchema = z.object({ customer_ids: z.array(idSchema).min(1).max(500) });
 
-// Kunderne, der skal pudses i en måned, med deres seddel, tildeling og besøg.
-// En kunde skal pudses, når den er aktiv, har et rul, måneden står på kortet, og den ikke er sprunget over.
-// Står kunden på en seddel i et andet rul (fordi rullet er ændret), tæller den som uden seddel.
+// Kunderne, der skal pudses i en måned, med alt det, der hører til dem.
+// $1 = år, $2 = måned, $3 = rul (eller null for alle rul).
+//
+// Læs den i tre dele:
+//   1. WHERE (nederst): hvilke kunder skal pudses? Aktive kunder med et rul, hvor måneden står på kortet,
+//      og som ikke er sprunget over i denne måned.
+//   2. LEFT JOIN: hent det, der hører til hver kunde. LEFT betyder "hvis det findes". En kunde uden seddel
+//      kommer stadig med, bare med tomme felter, og det er netop dem, chefen skal se under "Uden arbejdsseddel".
+//   3. SELECT (øverst): de felter, brugerfladen skal bruge. Priser og nøglekode sendes ikke, kun om de findes.
 export const DUE_CUSTOMERS = `
   SELECT c.id, c.name, c.address, c.postal_code, c.city, c.district,
-         COALESCE(c.district, c.city) AS town, c.roll, c.notes,
-         c.price_outside IS NOT NULL AS outside, c.price_inside IS NOT NULL AS inside,
+         COALESCE(c.district, c.city) AS town,         -- byen: bystednavnet, ellers postbyen
+         c.roll, c.notes,
+         c.price_outside IS NOT NULL AS outside,       -- skal have udvendig
+         c.price_inside IS NOT NULL AS inside,         -- skal have indvendig
          c.key_code_enc IS NOT NULL AS has_key_code,
          ws.id AS sheet_id, ws.number AS sheet_number, ws.default_worker_id,
-         CASE WHEN ws.id IS NULL THEN NULL ELSE wsc.position END AS position,
-         r.approved_at, a.id AS assignment_id, a.worker_id, u.name AS worker_name,
-         to_char(a.work_date, 'YYYY-MM-DD') AS work_date, a.day_order, v.result AS visit_result
+         wsc.position,
+         r.approved_at,
+         a.id AS assignment_id, a.worker_id, u.name AS worker_name,
+         to_char(a.work_date, 'YYYY-MM-DD') AS work_date, a.day_order,
+         v.result AS visit_result
   FROM customers c
+  -- Hvilken seddel står kunden på? Kun en seddel i kundens eget rul tæller.
   LEFT JOIN work_sheet_customers wsc ON wsc.customer_id = c.id
   LEFT JOIN work_sheets ws ON ws.id = wsc.sheet_id AND ws.roll = c.roll
+  -- Rullet i denne måned (findes først, når chefen har ændret noget i det).
   LEFT JOIN roll_runs r ON r.roll = c.roll AND r.year = $1 AND r.month = $2
+  -- Hvem tager sedlen, og hvilken dag?
   LEFT JOIN sheet_assignments a ON a.run_id = r.id AND a.sheet_id = ws.id
   LEFT JOIN users u ON u.id = a.worker_id
+  -- Er kunden allerede pudset (eller ikke muligt) i denne måned?
   LEFT JOIN visits v ON v.assignment_id = a.id AND v.customer_id = c.id
-  WHERE c.status = 'aktiv' AND c.roll IS NOT NULL AND $2 = ANY(c.months)
-    AND ($3::int IS NULL OR c.roll = $3)
+  WHERE c.status = 'aktiv'
+    AND c.roll IS NOT NULL
+    AND $2 = ANY(c.months)                          -- måneden står på kortet
+    AND ($3::int IS NULL OR c.roll = $3)            -- kun ét rul, hvis der er valgt et
     AND NOT EXISTS (SELECT 1 FROM run_skips s WHERE s.run_id = r.id AND s.customer_id = c.id)
   ORDER BY c.roll, c.postal_code, town, ws.number NULLS FIRST, wsc.position, c.name`;
 
@@ -170,15 +188,19 @@ export function rollsRouter({ pool }) {
     return rows.map((r) => r.roll);
   }
 
-  // Finder rullet i måneden eller opretter det. Det oprettes først, når chefen ændrer noget i det.
+  // Finder rullet i måneden. Findes det ikke endnu, oprettes det. Det sker først, når chefen ændrer noget i det.
   async function ensureRun(client, roll, year, month) {
-    const { rows } = await client.query(
-      `INSERT INTO roll_runs (roll, year, month) VALUES ($1, $2, $3)
-       ON CONFLICT (roll, year, month) DO UPDATE SET roll = EXCLUDED.roll
-       RETURNING id, approved_at`,
+    const found = await client.query(
+      'SELECT id, approved_at FROM roll_runs WHERE roll = $1 AND year = $2 AND month = $3',
       [roll, year, month],
     );
-    return rows[0];
+    if (found.rows[0]) return found.rows[0];
+
+    const created = await client.query(
+      'INSERT INTO roll_runs (roll, year, month) VALUES ($1, $2, $3) RETURNING id, approved_at',
+      [roll, year, month],
+    );
+    return created.rows[0];
   }
 
   // Tjekker, at kunderne findes, er aktive og hører til samme rul og by som sedlen.
@@ -326,12 +348,23 @@ export function rollsRouter({ pool }) {
       });
     }
 
+    // Kunder i byen, der er sprunget over i denne måned. De vises for sig, så chefen kan fortryde.
+    const { rows: skipped } = await pool.query(
+      `SELECT c.id, c.name, c.address FROM run_skips s
+       JOIN roll_runs r ON r.id = s.run_id
+       JOIN customers c ON c.id = s.customer_id
+       WHERE r.roll = $1 AND r.year = $2 AND r.month = $3 AND COALESCE(c.district, c.city) = $4
+       ORDER BY c.name`,
+      [roll, year, month, town],
+    );
+
     res.json({
       roll,
       town,
       approved_at: customers[0]?.approved_at ?? null,
       unplaced: customers.filter((c) => !c.sheet_id).map(publicCustomer),
       sheets,
+      skipped,
     });
   });
 
@@ -345,14 +378,17 @@ export function rollsRouter({ pool }) {
       .parse(req.body);
 
     const sheetId = await inTransaction(async (client) => {
-      // Næste nummer i byen, fx Flauenskjold 2. Låsen forhindrer, at to sedler får samme nummer.
-      await client.query('LOCK TABLE work_sheets IN SHARE ROW EXCLUSIVE MODE');
-      const { rows } = await client.query(
-        `INSERT INTO work_sheets (roll, district, number)
-         SELECT $1, $2, COALESCE(MAX(number), 0) + 1 FROM work_sheets WHERE roll = $1 AND district = $2
-         RETURNING id, roll, district, number`,
+      // a) Næste nummer i byen, fx Flauenskjold 2, hvis der allerede er en Flauenskjold 1.
+      const { rows: numbers } = await client.query(
+        'SELECT COALESCE(MAX(number), 0) + 1 AS next FROM work_sheets WHERE roll = $1 AND district = $2',
         [roll, town],
       );
+      // b) Opret sedlen. Databasen tillader ikke to sedler med samme nummer i samme rul og by (UNIQUE).
+      const { rows } = await client.query(
+        'INSERT INTO work_sheets (roll, district, number) VALUES ($1, $2, $3) RETURNING id, roll, district, number',
+        [roll, town, numbers[0].next],
+      );
+      // c) Tjek kunderne, og sæt dem på sedlen i den valgte rækkefølge.
       await assertCustomersFit(client, rows[0], customer_ids);
       await appendCustomers(client, rows[0].id, customer_ids);
       return rows[0].id;
@@ -457,6 +493,39 @@ export function rollsRouter({ pool }) {
     });
     if (result === 'not_found') return res.status(404).json({ error: 'Sedlen findes ikke i dette rul.' });
     if (result === 'bad_worker') return res.status(400).json({ error: 'Vælg en medarbejder.', fields: [{ field: 'worker_id' }] });
+    res.status(204).end();
+  });
+
+  // ════════ Spring over ════════
+  // Kunden springes kun over i denne måned. Næste gang rullet kommer, er kunden med igen.
+
+  router.post('/:roll/skips', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const { year, month } = periodSchema.parse(req.query);
+    const { customer_id } = z.object({ customer_id: idSchema }).parse(req.body);
+    const result = await inTransaction(async (client) => {
+      const { rows } = await client.query('SELECT 1 FROM customers WHERE id = $1 AND roll = $2', [customer_id, roll]);
+      if (!rows[0]) return 'not_found';
+      const run = await ensureRun(client, roll, year, month);
+      await client.query(
+        'INSERT INTO run_skips (run_id, customer_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [run.id, customer_id],
+      );
+      return 'ok';
+    });
+    if (result === 'not_found') return res.status(404).json({ error: 'Kunden findes ikke i dette rul.' });
+    res.status(204).end();
+  });
+
+  router.delete('/:roll/skips/:customerId', async (req, res) => {
+    const roll = rollSchema.parse(req.params.roll);
+    const customerId = idSchema.parse(req.params.customerId);
+    const { year, month } = periodSchema.parse(req.query);
+    await pool.query(
+      `DELETE FROM run_skips s USING roll_runs r
+       WHERE s.run_id = r.id AND r.roll = $1 AND r.year = $2 AND r.month = $3 AND s.customer_id = $4`,
+      [roll, year, month, customerId],
+    );
     res.status(204).end();
   });
 

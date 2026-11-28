@@ -134,6 +134,21 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     expect(rowCount).toBe(0);
   });
 
+  it('springer en kunde over i måneden og kan fortryde det', async () => {
+    const agent = chefAgent;
+    await agent.post(`/api/rolls/24/skips?${period}`).send({ customer_id: ids.Anne }).expect(204);
+    let town = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    expect(town.body.unplaced.map((c) => c.name)).not.toContain('Anne');
+    expect(town.body.skipped.map((c) => c.name)).toEqual(['Anne']);
+    const rolls = await agent.get(`/api/rolls?${period}`).expect(200);
+    expect(rolls.body.rolls[0].customers).toBe(3);
+
+    await agent.delete(`/api/rolls/24/skips/${ids.Anne}?${period}`).expect(204);
+    town = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    expect(town.body.skipped).toEqual([]);
+    expect(town.body.unplaced.map((c) => c.name)).toContain('Anne');
+  });
+
   it('afviser kunder fra en anden by', async () => {
     const agent = chefAgent;
     await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Dorte] }).expect(400);
