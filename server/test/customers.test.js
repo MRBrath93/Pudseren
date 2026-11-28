@@ -11,18 +11,16 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const customer = {
   name: 'Testkunde',
   address: 'Testvej 1',
-  postal_code: '6000',
-  city: 'Kolding',
-  interval_weeks: 4,
-  last_cleaned_on: '2026-01-01',
+  postal_code: '9330',
+  city: 'Dronninglund',
+  district: 'Flauenskjold',
+  roll: 24,
+  months: [3, 6, 11],
+  price_outside: 350,
+  price_inside: null,
   key_code: '4719',
+  key_location: 'Under urtepotten ved bagdøren',
 };
-
-function daysAgo(days) {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().slice(0, 10);
-}
 
 describe.skipIf(!databaseUrl)('kunder', () => {
   let pool;
@@ -55,23 +53,59 @@ describe.skipIf(!databaseUrl)('kunder', () => {
     await agent.get('/api/customers').expect(403);
   });
 
-  it('opretter en kunde og beregner næste pudsning', async () => {
+  it('opretter en kunde med felterne fra papkortet', async () => {
     const agent = await loginAs(app, chef);
     const res = await agent.post('/api/customers').send(customer).expect(201);
-    expect(res.body.customer.name).toBe('Testkunde');
-    expect(res.body.customer.next_due).toBe('2026-01-29');
-    expect(res.body.customer.has_key_code).toBe(true);
+    expect(res.body.customer).toMatchObject({
+      name: 'Testkunde',
+      district: 'Flauenskjold',
+      roll: 24,
+      months: [3, 6, 11],
+      price_outside: 350,
+      price_inside: null,
+      has_key_code: true,
+      has_key_location: true,
+      missing_info: false,
+    });
+  });
+
+  it('gemmer hver måned én gang og i rækkefølge', async () => {
+    const agent = await loginAs(app, chef);
+    const res = await agent.post('/api/customers').send({ ...customer, months: [11, 3, 3] }).expect(201);
+    expect(res.body.customer.months).toEqual([3, 11]);
+  });
+
+  it('kan gemme et halvt udfyldt kort og viser det under "mangler oplysninger"', async () => {
+    const agent = await loginAs(app, chef);
+    await agent.post('/api/customers').send(customer).expect(201);
+    await agent.post('/api/customers').send({ ...customer, name: 'Uden rul', roll: null }).expect(201);
+    await agent.post('/api/customers').send({ ...customer, name: 'Uden måneder', months: [] }).expect(201);
+    await agent.post('/api/customers').send({ ...customer, name: 'Uden pris', price_outside: null }).expect(201);
+
+    const res = await agent.get('/api/customers?missing=1').expect(200);
+    const names = res.body.customers.map((c) => c.name);
+    expect(names).toEqual(['Uden måneder', 'Uden pris', 'Uden rul']);
+  });
+
+  it('filtrerer på rul', async () => {
+    const agent = await loginAs(app, chef);
+    await agent.post('/api/customers').send(customer).expect(201);
+    await agent.post('/api/customers').send({ ...customer, name: 'Rul 6', roll: 6 }).expect(201);
+    const res = await agent.get('/api/customers?roll=6').expect(200);
+    expect(res.body.customers.map((c) => c.name)).toEqual(['Rul 6']);
   });
 
   it('gemmer nøglekoden krypteret og sender den aldrig med i listen', async () => {
     const agent = await loginAs(app, chef);
     await agent.post('/api/customers').send(customer).expect(201);
 
-    const { rows } = await pool.query('SELECT key_code_enc FROM customers');
+    const { rows } = await pool.query('SELECT key_code_enc, key_location_enc FROM customers');
     expect(rows[0].key_code_enc).not.toContain('4719');
+    expect(rows[0].key_location_enc).not.toContain('urtepotten');
 
     const list = await agent.get('/api/customers').expect(200);
     expect(JSON.stringify(list.body)).not.toContain('4719');
+    expect(JSON.stringify(list.body)).not.toContain('urtepotten');
     expect(JSON.stringify(list.body)).not.toContain('key_code_enc');
   });
 
@@ -81,6 +115,7 @@ describe.skipIf(!databaseUrl)('kunder', () => {
 
     const res = await agent.get(`/api/customers/${body.customer.id}/key-code`).expect(200);
     expect(res.body.keyCode).toBe('4719');
+    expect(res.body.keyLocation).toBe('Under urtepotten ved bagdøren');
     expect(res.headers['cache-control']).toBe('no-store');
 
     const log = await pool.query('SELECT user_id, customer_id FROM key_code_views');
@@ -93,7 +128,7 @@ describe.skipIf(!databaseUrl)('kunder', () => {
     expect(res.body.fields[0].field).toBe('postal_code');
   });
 
-  it('søger på navn og adresse', async () => {
+  it('søger på navn, adresse og bystednavn', async () => {
     const agent = await loginAs(app, chef);
     await agent.post('/api/customers').send({ ...customer, name: 'Birgit Lauridsen', address: 'Ærøvej 14' });
     await agent.post('/api/customers').send({ ...customer, name: 'Jens Kragh', address: 'Gudenåvej 3' });
@@ -102,26 +137,16 @@ describe.skipIf(!databaseUrl)('kunder', () => {
     expect(byName.body.customers).toHaveLength(1);
     const byAddress = await agent.get('/api/customers?search=gudenå').expect(200);
     expect(byAddress.body.customers[0].name).toBe('Jens Kragh');
+    const byDistrict = await agent.get('/api/customers?search=flauen').expect(200);
+    expect(byDistrict.body.customers).toHaveLength(2);
   });
 
-  it('beregner hvem der skal pudses', async () => {
-    const agent = await loginAs(app, chef);
-    await agent.post('/api/customers').send({ ...customer, name: 'Over tid', last_cleaned_on: daysAgo(35) });
-    await agent.post('/api/customers').send({ ...customer, name: 'Lige pudset', last_cleaned_on: daysAgo(1) });
-    await agent.post('/api/customers').send({ ...customer, name: 'Aldrig pudset', last_cleaned_on: null });
-
-    const res = await agent.get('/api/customers/due').expect(200);
-    const names = [];
-    for (const c of res.body.customers) names.push(c.name);
-    expect(names).toEqual(['Over tid', 'Aldrig pudset']);
-    expect(res.body.customers[0].days_overdue).toBe(7);
-  });
-
-  it('retter kun de felter, der sendes med', async () => {
+  it('retter en kunde og beholder nøglekoden', async () => {
     const agent = await loginAs(app, chef);
     const { body } = await agent.post('/api/customers').send(customer).expect(201);
-    const res = await agent.patch(`/api/customers/${body.customer.id}`).send({ interval_weeks: 8 }).expect(200);
-    expect(res.body.customer.interval_weeks).toBe(8);
+    const { key_code, key_location, ...withoutKeyCode } = customer;
+    const res = await agent.put(`/api/customers/${body.customer.id}`).send({ ...withoutKeyCode, roll: 6 }).expect(200);
+    expect(res.body.customer.roll).toBe(6);
     expect(res.body.customer.name).toBe('Testkunde');
     expect(res.body.customer.has_key_code).toBe(true);
   });
@@ -129,8 +154,9 @@ describe.skipIf(!databaseUrl)('kunder', () => {
   it('kan fjerne nøglekoden', async () => {
     const agent = await loginAs(app, chef);
     const { body } = await agent.post('/api/customers').send(customer).expect(201);
-    const res = await agent.patch(`/api/customers/${body.customer.id}`).send({ key_code: '' }).expect(200);
+    const res = await agent.put(`/api/customers/${body.customer.id}/key-code`).send({ key_code: '' }).expect(200);
     expect(res.body.customer.has_key_code).toBe(false);
+    expect(res.body.customer.has_key_location).toBe(false);
   });
 
   it('sletter kunden, men beholder loggen over, hvem der har set nøglekoden', async () => {

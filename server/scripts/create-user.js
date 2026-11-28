@@ -5,7 +5,8 @@ import { stdin, stdout } from 'node:process';
 import { createPool } from '../src/db.js';
 import { hashPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../src/lib/password.js';
 
-const ROLES = ['medarbejder', 'chef'];
+// demo: kan se chefens sider uden to-faktor, men ikke ændre noget eller se nøglekoder.
+const ROLES = ['medarbejder', 'chef', 'demo'];
 
 // Spørger om en adgangskode uden at vise den på skærmen.
 // Terminalen sættes i "raw mode", så vi selv modtager hvert tastetryk og intet bliver vist.

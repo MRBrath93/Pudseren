@@ -1,155 +1,263 @@
+// Kunder: ruterne til chefens kunderegister. Kun chefen har adgang (Vagt 2 i middleware/auth.js).
+//
+// Ruterne:
+//   GET    /                Kundelisten, evt. med søgning, filter på rul eller "mangler oplysninger".
+//   GET    /:id             Én kunde.
+//   GET    /:id/key-code    Vis kundens nøglekode og hvor nøglen ligger. Hver visning logges.
+//   POST   /                Opret en kunde.
+//   PUT    /:id             Ret en kunde. Formularen sender altid hele kunden.
+//   PUT    /:id/key-code    Gem eller fjern kundens nøglekode og hvor nøglen ligger.
+//   DELETE /:id             Slet en kunde.
+// Alle ændringer skrives i loggen customer_changes: hvem, hvad, hvornår og hvilke felter, men aldrig værdierne.
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireRole } from '../middleware/auth.js';
+import { denyDemo, requireRole } from '../middleware/auth.js';
 
-// Tom tekst gemmes som null, så "intet telefonnummer" altid ser ens ud i databasen.
-const optionalText = (max) =>
-  z.string().trim().max(max).transform((value) => (value === '' ? null : value)).nullable().optional();
-
+// ════════ Regler for kundedata ════════
+// Tjekkes, før noget gemmes. Fejler et felt, svarer serveren 400 og fortæller hvilket felt (se app.js).
 const customerSchema = z.object({
   name: z.string().trim().min(1).max(200),
   address: z.string().trim().min(1).max(200),
   postal_code: z.string().trim().regex(/^\d{4}$/, 'Postnummer skal være 4 cifre.'),
   city: z.string().trim().min(1).max(100),
-  phone: optionalText(30),
-  email: z.union([z.literal('').transform(() => null), z.string().trim().max(200).pipe(z.email())]).nullable().optional(),
-  interval_weeks: z.coerce.number().int().min(1).max(52),
-  last_cleaned_on: z.iso.date().nullable().optional(),
-  notes: optionalText(2000),
-  key_code: optionalText(100),
+  phone: z.string().trim().max(30).optional(),
+  // Enten tom eller en gyldig e-mail.
+  email: z.union([z.literal(''), z.string().trim().max(200).pipe(z.email())]).optional(),
+  // Bystednavn, fx Flauenskjold. Tomt = kunden bor i selve postbyen.
+  district: z.string().trim().max(100).optional(),
+  // Rul og måneder kan stå tomme, så chefen kan gemme et halvt udfyldt kort og gøre det færdigt senere.
+  // Kunden vises så under "Mangler oplysninger".
+  roll: z.coerce.number().int().min(1).max(31).nullable().optional(),
+  months: z.array(z.coerce.number().int().min(1).max(12)).max(12).optional(),
+  // Tomt prisfelt = udføres ikke, ligesom på papkortet.
+  price_outside: z.coerce.number().int().min(0).max(100000).nullable().optional(),
+  price_inside: z.coerce.number().int().min(0).max(100000).nullable().optional(),
+  notes: z.string().trim().max(2000).optional(),
   lat: z.number().min(-90).max(90).nullable().optional(),
   lng: z.number().min(-180).max(180).nullable().optional(),
+  // Nøglekoden kan sendes med ved oprettelse. Bagefter rettes den kun gennem sin egen rute.
+  key_code: z.string().trim().max(100).optional(),
+  key_location: z.string().trim().max(200).optional(),
 });
 
-// Felter der må ændres, og hvilken kolonne de hører til.
-// Kolonnenavne kommer herfra og aldrig fra brugeren, så de er sikre at sætte ind i SQL.
-const COLUMNS = {
-  name: 'name',
-  address: 'address',
-  postal_code: 'postal_code',
-  city: 'city',
-  phone: 'phone',
-  email: 'email',
-  interval_weeks: 'interval_weeks',
-  last_cleaned_on: 'last_cleaned_on',
-  notes: 'notes',
-  key_code: 'key_code_enc',
-  lat: 'lat',
-  lng: 'lng',
-};
+const keyCodeSchema = z.object({
+  key_code: z.string().trim().max(100),
+  key_location: z.string().trim().max(200).optional(),
+});
 
 const idSchema = z.coerce.number().int().positive();
 
-// Næste pudsning = sidste pudsning + interval. Aldrig pudset = skal pudses nu.
-// Beregnes i databasen, så vi ikke henter alle kunder over i JavaScript.
-const NEXT_DUE = `CASE WHEN last_cleaned_on IS NULL THEN CURRENT_DATE
-                       ELSE last_cleaned_on + interval_weeks * 7 END`;
+// Laver de tjekkede oplysninger om til de værdier, der gemmes. Tomme felter gemmes som null,
+// så "intet telefonnummer" altid ser ens ud i databasen.
+function toRow(c) {
+  return {
+    name: c.name,
+    address: c.address,
+    postal_code: c.postal_code,
+    city: c.city,
+    phone: c.phone || null,
+    email: c.email || null,
+    district: c.district || null,
+    roll: c.roll ?? null,
+    // Hver måned kun én gang og i rækkefølge, så [11, 3, 3] gemmes som {3,11}.
+    months: [...new Set(c.months ?? [])].sort((a, b) => a - b),
+    price_outside: c.price_outside ?? null,
+    price_inside: c.price_inside ?? null,
+    notes: c.notes || null,
+    lat: c.lat ?? null,
+    lng: c.lng ?? null,
+  };
+}
 
-// Nøglekoden sendes aldrig med i lister – kun om der findes en.
-const PUBLIC_COLUMNS = `id, name, address, postal_code, city, phone, email, interval_weeks,
-  last_cleaned_on, notes, lat, lng, sms_opt_out, status,
+// En kunde mangler oplysninger, hvis rul, måneder eller begge priser ikke er udfyldt.
+// Så dukker kunden aldrig op i et rul, og det skal chefen kunne se (filteret "Mangler oplysninger").
+const MISSING_INFO = `(roll IS NULL OR cardinality(months) = 0
+                       OR (price_outside IS NULL AND price_inside IS NULL))`;
+
+// De kolonner, der sendes til brugerfladen. Nøglekoden og nøglens placering er ikke med, kun om de findes.
+const PUBLIC_COLUMNS = `id, name, address, postal_code, city, district, phone, email,
+  roll, months, price_outside, price_inside, notes, lat, lng, sms_opt_out, status,
   key_code_enc IS NOT NULL AS has_key_code,
-  ${NEXT_DUE} AS next_due`;
+  key_location_enc IS NOT NULL AS has_key_location,
+  ${MISSING_INFO} AS missing_info`;
 
 export function customersRouter({ pool, encryption }) {
   const router = Router();
   router.use(requireRole('chef'));
+
+  // ════════ Hjælpefunktioner ════════
+
+  // Kører flere forespørgsler som én samlet handling: enten lykkes det hele, eller intet bliver gemt.
+  // Så kan en kunde aldrig blive ændret, uden at det står i loggen.
+  async function inTransaction(work) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await work(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  // Skriver i loggen, hvem der gjorde hvad ved hvilken kunde. Kun feltnavnene gemmes, aldrig værdierne.
+  function logChange(client, userId, customerId, action, fields) {
+    return client.query(
+      'INSERT INTO customer_changes (user_id, customer_id, action, changed_fields) VALUES ($1, $2, $3, $4)',
+      [userId, customerId, action, fields],
+    );
+  }
 
   async function findCustomer(id) {
     const { rows } = await pool.query(`SELECT ${PUBLIC_COLUMNS} FROM customers WHERE id = $1`, [id]);
     return rows[0];
   }
 
-  // Alle aktive kunder, evt. filtreret med søgning på navn eller adresse.
+  // ════════ Se kunder ════════
+
+  // Kundelisten: alle kunder, der ikke er opsagt. Kan filtreres på:
+  //   search=   navn, adresse, postby eller bystednavn
+  //   roll=24   kun kunder i rul 24.
+  //   missing=1 kun kunder, der mangler rul, måneder eller pris
+  const listQuerySchema = z.object({
+    search: z.string().trim().max(100).default(''),
+    roll: z.coerce.number().int().min(1).max(31).optional(),
+    missing: z.enum(['0', '1']).default('0'),
+  });
+
   router.get('/', async (req, res) => {
-    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const q = listQuerySchema.parse(req.query);
     const { rows } = await pool.query(
       `SELECT ${PUBLIC_COLUMNS} FROM customers
        WHERE status <> 'opsagt'
-         AND ($1 = '' OR name ILIKE '%' || $1 || '%' OR address ILIKE '%' || $1 || '%')
+         AND ($1 = '' OR name ILIKE '%' || $1 || '%' OR address ILIKE '%' || $1 || '%'
+              OR city ILIKE '%' || $1 || '%' OR district ILIKE '%' || $1 || '%')
+         AND ($2::int IS NULL OR roll = $2)
+         AND ($3 = '0' OR ${MISSING_INFO})
        ORDER BY name`,
-      [search],
+      [q.search, q.roll ?? null, q.missing],
     );
     res.json({ customers: rows });
   });
 
-  // "Skal pudses": aktive kunder, der er over tid eller forfalder inden for X dage.
-  router.get('/due', async (req, res) => {
-    const days = z.coerce.number().int().min(0).max(60).default(14).parse(req.query.days);
-    const { rows } = await pool.query(
-      `SELECT * FROM (
-         SELECT ${PUBLIC_COLUMNS}, CURRENT_DATE - (${NEXT_DUE}) AS days_overdue
-         FROM customers WHERE status = 'aktiv'
-       ) due
-       WHERE next_due <= CURRENT_DATE + $1::int
-       ORDER BY next_due, name`,
-      [days],
-    );
-    res.json({ customers: rows });
-  });
-
+  // Én kunde.
   router.get('/:id', async (req, res) => {
     const customer = await findCustomer(idSchema.parse(req.params.id));
     if (customer) return res.json({ customer });
     res.status(404).json({ error: 'Kunden findes ikke.' });
   });
 
-  // Nøglekoden hentes for sig, sendes uden cache og logges, så man kan se hvem der har set den.
-  router.get('/:id/key-code', async (req, res) => {
+  // ════════ Nøglekoden ════════
+
+  // Vis nøglekoden og hvor nøglen ligger. De hentes for sig, sendes uden cache, og hver visning logges med bruger og tidspunkt.
+  router.get('/:id/key-code', denyDemo, async (req, res) => {
     const id = idSchema.parse(req.params.id);
-    const { rows } = await pool.query('SELECT key_code_enc FROM customers WHERE id = $1', [id]);
+    const { rows } = await pool.query('SELECT key_code_enc, key_location_enc FROM customers WHERE id = $1', [id]);
     if (!rows[0]) return res.status(404).json({ error: 'Kunden findes ikke.' });
 
     await pool.query('INSERT INTO key_code_views (user_id, customer_id) VALUES ($1, $2)', [req.session.user.id, id]);
     res.set('Cache-Control', 'no-store');
-    res.json({ keyCode: encryption.decrypt(rows[0].key_code_enc) });
+    res.json({
+      keyCode: encryption.decrypt(rows[0].key_code_enc),
+      keyLocation: encryption.decrypt(rows[0].key_location_enc),
+    });
   });
 
-  router.post('/', async (req, res) => {
-    const c = customerSchema.parse(req.body);
-    const { rows } = await pool.query(
-      `INSERT INTO customers (name, address, postal_code, city, phone, email, interval_weeks,
-         last_cleaned_on, notes, key_code_enc, lat, lng)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       RETURNING id`,
-      [
-        c.name, c.address, c.postal_code, c.city, c.phone ?? null, c.email ?? null, c.interval_weeks,
-        c.last_cleaned_on ?? null, c.notes ?? null, encryption.encrypt(c.key_code), c.lat ?? null, c.lng ?? null,
-      ],
-    );
-    res.status(201).json({ customer: await findCustomer(rows[0].id) });
-  });
-
-  // Ret kun de felter, der er sendt med.
-  router.patch('/:id', async (req, res) => {
+  // Gem eller fjern nøglekoden og hvor nøglen ligger. Tom tekst fjerner dem. De gemmes krypteret, og ændringen logges.
+  router.put('/:id/key-code', async (req, res) => {
     const id = idSchema.parse(req.params.id);
-    const changes = customerSchema.partial().parse(req.body);
+    const { key_code, key_location = '' } = keyCodeSchema.parse(req.body);
 
-    const assignments = [];
-    const values = [];
-    for (const [field, value] of Object.entries(changes)) {
-      values.push(field === 'key_code' ? encryption.encrypt(value) : (value ?? null));
-      assignments.push(`${COLUMNS[field]} = $${values.length}`);
-    }
-    if (assignments.length === 0) {
-      return res.status(400).json({ error: 'Ingen ændringer.' });
-    }
-
-    values.push(id);
-    const { rowCount } = await pool.query(
-      `UPDATE customers SET ${assignments.join(', ')}, updated_at = now() WHERE id = $${values.length}`,
-      values,
-    );
-    if (rowCount === 0) return res.status(404).json({ error: 'Kunden findes ikke.' });
+    const found = await inTransaction(async (client) => {
+      const { rowCount } = await client.query(
+        'UPDATE customers SET key_code_enc = $1, key_location_enc = $2, updated_at = now() WHERE id = $3',
+        [encryption.encrypt(key_code), encryption.encrypt(key_location), id],
+      );
+      if (rowCount === 0) return false;
+      await logChange(client, req.session.user.id, id, 'ændret', ['key_code', 'key_location']);
+      return true;
+    });
+    if (!found) return res.status(404).json({ error: 'Kunden findes ikke.' });
     res.json({ customer: await findCustomer(id) });
   });
 
-  // Sletning fjerner kunden helt (GDPR: retten til at blive glemt).
-  // Loggen over nøglekoder slettes med (ON DELETE CASCADE).
+  // ════════ Opret, ret og slet ════════
+
+  // Opret en kunde, og log det.
+  router.post('/', async (req, res) => {
+    const c = customerSchema.parse(req.body);
+    const row = toRow(c);
+
+    const id = await inTransaction(async (client) => {
+      const { rows } = await client.query(
+        `INSERT INTO customers (name, address, postal_code, city, district, phone, email, roll, months,
+           price_outside, price_inside, notes, lat, lng, key_code_enc, key_location_enc)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         RETURNING id`,
+        [
+          row.name, row.address, row.postal_code, row.city, row.district, row.phone, row.email, row.roll,
+          row.months, row.price_outside, row.price_inside, row.notes, row.lat, row.lng,
+          encryption.encrypt(c.key_code), encryption.encrypt(c.key_location),
+        ],
+      );
+      await logChange(client, req.session.user.id, rows[0].id, 'oprettet', []);
+      return rows[0].id;
+    });
+    res.status(201).json({ customer: await findCustomer(id) });
+  });
+
+  // Ret en kunde. Formularen sender hele kunden, så alle felter gemmes på én gang.
+  // Nøglekoden rettes ikke her, men i sin egen rute.
+  router.put('/:id', async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    const row = toRow(customerSchema.parse(req.body));
+
+    const found = await inTransaction(async (client) => {
+      // a) Hent kunden, som den ser ud nu. FOR UPDATE låser rækken, til ændringen er gemt.
+      const { rows } = await client.query(`SELECT ${PUBLIC_COLUMNS} FROM customers WHERE id = $1 FOR UPDATE`, [id]);
+      const before = rows[0];
+      if (!before) return false;
+
+      // b) Find de felter, der faktisk er ændret, så loggen kun nævner dem.
+      const changed = [];
+      for (const [field, value] of Object.entries(row)) {
+        // String() gør, at fx tallet 24 og teksten "24" og listerne [3,11] og [3,11] sammenlignes ens.
+        if (String(before[field] ?? '') !== String(value ?? '')) changed.push(field);
+      }
+
+      // c) Gem alle felterne og skriv i loggen.
+      await client.query(
+        `UPDATE customers SET name = $1, address = $2, postal_code = $3, city = $4, district = $5, phone = $6,
+           email = $7, roll = $8, months = $9, price_outside = $10, price_inside = $11, notes = $12,
+           lat = $13, lng = $14, updated_at = now()
+         WHERE id = $15`,
+        [
+          row.name, row.address, row.postal_code, row.city, row.district, row.phone, row.email, row.roll,
+          row.months, row.price_outside, row.price_inside, row.notes, row.lat, row.lng, id,
+        ],
+      );
+      await logChange(client, req.session.user.id, id, 'ændret', changed);
+      return true;
+    });
+    if (!found) return res.status(404).json({ error: 'Kunden findes ikke.' });
+    res.json({ customer: await findCustomer(id) });
+  });
+
+  // Slet en kunde og alle kundens oplysninger (GDPR: retten til at blive glemt).
+  // Loggene bliver stående, men de indeholder kun kundens id og ingen personoplysninger.
   router.delete('/:id', async (req, res) => {
     const id = idSchema.parse(req.params.id);
-    const { rowCount } = await pool.query('DELETE FROM customers WHERE id = $1', [id]);
-    if (rowCount === 0) return res.status(404).json({ error: 'Kunden findes ikke.' });
+    const found = await inTransaction(async (client) => {
+      const { rowCount } = await client.query('DELETE FROM customers WHERE id = $1', [id]);
+      if (rowCount === 0) return false;
+      await logChange(client, req.session.user.id, id, 'slettet', []);
+      return true;
+    });
+    if (!found) return res.status(404).json({ error: 'Kunden findes ikke.' });
     res.status(204).end();
   });
 

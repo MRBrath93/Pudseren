@@ -12,11 +12,11 @@ function save(session) {
   return new Promise((resolve, reject) => session.save((err) => (err ? reject(err) : resolve())));
 }
 
-export function twoFactorRouter({ pool, encryption, codeLimit = 10 }) {
+export function twoFactorRouter({ pool, encryption, codeLimit = 3 }) {
   const router = Router();
   router.use(requireAuth);
 
-  // Højst 10 forsøg med en kode pr. 15 minutter, så ingen kan prøve alle én million muligheder.
+  // Højst 3 forsøg med en kode pr. 15 minutter, så ingen kan prøve alle én million muligheder.
   const codeLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: codeLimit,

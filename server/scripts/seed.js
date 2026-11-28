@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { createPool } from '../src/db.js';
 import { createEncryption } from '../src/lib/encryption.js';
 
-// dueIn = antal dage til kunden skal pudses næste gang. Negativ = over tid. null = aldrig pudset.
-// Datoerne regnes ud fra dags dato, så listen ser realistisk ud, uanset hvornår scriptet køres.
+// weeks bruges til at vælge kundens måneder: jo oftere, jo flere måneder (se monthsFor).
+// dueIn = null betyder en ny kunde, hvor chefen endnu ikke har udfyldt rul, så den står under "Mangler oplysninger".
 const CUSTOMERS = [
   // 9330 Dronninglund
   { name: 'Karen Mølgaard', address: 'Stationsvej 14', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: -9, notes: 'Hund i haven. Luk lågen efter dig.' },
@@ -18,9 +18,9 @@ const CUSTOMERS = [
   { name: 'Peter Damgaard', address: 'Idskovvej 5', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 0 },
   { name: 'Lone Sørensen', address: 'Otto Banners Vej 11', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: 2, notes: 'Kun udvendigt.' },
   { name: 'Mads Kirkegaard', address: 'Voergårdsvej 31', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 4 },
-  { name: 'Birthe Thomsen', address: 'Agerstedvej 18', postal: '9330', city: 'Dronninglund', weeks: 12, dueIn: 6, notes: 'Vinterhaven på bagsiden skal med.' },
+  { name: 'Birthe Thomsen', district: 'Flauenskjold', address: 'Agerstedvej 18', postal: '9330', city: 'Dronninglund', weeks: 12, dueIn: 6, notes: 'Vinterhaven på bagsiden skal med.' },
   { name: 'Jørgen Lauridsen', address: 'Præstbrogårdvej 3', postal: '9330', city: 'Dronninglund', weeks: 8, dueIn: 11, keyCode: '2580#' },
-  { name: 'Susanne Holm', address: 'Thorup Hedevej 9', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 18 },
+  { name: 'Susanne Holm', district: 'Flauenskjold', address: 'Thorup Hedevej 9', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 18 },
   { name: 'Niels Bach', address: 'Gl. Kirkvej 26', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: 25 },
   { name: 'Anja Riis', address: 'Voersåvej 40', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: null, notes: 'Ny kunde. Første pudsning.' },
   // 9320 Hjallerup
@@ -33,10 +33,10 @@ const CUSTOMERS = [
   { name: 'Kurt Mortensen', address: 'Allerupvej 2', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 30 },
   { name: 'Rikke Andersen', address: 'Konstantinsvej 15', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: -2, status: 'opsigelse_anmodet' },
   // Klokkerholm (postnummer 9320 Hjallerup)
-  { name: 'Erik Laursen', address: 'Hollenstedvej 12', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: -4 },
-  { name: 'Inge Bjerregaard', address: 'Brøndlundvej 3', postal: '9320', city: 'Hjallerup', weeks: 8, dueIn: 1, notes: 'Høj stige til gavlvinduet.' },
-  { name: 'Claus Winther', address: 'Ravnstrupvej 21', postal: '9320', city: 'Hjallerup', weeks: 6, dueIn: 8, keyCode: '0912' },
-  { name: 'Dorthe Kristiansen', address: 'Lyngdrupvej 7', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 16 },
+  { name: 'Erik Laursen', district: 'Klokkerholm', address: 'Hollenstedvej 12', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: -4 },
+  { name: 'Inge Bjerregaard', district: 'Klokkerholm', address: 'Brøndlundvej 3', postal: '9320', city: 'Hjallerup', weeks: 8, dueIn: 1, notes: 'Høj stige til gavlvinduet.' },
+  { name: 'Claus Winther', district: 'Klokkerholm', address: 'Ravnstrupvej 21', postal: '9320', city: 'Hjallerup', weeks: 6, dueIn: 8, keyCode: '0912' },
+  { name: 'Dorthe Kristiansen', district: 'Klokkerholm', address: 'Lyngdrupvej 7', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 16 },
   // 9340 Asaa
   { name: 'Finn Madsen', address: 'Krogsvangvej 9', postal: '9340', city: 'Asaa', weeks: 4, dueIn: -1 },
   { name: 'Lis Jakobsen', address: 'Lundgårdsvej 4', postal: '9340', city: 'Asaa', weeks: 8, dueIn: 7, smsOptOut: true },
@@ -48,9 +48,9 @@ const CUSTOMERS = [
   { name: 'Svend Aagaard', address: 'Otto Banners Vej 2', postal: '9330', city: 'Dronninglund', weeks: 2, dueIn: 3 },
   { name: 'Marianne Lund', address: 'Voergårdsvej 12', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 5, smsOptOut: true },
   { name: 'Torben Krogh', address: 'Præstbrogårdvej 19', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: 10 },
-  { name: 'Kirsten Dahl', address: 'Thorup Hedevej 2', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 14, notes: 'Vinduerne i udestuen skal også med.' },
+  { name: 'Kirsten Dahl', district: 'Flauenskjold', address: 'Thorup Hedevej 2', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 14, notes: 'Vinduerne i udestuen skal også med.' },
   { name: 'Leif Bruun', address: 'Gl. Kirkvej 8', postal: '9330', city: 'Dronninglund', weeks: 12, dueIn: 21 },
-  { name: 'Annette Juhl', address: 'Agerstedvej 4', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 27 },
+  { name: 'Annette Juhl', district: 'Flauenskjold', address: 'Agerstedvej 4', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 27 },
   { name: 'Morten Skov', address: 'Idskovvej 17', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: null },
   { name: 'Bodil Christensen', address: 'Voersåvej 12', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 6, status: 'opsagt' },
   { name: 'Carsten Hviid', address: 'Richardsvej 5', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: -7 },
@@ -61,12 +61,28 @@ const CUSTOMERS = [
   { name: 'Hanne Brandt', address: 'Margrethevej 15', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 12 },
   { name: 'Ib Frederiksen', address: 'Stadions Allé 18', postal: '9320', city: 'Hjallerup', weeks: 8, dueIn: 19 },
   { name: 'Jette Clausen', address: 'Sæbyvej 71', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 24 },
-  { name: 'Ove Kjeldsen', address: 'Hollenstedvej 4', postal: '9320', city: 'Hjallerup', weeks: 6, dueIn: -3 },
-  { name: 'Lisbeth Mikkelsen', address: 'Ravnstrupvej 9', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 3 },
-  { name: 'Arne Vinther', address: 'Brøndlundvej 12', postal: '9320', city: 'Hjallerup', weeks: 8, dueIn: 15, keyCode: '5588' },
+  { name: 'Ove Kjeldsen', district: 'Klokkerholm', address: 'Hollenstedvej 4', postal: '9320', city: 'Hjallerup', weeks: 6, dueIn: -3 },
+  { name: 'Lisbeth Mikkelsen', district: 'Klokkerholm', address: 'Ravnstrupvej 9', postal: '9320', city: 'Hjallerup', weeks: 4, dueIn: 3 },
+  { name: 'Arne Vinther', district: 'Klokkerholm', address: 'Brøndlundvej 12', postal: '9320', city: 'Hjallerup', weeks: 8, dueIn: 15, keyCode: '5588' },
   { name: 'Else Bisgaard', address: 'Krogsvangvej 15', postal: '9340', city: 'Asaa', weeks: 4, dueIn: 0 },
   { name: 'Kaj Holst', address: 'Lundgårdsvej 10', postal: '9340', city: 'Asaa', weeks: 6, dueIn: 9 },
 ];
+
+// Rul efter område, som chefen kører dem: Dronninglund i rul 24., Flauenskjold i rul 15.,
+// Hjallerup i rul 6., Klokkerholm i rul 15. og Asaa i rul 1.
+function rollFor(c) {
+  if (c.dueIn === null) return null;
+  if (c.district === 'Flauenskjold' || c.district === 'Klokkerholm') return 15;
+  return { 9330: 24, 9320: 6, 9340: 1 }[c.postal];
+}
+
+// Månederne ud fra, hvor tit kunden pudses. Alle får november med, så rullene ikke er tomme lige nu.
+function monthsFor(weeks) {
+  if (weeks <= 4) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  if (weeks <= 6) return [1, 3, 5, 7, 9, 11];
+  if (weeks <= 8) return [3, 5, 8, 11];
+  return [4, 11];
+}
 
 function assertSafeDatabase(databaseUrl) {
   if (process.env.NODE_ENV === 'production') {
@@ -83,28 +99,34 @@ export async function seed(pool, encryption) {
   try {
     await client.query('BEGIN');
     // Loggene tømmes også, da kundernes id'er starter forfra og ellers ville pege på de nye testkunder.
-    await client.query('TRUNCATE customers, customer_changes, key_code_views RESTART IDENTITY');
+    await client.query(
+      `TRUNCATE customers, customer_changes, key_code_views, work_sheets, work_sheet_customers,
+         roll_runs, sheet_assignments, run_skips, visits RESTART IDENTITY`,
+    );
 
     for (let i = 0; i < CUSTOMERS.length; i++) {
       const c = CUSTOMERS[i];
-      // Sidst pudset = i dag - interval + dage til næste pudsning.
-      const daysAgo = c.dueIn === null ? null : c.weeks * 7 - c.dueIn;
+      // Priserne varierer mellem 250 og 440 kr. Hver fjerde kunde får også indvendig pudsning,
+      // og kunder med noten "Kun udvendigt" får ingen indvendig pris.
+      const priceOutside = 250 + ((i * 37) % 20) * 10;
+      const priceInside = i % 4 === 0 && !c.notes?.includes('Kun udvendigt') ? priceOutside - 50 : null;
       await client.query(
         `INSERT INTO customers
-           (name, address, postal_code, city, phone, email, interval_weeks, last_cleaned_on,
-            notes, key_code_enc, sms_opt_out, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 CASE WHEN $8::int IS NULL THEN NULL ELSE CURRENT_DATE - $8::int END,
-                 $9, $10, $11, $12)`,
+           (name, address, postal_code, city, district, phone, email, roll, months,
+            price_outside, price_inside, notes, key_code_enc, sms_opt_out, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [
           c.name,
           c.address,
           c.postal,
           c.city,
+          c.district ?? null,
           `10 ${String(20 + i).padStart(2, '0')} 30 ${String(40 + i).padStart(2, '0')}`,
           `kunde${i + 1}@eksempel.dk`,
-          c.weeks,
-          daysAgo,
+          rollFor(c),
+          monthsFor(c.weeks),
+          priceOutside,
+          priceInside,
           c.notes ?? null,
           encryption.encrypt(c.keyCode),
           c.smsOptOut ?? false,

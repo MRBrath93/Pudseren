@@ -18,7 +18,7 @@ describe.skipIf(!databaseUrl)('login', () => {
   beforeAll(async () => {
     pool = createPool(databaseUrl);
     await migrate(pool);
-    app = createApp({ pool, config, loginLimit: 1000, pruneSessions: false });
+    app = createApp({ pool, config, loginLimit: 1000, codeLimit: 1000, pruneSessions: false });
   });
 
   afterAll(async () => {
@@ -107,8 +107,9 @@ describe.skipIf(!databaseUrl)('login', () => {
     await agent.get('/api/auth/me').expect(401);
   });
 
-  it('stopper efter for mange forsøg', async () => {
-    const limited = createApp({ pool, config, loginLimit: 3, pruneSessions: false });
+  it('stopper efter 3 forkerte forsøg', async () => {
+    // Uden loginLimit bruges standarden, så testen fanger det, hvis grænsen bliver ændret.
+    const limited = createApp({ pool, config, pruneSessions: false });
     for (let i = 0; i < 3; i++) {
       await request(limited).post('/api/auth/login').send({ email: 'chef@test.dk', password: 'forkert' });
     }

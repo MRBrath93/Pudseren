@@ -72,10 +72,10 @@ function limiter(limit) {
 }
 
 // Opsætter ruter til login, to-faktor-verifikation, logout og at hente oplysninger om den loggede bruger. Login og to-faktor-verifikation er begrænset til et vist antal forsøg pr. IP-adresse. Pool bruges til at spørge databasen, encryption bruges til at dekryptere to-faktor-hemmeligheden, og loginLimit og codeLimit er antallet af forsøg pr. IP-adresse.
-export function authRouter({ pool, encryption, loginLimit = 10, codeLimit = 10 }) {
+export function authRouter({ pool, encryption, loginLimit = 3, codeLimit = 3 }) {
   const router = Router();
 
-  // Højst 10 forsøg pr. 15 minutter pr. IP-adresse, for både adgangskode og kode.
+  // Højst 3 forsøg pr. 15 minutter pr. IP-adresse, for både adgangskode og kode.
   const loginLimiter = limiter(loginLimit);
   const codeLimiter = limiter(codeLimit);
 
