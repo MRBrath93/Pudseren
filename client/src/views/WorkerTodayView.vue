@@ -5,6 +5,7 @@
 import { computed, onMounted } from 'vue';
 import { Check, KeyRound, X } from '@lucide/vue';
 import { RESULT_TEXT, useToday, workLabel } from '../composables/useToday.js';
+import InstallHint from '../components/molecules/InstallHint.vue';
 
 const today = useToday();
 onMounted(today.load);
@@ -31,6 +32,7 @@ function keyCount(sheet) {
   </section>
 
   <template v-else>
+    <InstallHint />
     <p class="muted date">{{ dateText }}</p>
 
     <div class="progress" :aria-label="`${today.done.value} af ${today.total.value} kunder er klaret`">

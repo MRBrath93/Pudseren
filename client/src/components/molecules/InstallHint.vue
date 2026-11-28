@@ -1,0 +1,85 @@
+<script setup>
+// Molekyle: kort besked om at lægge Pudseren på hjemmeskærmen.
+// Vises ikke, når appen allerede er åbnet fra hjemmeskærmen, eller når medarbejderen har lukket beskeden.
+// På Android kan browseren selv installere appen (beforeinstallprompt). iPhone kræver, at man gør det i Del-menuen.
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+const KEY = 'pudseren-install-hint-lukket';
+const show = ref(false);
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let installEvent = null;
+const canInstall = ref(false);
+
+// localStorage kan være slået fra (fx privat browsing), så fejl ignoreres.
+function dismissed() {
+  try {
+    return localStorage.getItem(KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function close() {
+  show.value = false;
+  try {
+    localStorage.setItem(KEY, '1');
+  } catch {
+    // Beskeden kommer så igen næste gang. Det er ikke værre end det.
+  }
+}
+
+function onPrompt(event) {
+  event.preventDefault();
+  installEvent = event;
+  canInstall.value = true;
+}
+
+async function install() {
+  installEvent?.prompt();
+  await installEvent?.userChoice;
+  close();
+}
+
+onMounted(() => {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  show.value = !standalone && !dismissed();
+  window.addEventListener('beforeinstallprompt', onPrompt);
+});
+
+onBeforeUnmount(() => window.removeEventListener('beforeinstallprompt', onPrompt));
+</script>
+
+<template>
+  <aside v-if="show && (canInstall || isIos)" class="hint">
+    <p>
+      <strong>Læg Pudseren på hjemmeskærmen.</strong>
+      <template v-if="canInstall"> Så åbner den som en app.</template>
+      <template v-else> Tryk på Del-knappen i Safari og vælg "Føj til hjemmeskærm".</template>
+    </p>
+    <div class="actions">
+      <button v-if="canInstall" type="button" class="btn btn-primary" @click="install">Installér</button>
+      <button type="button" class="btn btn-text" @click="close">Ikke nu</button>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.hint {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--accent-container);
+  font-size: 0.9rem;
+}
+
+.hint p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+</style>
