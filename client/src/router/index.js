@@ -22,7 +22,16 @@ const routes = [
       { path: 'kunder', component: ComingSoon, props: { title: 'Kunder' } },
     ],
   },
-  { path: '/dagens-rute', component: () => import('../views/WorkerHomeView.vue'), meta: { roles: ['medarbejder'] } },
+  {
+    // Medarbejderens telefon: dagens rute og én kunde ad gangen.
+    path: '/dagens-rute',
+    component: () => import('../components/templates/WorkerLayout.vue'),
+    meta: { roles: ['medarbejder'] },
+    children: [
+      { path: '', component: () => import('../views/WorkerTodayView.vue') },
+      { path: 'kunde/:id', component: () => import('../views/WorkerVisitView.vue') },
+    ],
+  },
   { path: '/to-faktor', component: () => import('../views/TwoFactorSetupView.vue'), meta: { roles: ['chef', 'medarbejder'] } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
