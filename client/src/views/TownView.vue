@@ -3,15 +3,18 @@
 // Venstre: kunderne uden seddel, som chefen markerer og samler på en seddel.
 // Højre: sedlerne med kunderne i rækkefølge og hvem der tager dem hvilken dag.
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { ArrowDown, ArrowUp, ChevronRight, KeyRound, X } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ArrowDown, ArrowUp, ChevronRight, GripVertical, KeyRound } from '@lucide/vue';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
 import { count, monthName, periodFrom, periodQuery, shortDate } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import StatusLine from '../components/molecules/StatusLine.vue';
+import MoreMenu from '../components/molecules/MoreMenu.vue';
+import CustomerDialog from '../components/organisms/CustomerDialog.vue';
 
 const route = useRoute();
+const router = useRouter();
 const auth = useAuth();
 const canEdit = computed(() => !auth.isDemo.value);
 
@@ -78,8 +81,8 @@ const selectedIds = computed(() => data.value?.unplaced.filter((c) => selected.v
 const createSheet = () =>
   change(() => api.post(`/rolls/${roll.value}/sheets`, { town: town.value, customer_ids: selectedIds.value }));
 
-const addToSheet = (sheetId) =>
-  change(() => api.post(`/rolls/sheets/${sheetId}/customers`, { customer_ids: selectedIds.value }));
+const addToSheet = (sheetId, ids = selectedIds.value) =>
+  change(() => api.post(`/rolls/sheets/${sheetId}/customers`, { customer_ids: ids }));
 
 const removeFromSheet = (sheetId, customerId) =>
   change(() => api.delete(`/rolls/sheets/${sheetId}/customers/${customerId}`));
@@ -92,6 +95,38 @@ function move(sheet, index, step) {
   return change(() => api.put(`/rolls/sheets/${sheet.id}/order`, { customer_ids: ids }));
 }
 
+// Træk og slip: chefen kan trække en kunde til en ny plads på sedlen. Pilene virker stadig,
+// også med tastaturet, så træk og slip er en genvej og ikke den eneste vej.
+const dragging = ref(null); // { sheetId, index }
+const dropIndex = ref(null);
+
+function onDragStart(sheet, index, event) {
+  dragging.value = { sheetId: sheet.id, index };
+  event.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragOver(sheet, index, event) {
+  if (dragging.value?.sheetId !== sheet.id) return;
+  event.preventDefault();
+  dropIndex.value = index;
+}
+
+function onDrop(sheet, index) {
+  const from = dragging.value;
+  dragging.value = null;
+  dropIndex.value = null;
+  if (!from || from.sheetId !== sheet.id || from.index === index) return;
+  const ids = sheet.customer_list.map((c) => c.id);
+  const [id] = ids.splice(from.index, 1);
+  ids.splice(index, 0, id);
+  return change(() => api.put(`/rolls/sheets/${sheet.id}/order`, { customer_ids: ids }));
+}
+
+function onDragEnd() {
+  dragging.value = null;
+  dropIndex.value = null;
+}
+
 function saveAssignment(sheetId) {
   const form = forms.value[sheetId];
   return change(() =>
@@ -101,6 +136,103 @@ function saveAssignment(sheetId) {
       day_order: Number(form.day_order) || 1,
     }),
   );
+}
+
+// ════════ ⋯-menuen ════════
+// Menuen ved hver kunde. Handlingerne er delt i tre grupper: arbejdssedlen, rullet og kunden.
+function firstName(c) {
+  return c.name.split(' ')[0];
+}
+
+function menuFor(c, sheet = null) {
+  const who = firstName(c);
+  const month = monthName(period.value.month);
+  const sheetGroup = [];
+  for (const other of data.value.sheets) {
+    if (other.id === sheet?.id) continue;
+    sheetGroup.push({
+      title: sheet ? `Flyt til ${other.name}` : `Tilføj til ${other.name}`,
+      text: sheet ? `${who} flyttes fra ${sheet.name} til ${other.name}.` : `${who} sættes sidst på sedlen.`,
+      action: () => addToSheet(other.id, [c.id]),
+    });
+  }
+  if (sheet) {
+    sheetGroup.push({
+      title: 'Fjern fra arbejdsseddel',
+      text: `${who} kommer tilbage under "Uden arbejdsseddel".`,
+      action: () => removeFromSheet(sheet.id, c.id),
+    });
+  }
+  return [
+    sheetGroup,
+    [
+      { title: `Spring over i ${month}`, text: `${who} pudses ikke i ${month}. Kan fortrydes.`, action: () => skip(c) },
+      {
+        title: 'Flyt til andet rul – permanent',
+        text: `${who} hører fremover til et andet rul. Du bliver bedt om at bekræfte.`,
+        action: () => (moving.value = { customer: c, roll: '' }),
+      },
+    ],
+    [{ title: 'Vis kunde', text: `Se og ret ${who}s oplysninger.`, action: () => showCustomer(c.id) }],
+  ];
+}
+
+// Spring over: virker med det samme og kan fortrydes i 10 sekunder i en besked nederst.
+const undo = ref(null);
+let undoTimer = null;
+
+async function skip(c) {
+  await change(() => api.post(`/rolls/${roll.value}/skips?${periodQuery(period.value)}`, { customer_id: c.id }));
+  clearTimeout(undoTimer);
+  undo.value = c;
+  undoTimer = setTimeout(() => (undo.value = null), 10000);
+}
+
+function unskip(c) {
+  if (undo.value?.id === c.id) undo.value = null;
+  return change(() => api.delete(`/rolls/${roll.value}/skips/${c.id}?${periodQuery(period.value)}`));
+}
+
+// Flyt permanent: kræver bekræftelse, fordi kunden forlader sin seddel (fund 10).
+const moving = ref(null);
+
+async function confirmMove() {
+  const { customer, roll: newRoll } = moving.value;
+  await change(async () => {
+    const { customer: full } = await api.get(`/customers/${customer.id}`);
+    await api.put(`/customers/${customer.id}`, { ...full, roll: Number(newRoll) });
+  });
+  moving.value = null;
+}
+
+// Flyt hele byen: alle kunderne og sedlerne flytter til et andet rul (fund 53).
+const movingTown = ref(null);
+
+async function confirmMoveTown() {
+  const toRoll = Number(movingTown.value);
+  await change(() => api.post(`/rolls/${roll.value}/towns/${encodeURIComponent(town.value)}/move`, { to_roll: toRoll }));
+  if (!error.value) {
+    movingTown.value = null;
+    router.push(`/rul/${toRoll}/${encodeURIComponent(town.value)}?${periodQuery(period.value)}`);
+  }
+}
+
+const townMenu = computed(() => [
+  [
+    {
+      title: `Flyt ${town.value} til andet rul`,
+      text: 'Alle kunder og sedler i byen flytter permanent. Du bliver bedt om at bekræfte.',
+      action: () => (movingTown.value = ''),
+    },
+  ],
+]);
+
+// Vis kunde: åbner papkortet ovenpå siden.
+const shownCustomer = ref(null);
+
+async function showCustomer(id) {
+  const { customer } = await api.get(`/customers/${id}`);
+  shownCustomer.value = customer;
 }
 
 function workerName(id) {
@@ -131,7 +263,10 @@ function badge(customer) {
 <template>
   <div class="page">
     <BreadCrumbs :items="crumbs" />
-    <h1>{{ town }}</h1>
+    <div class="title">
+      <h1>{{ town }}</h1>
+      <MoreMenu v-if="canEdit && data" :label="`Handlinger for ${town}`" :groups="townMenu" />
+    </div>
     <p v-if="data" class="muted sub">
       Rul {{ roll }}. · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
       {{ count(data.sheets.length, 'arbejdsseddel', 'arbejdssedler') }}
@@ -157,6 +292,7 @@ function badge(customer) {
                 <span v-if="c.has_key_code" class="tag"><KeyRound :size="14" aria-hidden="true" /> Kode</span>
                 <span class="tag soft">{{ badge(c) }}</span>
               </span>
+              <MoreMenu v-if="canEdit" :label="`Handlinger for ${c.name}`" :groups="menuFor(c)" />
             </label>
           </li>
         </ul>
@@ -181,10 +317,21 @@ function badge(customer) {
                   <span class="muted">{{ c.address }}</span>
                 </span>
                 <span class="tag soft">{{ s.name }}</span>
+                <MoreMenu v-if="canEdit" :label="`Handlinger for ${c.name}`" :groups="menuFor(c, s)" />
               </li>
             </template>
           </ul>
         </details>
+
+        <section v-if="data.skipped.length" class="skipped" aria-labelledby="skipped-title">
+          <h2 id="skipped-title" class="section-title">Sprunget over i {{ monthName(period.month) }} · {{ data.skipped.length }}</h2>
+          <ul class="list">
+            <li v-for="c in data.skipped" :key="c.id" class="row">
+              <span class="who"><strong>{{ c.name }}</strong><span class="muted">{{ c.address }}</span></span>
+              <button v-if="canEdit" class="btn btn-text" type="button" :disabled="busy" @click="unskip(c)">Fortryd</button>
+            </li>
+          </ul>
+        </section>
       </section>
 
       <section aria-labelledby="sheets-title">
@@ -200,7 +347,17 @@ function badge(customer) {
           </header>
 
           <ol class="order">
-            <li v-for="(c, i) in s.customer_list" :key="c.id">
+            <li
+              v-for="(c, i) in s.customer_list"
+              :key="c.id"
+              :draggable="canEdit && !busy"
+              :class="{ dragging: dragging?.sheetId === s.id && dragging.index === i, over: dragging?.sheetId === s.id && dropIndex === i }"
+              @dragstart="onDragStart(s, i, $event)"
+              @dragover="onDragOver(s, i, $event)"
+              @drop.prevent="onDrop(s, i)"
+              @dragend="onDragEnd"
+            >
+              <GripVertical v-if="canEdit" :size="16" class="grip" aria-hidden="true" />
               <span class="pos">{{ i + 1 }}</span>
               <span class="who"><strong>{{ c.name }}</strong><span class="muted">{{ c.address }}</span></span>
               <span v-if="canEdit" class="tools">
@@ -210,9 +367,7 @@ function badge(customer) {
                 <button class="icon" type="button" :disabled="busy || i === s.customer_list.length - 1" :aria-label="`Flyt ${c.name} ned`" @click="move(s, i, 1)">
                   <ArrowDown :size="16" aria-hidden="true" />
                 </button>
-                <button class="icon" type="button" :disabled="busy" :aria-label="`Fjern ${c.name} fra sedlen`" @click="removeFromSheet(s.id, c.id)">
-                  <X :size="16" aria-hidden="true" />
-                </button>
+                <MoreMenu :label="`Handlinger for ${c.name}`" :groups="menuFor(c, s)" />
               </span>
             </li>
           </ol>
@@ -256,10 +411,65 @@ function badge(customer) {
         </RouterLink>
       </section>
     </div>
+
+    <div v-if="undo" class="toast" role="status">
+      <span>{{ undo.name }} springes over i {{ monthName(period.month) }}.</span>
+      <button type="button" @click="unskip(undo)">Fortryd</button>
+    </div>
+
+    <div v-if="moving" class="scrim" @click.self="moving = null">
+      <form class="confirm card" role="alertdialog" aria-labelledby="move-title" @submit.prevent="confirmMove">
+        <h2 id="move-title">Flyt {{ moving.customer.name }} til et andet rul permanent?</h2>
+        <p class="muted">
+          {{ firstName(moving.customer) }} tages af sin arbejdsseddel og hører fremover til det nye rul.
+          Kunden skal placeres på en seddel der.
+        </p>
+        <div class="field">
+          <label for="move-roll">Nyt rul</label>
+          <select id="move-roll" v-model="moving.roll" required>
+            <option value="" disabled>Vælg rul</option>
+            <option v-for="r in [1, 6, 15, 24].filter((x) => x !== roll)" :key="r" :value="r">Rul {{ r }}.</option>
+          </select>
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-text" @click="moving = null">Annuller</button>
+          <button type="submit" class="btn btn-primary" :disabled="!moving.roll || busy">Flyt permanent</button>
+        </div>
+      </form>
+    </div>
+
+    <div v-if="movingTown !== null" class="scrim" @click.self="movingTown = null">
+      <form class="confirm card" role="alertdialog" aria-labelledby="town-title" @submit.prevent="confirmMoveTown">
+        <h2 id="town-title">Flyt hele {{ town }} til et andet rul?</h2>
+        <p class="muted">
+          Alle kunder og arbejdssedler i {{ town }} i rul {{ roll }}. flytter permanent, også kunder,
+          der ikke skal pudses i {{ monthName(period.month) }}. Rækkefølgen på sedlerne bliver bevaret.
+        </p>
+        <div class="field">
+          <label for="town-roll">Nyt rul</label>
+          <select id="town-roll" v-model="movingTown" required>
+            <option value="" disabled>Vælg rul</option>
+            <option v-for="r in [1, 6, 15, 24].filter((x) => x !== roll)" :key="r" :value="r">Rul {{ r }}.</option>
+          </select>
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-text" @click="movingTown = null">Annuller</button>
+          <button type="submit" class="btn btn-primary" :disabled="!movingTown || busy">Flyt byen permanent</button>
+        </div>
+      </form>
+    </div>
+
+    <CustomerDialog v-if="shownCustomer" :customer="shownCustomer" :read-only="!canEdit" @close="shownCustomer = null" @saved="shownCustomer = null; load()" />
   </div>
 </template>
 
 <style scoped>
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .sub {
   margin: 8px 0 32px;
 }
@@ -388,6 +598,23 @@ function badge(customer) {
   border-bottom: 1px solid var(--line);
 }
 
+.order li[draggable='true'] {
+  cursor: grab;
+}
+
+.order li.dragging {
+  opacity: 0.4;
+}
+
+/* Viser, hvor kunden lander. */
+.order li.over {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.grip {
+  color: var(--outline);
+}
+
 .pos {
   width: 24px;
   font-weight: 700;
@@ -459,6 +686,67 @@ function badge(customer) {
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
+}
+
+.skipped {
+  margin-top: 32px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  transform: translateX(-50%);
+}
+
+.toast button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(1 51 70 / 0.55);
+}
+
+.confirm {
+  display: grid;
+  gap: 16px;
+  width: min(480px, 100%);
+}
+
+.confirm h2 {
+  font-size: 1.25rem;
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 @media (max-width: 1000px) {
