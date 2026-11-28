@@ -19,6 +19,7 @@ const routes = [
       { path: 'rul/:roll', component: () => import('../views/RollView.vue') },
       { path: 'rul/:roll/:town', component: () => import('../views/TownView.vue') },
       { path: 'kunder', component: () => import('../views/CustomersView.vue') },
+      { path: 'uge', component: () => import('../views/WeekView.vue') },
     ],
   },
   {
@@ -29,6 +30,7 @@ const routes = [
     children: [
       { path: '', component: () => import('../views/WorkerTodayView.vue') },
       { path: 'kunde/:id', component: () => import('../views/WorkerVisitView.vue') },
+      { path: 'uge', component: () => import('../views/WorkerWeekView.vue') },
     ],
   },
   { path: '/to-faktor', component: () => import('../views/TwoFactorSetupView.vue'), meta: { roles: ['chef', 'medarbejder'] } },

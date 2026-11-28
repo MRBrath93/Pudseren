@@ -2,7 +2,7 @@
 // Skabelon: medarbejderens telefon. Overskrift øverst og siden under.
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { LogOut } from '@lucide/vue';
+import { CalendarDays, ClipboardList, LogOut } from '@lucide/vue';
 import { useAuth } from '../../composables/useAuth.js';
 
 const auth = useAuth();
@@ -36,6 +36,15 @@ async function logout() {
     <main class="main">
       <RouterView />
     </main>
+    <!-- Faner i bunden, hvor tommelfingeren er. Skjult på kundesiden, hvor knapperne står nederst. -->
+    <nav v-if="!$route.path.startsWith('/dagens-rute/kunde')" class="tabs" aria-label="Menu">
+      <RouterLink to="/dagens-rute" class="tab" :class="{ active: !$route.path.startsWith('/dagens-rute/uge') }">
+        <ClipboardList :size="22" aria-hidden="true" /> I dag
+      </RouterLink>
+      <RouterLink to="/dagens-rute/uge" class="tab" active-class="active">
+        <CalendarDays :size="22" aria-hidden="true" /> Uge
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
@@ -45,7 +54,33 @@ async function logout() {
   min-height: 100dvh;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+}
+
+.tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.tab {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 48px;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab.active {
+  color: var(--accent);
 }
 
 .bar {
