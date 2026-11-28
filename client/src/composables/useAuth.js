@@ -10,6 +10,9 @@ const loaded = ref(false);
 let justLoggedIn = false;
 
 const isChef = computed(() => user.value?.role === 'chef');
+// Demobrugeren ser chefens sider, men kan ikke ændre noget. Serveren afviser det også.
+const isDemo = computed(() => user.value?.role === 'demo');
+const seesChefPages = computed(() => isChef.value || isDemo.value);
 
 // Chefen skal have to-faktor slået til, før han kan se kunderne.
 const needsTwoFactorSetup = computed(() => isChef.value && !user.value.twoFactor);
@@ -17,7 +20,7 @@ const needsTwoFactorSetup = computed(() => isChef.value && !user.value.twoFactor
 const homeRoute = computed(() => {
   if (!user.value) return '/login';
   if (needsTwoFactorSetup.value) return '/to-faktor';
-  return isChef.value ? '/skal-pudses' : '/dagens-rute';
+  return seesChefPages.value ? '/rul' : '/dagens-rute';
 });
 
 async function fetchMe() {
@@ -65,5 +68,5 @@ function markTwoFactorEnabled() {
 }
 
 export function useAuth() {
-  return { user, loaded, isChef, needsTwoFactorSetup, homeRoute, fetchMe, login, verifyTwoFactor, logout, markTwoFactorEnabled, takeJustLoggedIn };
+  return { user, loaded, isChef, isDemo, seesChefPages, needsTwoFactorSetup, homeRoute, fetchMe, login, verifyTwoFactor, logout, markTwoFactorEnabled, takeJustLoggedIn };
 }

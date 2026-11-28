@@ -4,17 +4,15 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
-import { BookUser, ClipboardList, LogOut, Route, Users } from '@lucide/vue';
+import { BookUser, ClipboardList, LogOut } from '@lucide/vue';
 import AppLogo from '../atoms/AppLogo.vue';
 
 const auth = useAuth();
 const router = useRouter();
 
 const links = [
-  { to: '/skal-pudses', label: 'Skal pudses', icon: ClipboardList },
-  { to: '/ruter', label: 'Ruter', icon: Route },
+  { to: '/rul', label: 'Rul', icon: ClipboardList },
   { to: '/kunder', label: 'Kunder', icon: BookUser },
-  { to: '/hold', label: 'Hold', icon: Users },
 ];
 
 // Forbogstaver til den runde knap nederst, fx "Henrik Sørensen" -> "HS".
@@ -35,7 +33,7 @@ async function logout() {
 
 <template>
   <nav class="rail" aria-label="Hovedmenu">
-    <RouterLink to="/skal-pudses" class="logo"><AppLogo :height="20" /></RouterLink>
+    <RouterLink to="/rul" class="logo"><AppLogo :height="20" /></RouterLink>
     <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="item">
       <span class="pill"><component :is="link.icon" :size="22" aria-hidden="true" /></span>
       <span class="label">{{ link.label }}</span>

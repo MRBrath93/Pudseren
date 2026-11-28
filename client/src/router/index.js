@@ -11,13 +11,15 @@ const routes = [
     // Chefens sider deler navigationsrail'en i ChefLayout.
     path: '/',
     component: () => import('../components/templates/ChefLayout.vue'),
-    meta: { roles: ['chef'] },
+    // Demobrugeren ser de samme sider som chefen, men knapperne til at ændre noget er skjult.
+    meta: { roles: ['chef', 'demo'] },
     children: [
-      { path: '', redirect: '/skal-pudses' },
-      { path: 'skal-pudses', component: () => import('../views/ChefHomeView.vue') },
-      { path: 'ruter', component: ComingSoon, props: { title: 'Ruter' } },
+      { path: '', redirect: '/rul' },
+      // Rul i måneden → ét rul → én by. Måneden står i adressen, fx /rul/24?year=2026&month=11.
+      { path: 'rul', component: () => import('../views/RollsView.vue') },
+      { path: 'rul/:roll', component: () => import('../views/RollView.vue') },
+      { path: 'rul/:roll/:town', component: () => import('../views/TownView.vue') },
       { path: 'kunder', component: ComingSoon, props: { title: 'Kunder' } },
-      { path: 'hold', component: ComingSoon, props: { title: 'Hold' } },
     ],
   },
   { path: '/dagens-rute', component: () => import('../views/WorkerHomeView.vue'), meta: { roles: ['medarbejder'] } },
