@@ -240,6 +240,13 @@ export function customersRouter({ pool, encryption }) {
           row.months, row.price_outside, row.price_inside, row.notes, row.lat, row.lng, id,
         ],
       );
+      // d) Er kunden flyttet til et andet rul eller en anden by, passer arbejdssedlen ikke længere.
+      //    Kunden tages af sedlen og står under "Uden arbejdsseddel" i sit nye rul.
+      const townBefore = before.district || before.city;
+      const townAfter = row.district || row.city;
+      if (before.roll !== row.roll || townBefore !== townAfter) {
+        await client.query('DELETE FROM work_sheet_customers WHERE customer_id = $1', [id]);
+      }
       await logChange(client, req.session.user.id, id, 'ændret', changed);
       return true;
     });

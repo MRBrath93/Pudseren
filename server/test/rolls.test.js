@@ -126,6 +126,14 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     expect(rows).toEqual([{ sheet_id: second }]);
   });
 
+  it('tager kunden af sedlen, når rullet ændres', async () => {
+    const agent = chefAgent;
+    await makeSheet(agent, ['Anne']);
+    await agent.put(`/api/customers/${ids.Anne}`).send({ ...base, name: 'Anne', district: 'Flauenskjold', roll: 6 }).expect(200);
+    const { rowCount } = await pool.query('SELECT 1 FROM work_sheet_customers WHERE customer_id = $1', [ids.Anne]);
+    expect(rowCount).toBe(0);
+  });
+
   it('afviser kunder fra en anden by', async () => {
     const agent = chefAgent;
     await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Dorte] }).expect(400);
