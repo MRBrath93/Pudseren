@@ -14,7 +14,7 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
   <div class="actions">
     <slot />
     <button class="btn btn-primary btn-large done" type="button" :disabled="disabled" @click="emit('done')">
-      <PhCheck weight="duotone" :size="22" aria-hidden="true" /> Pudset
+      <PhCheck weight="bold" :size="22" aria-hidden="true" /> Pudset
     </button>
     <div class="two">
       <button class="btn btn-large" type="button" :disabled="disabled" @click="emit('not-home')">Ikke hjemme</button>
@@ -26,7 +26,8 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
 <style scoped>
 .actions {
   position: sticky;
-  bottom: 0;
+  /* Over fanerne i bunden. Højden sættes i WorkerLayout. */
+  bottom: var(--tabs-height, 0px);
   display: grid;
   gap: 12px;
   margin-top: auto;
@@ -39,9 +40,20 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
   margin-bottom: 24px;
 }
 
+.btn {
+  border-radius: 20px;
+  font-weight: 700;
+}
+
 .done {
   min-height: 64px;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+}
+
+.two .btn {
+  border-width: 2px;
+  border-color: var(--accent);
+  font-size: 1.05rem;
 }
 
 .two {
@@ -50,7 +62,7 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
   gap: 12px;
 }
 
-.danger {
+.two .danger {
   color: var(--danger);
   border-color: var(--danger);
 }

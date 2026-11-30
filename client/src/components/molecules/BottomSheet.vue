@@ -1,16 +1,19 @@
 <script setup>
 // Molekyle: ark, der glider op nedefra på telefonen, over en mørkeblå baggrund.
 // Lukkes med "Annuller" eller ved at trykke uden for arket.
+// center: overskrift og tekst i midten, med plads til et ikon over (slot "icon"), fx ved nøglekoden.
 defineProps({
   title: { type: String, required: true },
+  center: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close']);
 </script>
 
 <template>
   <div class="scrim" @click.self="emit('close')">
-    <div class="sheet" role="dialog" :aria-label="title">
+    <div class="sheet" :class="{ center }" role="dialog" :aria-label="title">
       <span class="handle" aria-hidden="true"></span>
+      <slot name="icon" />
       <h2>{{ title }}</h2>
       <slot />
       <button class="btn btn-text" type="button" @click="emit('close')">Annuller</button>
@@ -41,8 +44,18 @@ const emit = defineEmits(['close']);
 }
 
 h2 {
-  font-size: 1.25rem;
-  margin: 8px 0 4px;
+  font-size: 1.375rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+
+.center {
+  justify-items: center;
+  text-align: center;
+}
+
+.center > :deep(.btn-large) {
+  width: 100%;
 }
 
 .handle {

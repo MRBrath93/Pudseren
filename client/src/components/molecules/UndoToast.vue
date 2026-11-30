@@ -29,17 +29,19 @@ onBeforeUnmount(() => clearInterval(timer));
 <template>
   <div class="toast" :class="{ floating }" role="status">
     <span>{{ text }}</span>
-    <button type="button" @click="emit('undo')">Fortryd ({{ left }})</button>
+    <button type="button" @click="emit('undo')">Fortryd<span class="visually-hidden"> ({{ left }} sek.)</span></button>
+    <!-- Linjen viser, hvor længe der er tid til at fortryde (M5 i Figma). -->
+    <span class="timer" aria-hidden="true"><span :style="{ width: `${(left / seconds) * 100}%` }"></span></span>
   </div>
 </template>
 
 <style scoped>
 .toast {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 16px;
-  padding: 12px 12px 12px 16px;
+  gap: 8px 16px;
+  padding: 12px 12px 14px 16px;
   border-radius: 12px;
   background: var(--ink);
   color: #fff;
@@ -56,16 +58,31 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 
 button {
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.15);
-  color: #fff;
+  background: none;
+  color: #9fd3ea;
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.timer {
+  grid-column: 1 / -1;
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  overflow: hidden;
+}
+
+.timer span {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transition: width 1s linear;
 }
 
 @keyframes toast-in {

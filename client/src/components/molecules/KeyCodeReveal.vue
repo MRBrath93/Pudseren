@@ -1,8 +1,9 @@
 <script setup>
-// Molekyle: den viste nøglekode og hvor nøglen ligger. Tæller ned og skjuler sig selv efter et antal sekunder.
+// Molekyle: den viste nøglekode og hvor nøglen ligger (M4 i Figma). Tæller ned med en linje og
+// skjuler sig selv efter et antal sekunder.
 // dark: blå baggrund på medarbejderens telefon. Ellers lys, som i chefens papkort.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { PhKey } from '@phosphor-icons/vue';
+import { PhEyeSlash, PhKey } from '@phosphor-icons/vue';
 
 const props = defineProps({
   keyCode: { type: String, default: '' },
@@ -18,7 +19,10 @@ let timer = null;
 onMounted(() => {
   timer = setInterval(() => {
     left.value -= 1;
-    if (left.value <= 0) emit('hide');
+    if (left.value <= 0) {
+      clearInterval(timer);
+      emit('hide');
+    }
   }, 1000);
 });
 
@@ -27,21 +31,34 @@ onBeforeUnmount(() => clearInterval(timer));
 
 <template>
   <section class="reveal" :class="{ dark }" aria-live="polite">
-    <p class="label"><PhKey weight="duotone" :size="16" aria-hidden="true" /> Nøglekode</p>
+    <div class="top">
+      <p class="label"><PhKey weight="duotone" :size="18" aria-hidden="true" /> Nøglekode</p>
+      <button class="hide" type="button" @click="emit('hide')">
+        <PhEyeSlash weight="duotone" :size="18" aria-hidden="true" /> Skjul
+      </button>
+    </div>
+
     <p class="code">{{ keyCode || '–' }}</p>
-    <p v-if="keyLocation">Nøglen ligger: {{ keyLocation }}</p>
+
+    <!-- Linjen bliver kortere, så hun kan se, hvor lang tid der er tilbage, uden at læse tallet. -->
+    <span class="timer" aria-hidden="true"><span :style="{ width: `${(left / seconds) * 100}%` }"></span></span>
     <p class="hint">Skjules om {{ left }} sek. · Visningen er logget.</p>
-    <button class="btn" type="button" @click="emit('hide')">Skjul</button>
+
+    <div v-if="keyLocation" class="where">
+      <span class="hint">Nøglen ligger</span>
+      <strong>{{ keyLocation }}</strong>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .reveal {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   padding: 20px;
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--accent-container);
+  color: var(--ink);
 }
 
 .reveal p {
@@ -52,35 +69,91 @@ onBeforeUnmount(() => clearInterval(timer));
   background: #124b64;
   background: linear-gradient(135deg in oklch, #246582, #013346);
   color: #fff;
+  box-shadow: 0 12px 32px rgb(1 51 70 / 0.25);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .label {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  opacity: 0.85;
 }
 
+.hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.5);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.dark .hide {
+  background: rgb(255 255 255 / 0.15);
+}
+
+/* Koden står meget stort og tyndt, så den kan læses på afstand ved en dør. */
 .code {
-  font-size: 2.5rem;
-  font-weight: 800;
-  letter-spacing: 0.15em;
+  font-size: clamp(4rem, 24vw, 6rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.timer {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgb(11 12 15 / 0.1);
+  overflow: hidden;
+}
+
+.dark .timer {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.timer span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transition: width 1s linear;
 }
 
 .hint {
-  margin-bottom: 8px !important;
-  font-size: 0.85rem;
-  opacity: 0.75;
+  font-size: 0.8rem;
+  opacity: 0.8;
 }
 
-.btn {
-  justify-self: start;
+.where {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(11 12 15 / 0.1);
 }
 
-.dark .btn {
-  color: #fff;
-  border-color: rgb(255 255 255 / 0.4);
+.dark .where {
+  border-color: rgb(255 255 255 / 0.2);
+}
+
+.where strong {
+  font-size: 1.125rem;
+  font-weight: 500;
 }
 </style>
