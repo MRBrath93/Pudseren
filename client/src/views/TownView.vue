@@ -1,7 +1,7 @@
 <script setup>
 // Side: Én by i et rul (C4 i Figma). Her laves arbejdssedlerne.
-// Venstre: kunderne uden seddel, som chefen markerer og samler på en seddel.
-// Højre: sedlerne med kunderne i rækkefølge og hvem der tager dem hvilken dag (WorkSheetCard).
+// Venstre: kunderne uden seddel, som chefen markerer.
+// Højre: byens sedler (WorkSheetCard) og den nye seddel, mens den bliver lavet (SheetDraft).
 // Siden henter data og sætter molekyler og organismer sammen. Udseendet ligger i komponenterne.
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -15,6 +15,7 @@ import CustomerRow from '../components/molecules/CustomerRow.vue';
 import MoreMenu from '../components/molecules/MoreMenu.vue';
 import UndoToast from '../components/molecules/UndoToast.vue';
 import CustomerDialog from '../components/organisms/CustomerDialog.vue';
+import SheetDraft from '../components/organisms/SheetDraft.vue';
 import WorkSheetCard from '../components/organisms/WorkSheetCard.vue';
 
 const route = useRoute();
@@ -71,11 +72,22 @@ function toggle(id) {
   selected.value = next;
 }
 
-const selectedIds = computed(() => data.value?.unplaced.filter((c) => selected.value.has(c.id)).map((c) => c.id) ?? []);
+// De markerede kunder i den rækkefølge, de blev markeret. Den nye seddel starter i den rækkefølge.
+const selectedCustomers = computed(() =>
+  [...selected.value].map((id) => data.value?.unplaced.find((c) => c.id === id)).filter(Boolean));
+const selectedIds = computed(() => selectedCustomers.value.map((c) => c.id));
 const placedCount = computed(() => data.value?.sheets.reduce((sum, s) => sum + s.customer_list.length, 0) ?? 0);
+// Den nye seddel får næste nummer i byen, fx Flauenskjold 2. Serveren giver det samme nummer.
+const nextSheetName = computed(() => `${town.value} ${Math.max(0, ...data.value.sheets.map((s) => s.number)) + 1}`);
 
-const createSheet = () =>
-  change(() => api.post(`/rolls/${roll.value}/sheets`, { town: town.value, customer_ids: selectedIds.value }));
+// Ny seddel: først sedlen med kunderne, så dag og medarbejder, hvis chefen har valgt dem.
+const createSheet = ({ customer_ids, worker_id, work_date }) =>
+  change(async () => {
+    const { sheet_id } = await api.post(`/rolls/${roll.value}/sheets`, { town: town.value, customer_ids });
+    if (worker_id || work_date) {
+      await api.put(`/rolls/${roll.value}/sheets/${sheet_id}/assignment?${periodQuery(period.value)}`, { worker_id, work_date });
+    }
+  });
 const addToSheet = (sheetId, ids = selectedIds.value) =>
   change(() => api.post(`/rolls/sheets/${sheetId}/customers`, { customer_ids: ids }));
 const removeFromSheet = (sheetId, customerId) =>
@@ -184,23 +196,26 @@ const crumbs = computed(() => [
 
 <template>
   <div class="page">
-    <BreadCrumbs :items="crumbs" />
-    <div class="title">
-      <h1>{{ town }}</h1>
-      <MoreMenu v-if="canEdit && data" :label="`Handlinger for ${town}`" :groups="townMenu" />
-    </div>
-    <p v-if="data" class="muted sub">
-      Rul {{ roll }}. · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
-      {{ count(data.sheets.length, 'arbejdsseddel', 'arbejdssedler') }}
-    </p>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="error && !data" class="error" role="alert">{{ error }}</p>
 
     <div v-if="data" class="layout">
-      <section aria-labelledby="unplaced-title">
-        <h2 id="unplaced-title" class="section-title" :class="{ warn: data.unplaced.length }">
+      <section class="left" aria-labelledby="town-title">
+        <BreadCrumbs :items="crumbs" />
+        <div class="title">
+          <h1 id="town-title">{{ town }}</h1>
+          <MoreMenu v-if="canEdit" :label="`Handlinger for ${town}`" :groups="townMenu" />
+        </div>
+        <p class="muted sub">
+          Rul {{ roll }}. · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
+          {{ count(data.sheets.length, 'arbejdsseddel', 'arbejdssedler') }}
+        </p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+        <h2 class="section-title" :class="{ warn: data.unplaced.length }">
           Uden arbejdsseddel · {{ data.unplaced.length }}
         </h2>
         <p v-if="!data.unplaced.length" class="muted">Alle kunder i {{ town }} står på en arbejdsseddel.</p>
+        <p v-else-if="canEdit && !selectedIds.length" class="muted small">Markér kunderne, der skal på samme arbejdsseddel.</p>
 
         <CustomerRow
           v-for="c in data.unplaced"
@@ -208,22 +223,18 @@ const crumbs = computed(() => [
           :customer="c"
           :selectable="canEdit"
           :selected="selected.has(c.id)"
+          :show-work="false"
           :menu="canEdit ? menuFor(c) : null"
           @toggle="toggle(c.id)"
         />
 
-        <div v-if="canEdit && selectedIds.length" class="actions">
-          <button class="btn btn-primary" type="button" :disabled="busy" @click="createSheet">
-            Opret ny arbejdsseddel med {{ count(selectedIds.length, 'kunde', 'kunder') }}
-          </button>
-          <button v-for="s in data.sheets" :key="s.id" class="btn" type="button" :disabled="busy" @click="addToSheet(s.id)">
-            Tilføj til {{ s.name }}
-          </button>
-        </div>
-
         <!-- Kunderne på sedler fylder ikke, når der er nogen, der mangler (heuristisk evaluering, fund 51). -->
         <details v-if="placedCount" class="block" :open="!data.unplaced.length">
-          <summary class="section-title">På arbejdsseddel · {{ placedCount }}</summary>
+          <summary class="section-title">
+            <ChevronRight :size="16" class="caret" aria-hidden="true" />
+            På arbejdsseddel · {{ placedCount }}
+            <span class="show">Vis</span>
+          </summary>
           <template v-for="s in data.sheets" :key="s.id">
             <CustomerRow v-for="c in s.customer_list" :key="c.id" :customer="c" :sheet-name="s.name" :menu="canEdit ? menuFor(c, s) : null" />
           </template>
@@ -238,9 +249,11 @@ const crumbs = computed(() => [
         </section>
       </section>
 
-      <section aria-labelledby="sheets-title">
-        <h2 id="sheets-title" class="section-title">Arbejdssedler i {{ town }}</h2>
-        <p v-if="!data.sheets.length" class="muted">Ingen sedler endnu. Markér kunderne til venstre, og opret en arbejdsseddel.</p>
+      <section class="right" aria-labelledby="sheets-title">
+        <h2 id="sheets-title" class="panel-title">Arbejdssedler i {{ town }}</h2>
+        <p v-if="!data.sheets.length && !selectedIds.length" class="muted">
+          Ingen sedler endnu. Markér kunderne til venstre, så kommer de på en ny arbejdsseddel her.
+        </p>
 
         <WorkSheetCard
           v-for="s in data.sheets"
@@ -258,9 +271,25 @@ const crumbs = computed(() => [
           @assign="(body) => assign(s.id, body)"
         />
 
-        <RouterLink :to="`/rul/${roll}?${periodQuery(period)}`" class="back">
-          Tilbage til rul {{ roll }}. <ChevronRight :size="16" aria-hidden="true" />
-        </RouterLink>
+        <SheetDraft
+          v-if="canEdit && selectedIds.length"
+          :name="nextSheetName"
+          :roll="roll"
+          :customers="selectedCustomers"
+          :workers="workers"
+          :min-date="monthStart"
+          :max-date="monthEnd"
+          :busy="busy"
+          @save="createSheet"
+          @cancel="selected = new Set()"
+        >
+          <p v-if="data.sheets.length" class="add">
+            Eller tilføj til
+            <button v-for="s in data.sheets" :key="s.id" class="btn btn-text" type="button" :disabled="busy" @click="addToSheet(s.id)">
+              {{ s.name }}
+            </button>
+          </p>
+        </SheetDraft>
       </section>
     </div>
 
@@ -319,27 +348,35 @@ const crumbs = computed(() => [
 </template>
 
 <style scoped>
+/* To kolonner. Højre kolonne er et panel med en streg til venstre, der går hele vejen ned. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  min-height: calc(100vh - 112px);
+}
+
+.right {
+  margin: -48px 0 -64px;
+  padding: 48px 0 64px 40px;
+  border-left: 1px solid var(--line);
+}
+
 .title {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 16px;
 }
 
 .sub {
-  margin: 8px 0 32px;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
-  align-items: start;
+  margin: 8px 0 40px;
 }
 
 .section-title {
   font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-2);
   margin-bottom: 12px;
@@ -349,19 +386,60 @@ const crumbs = computed(() => [
   color: #b4530a;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
+.panel-title {
+  margin-bottom: 20px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.small {
+  font-size: 0.8rem;
 }
 
 .block {
-  margin-top: 32px;
+  margin-top: 16px;
 }
 
 .block summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
   cursor: pointer;
+  list-style: none;
+}
+
+.block summary::-webkit-details-marker {
+  display: none;
+}
+
+.caret {
+  transition: transform 0.15s ease-out;
+}
+
+.block[open] .caret {
+  transform: rotate(90deg);
+}
+
+.show {
+  color: var(--accent);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.block[open] .show {
+  display: none;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 
 .skipped {
@@ -373,18 +451,16 @@ const crumbs = computed(() => [
   flex: 1;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 @media (max-width: 1000px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .right {
+    margin: 0;
+    padding: 24px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 }
 </style>
