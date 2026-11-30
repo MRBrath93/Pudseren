@@ -1,13 +1,17 @@
 <script setup>
-// Skabelon: medarbejderens telefon. Overskrift øverst og siden under.
+// Skabelon: medarbejderens telefon (M0 og M1 i Figma). Overskrift og initialer øverst,
+// siden i midten og tre faner i bunden, hvor tommelfingeren er.
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { PhCalendarBlank, PhClipboardText, PhSignOut } from '@phosphor-icons/vue';
+import { useRoute } from 'vue-router';
+import { PhCalendarBlank, PhPath, PhUser } from '@phosphor-icons/vue';
 import { useAuth } from '../../composables/useAuth.js';
+import { useToday } from '../../composables/useToday.js';
 
 const auth = useAuth();
-const router = useRouter();
+const route = useRoute();
+const today = useToday();
 
+const firstName = computed(() => (auth.user.value?.name ?? '').split(' ')[0]);
 const initials = computed(() =>
   (auth.user.value?.name ?? '')
     .split(' ')
@@ -17,33 +21,51 @@ const initials = computed(() =>
     .join(''),
 );
 
-async function logout() {
-  await auth.logout();
-  router.replace('/login');
+// Godmorgen før kl. 10, goddag til kl. 18 og godaften efter.
+function greeting(hour = new Date().getHours()) {
+  if (hour < 10) return 'Godmorgen';
+  return hour < 18 ? 'Goddag' : 'Godaften';
+}
+
+// Overskriften følger siden. Før ruten er startet, hilser appen, ligesom chefen ville gøre om morgenen.
+const title = computed(() => {
+  if (route.path.startsWith('/dagens-rute/uge')) return 'Uge';
+  if (route.path.startsWith('/dagens-rute/konto')) return 'Konto';
+  if (route.path === '/dagens-rute' && today.done.value === 0) return `${greeting()}, ${firstName.value}`;
+  return 'I dag';
+});
+
+const tabs = [
+  { to: '/dagens-rute', label: 'I dag', icon: PhPath },
+  { to: '/dagens-rute/uge', label: 'Uge', icon: PhCalendarBlank },
+  { to: '/dagens-rute/konto', label: 'Konto', icon: PhUser },
+];
+
+// "I dag" er markeret på dagens rute og på kundesiden. De andre faner kun på deres egen side.
+function isActive(tab) {
+  if (tab.to !== '/dagens-rute') return route.path.startsWith(tab.to);
+  return route.path === '/dagens-rute' || route.path.startsWith('/dagens-rute/kunde');
 }
 </script>
 
 <template>
   <div class="phone">
     <header class="bar">
-      <RouterLink to="/dagens-rute" class="title">I dag</RouterLink>
-      <button class="avatar" type="button" :title="`Log ud (${auth.user.value?.name})`" @click="logout">
-        <span aria-hidden="true">{{ initials }}</span>
-        <PhSignOut weight="duotone" :size="16" aria-hidden="true" />
-        <span class="visually-hidden">Log ud</span>
-      </button>
+      <h1 class="title">{{ title }}</h1>
+      <RouterLink to="/dagens-rute/konto" class="avatar" :aria-label="`Konto (${auth.user.value?.name})`">
+        {{ initials }}
+      </RouterLink>
     </header>
     <main class="main">
       <RouterView />
     </main>
-    <!-- Faner i bunden, hvor tommelfingeren er. Skjult på kundesiden, hvor knapperne står nederst. -->
+    <!-- Skjult på kundesiden, hvor knapperne står nederst. -->
     <nav v-if="!$route.path.startsWith('/dagens-rute/kunde')" class="tabs" aria-label="Menu">
-      <RouterLink to="/dagens-rute" class="tab" :class="{ active: !$route.path.startsWith('/dagens-rute/uge') }">
-        <PhClipboardText weight="duotone" :size="22" aria-hidden="true" /> I dag
+      <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.to" class="tab" :class="{ active: isActive(tab) }">
+        <span class="pill"><component :is="tab.icon" weight="duotone" :size="22" aria-hidden="true" /></span>
+        {{ tab.label }}
       </RouterLink>
-      <RouterLink to="/dagens-rute/uge" class="tab" active-class="active">
-        <PhCalendarBlank weight="duotone" :size="22" aria-hidden="true" /> Uge
-      </RouterLink>
+      <span class="indicator" aria-hidden="true"></span>
     </nav>
   </div>
 </template>
@@ -57,13 +79,45 @@ async function logout() {
   grid-template-rows: auto 1fr auto;
 }
 
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 8px;
+}
+
+.title {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.main {
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
 .tabs {
   position: sticky;
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px 0 calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -71,49 +125,66 @@ async function logout() {
 .tab {
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: 4px;
   min-height: 48px;
   color: var(--ink-2);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
+}
+
+.pill {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 32px;
+  border-radius: 999px;
 }
 
 .tab.active {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tab.active .pill {
+  background: var(--accent-container);
   color: var(--accent);
 }
 
-.bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px 8px;
+/* ════════ Pillen, der glider ════════
+   Der er kun én farvet pille. Den hænger fast på det aktive punkt med CSS anchor positioning
+   (anchor-name på det aktive punkt, position-anchor på pillen). Når man skifter side, flytter
+   ankeret sig, og pillen glider derhen i stedet for at blinke. Ingen JavaScript.
+   Browsere uden anchor positioning får den almindelige baggrund på det aktive punkt (ovenfor). */
+@supports (anchor-name: --a) {
+  .tab.active .pill {
+    anchor-name: --aktiv-fane;
+    background: transparent;
+  }
+
+  .pill {
+    position: relative;
+    z-index: 1;
+  }
+
+  .indicator {
+    position: absolute;
+    position-anchor: --aktiv-fane;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: 999px;
+    background: var(--accent-container);
+    /* Samme kurve som Material: hurtig start, blød landing. */
+    transition: top 0.35s cubic-bezier(0.2, 0, 0, 1), left 0.35s cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 
-.title {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: none;
+@supports not (anchor-name: --a) {
+  .indicator {
+    display: none;
+  }
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.main {
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
-}
 </style>

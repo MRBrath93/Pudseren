@@ -1,0 +1,49 @@
+<script setup>
+// Side: Konto på medarbejderens telefon. Hvem der er logget ind, og log ud.
+// Log ud lå før bag initialerne, men det var svært at gætte. Nu har den sin egen fane som i mockup v2.
+import { useRouter } from 'vue-router';
+import { PhSignOut } from '@phosphor-icons/vue';
+import { useAuth } from '../composables/useAuth.js';
+import InstallHint from '../components/molecules/InstallHint.vue';
+
+const auth = useAuth();
+const router = useRouter();
+
+async function logout() {
+  await auth.logout();
+  router.replace('/login');
+}
+</script>
+
+<template>
+  <section class="account">
+    <div class="who">
+      <strong>{{ auth.user.value?.name }}</strong>
+      <span class="muted">{{ auth.user.value?.email }}</span>
+    </div>
+    <InstallHint />
+    <button class="btn btn-large logout" type="button" @click="logout">
+      <PhSignOut weight="duotone" :size="20" aria-hidden="true" /> Log ud
+    </button>
+  </section>
+</template>
+
+<style scoped>
+.account {
+  display: grid;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+.logout {
+  width: 100%;
+}
+</style>

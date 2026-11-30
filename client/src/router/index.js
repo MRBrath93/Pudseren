@@ -31,6 +31,7 @@ const routes = [
       { path: '', component: () => import('../views/WorkerTodayView.vue') },
       { path: 'kunde/:id', component: () => import('../views/WorkerVisitView.vue') },
       { path: 'uge', component: () => import('../views/WorkerWeekView.vue') },
+      { path: 'konto', component: () => import('../views/WorkerAccountView.vue') },
     ],
   },
   { path: '/to-faktor', component: () => import('../views/TwoFactorSetupView.vue'), meta: { roles: ['chef', 'medarbejder'] } },
