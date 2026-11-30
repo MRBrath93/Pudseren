@@ -508,29 +508,35 @@ export function rollsRouter({ pool }) {
     res.status(204).end();
   });
 
-  // Ny rækkefølge: listen skal indeholde præcis de kunder, der står på sedlen.
+  // Ny rækkefølge. Chefen ser kun de kunder, der skal pudses i måneden, så listen kan være kortere end
+  // sedlen. De kunder, der ikke er med, bliver på deres plads. De viste kunder bytter kun indbyrdes,
+  // dvs. de får de pladser, de selv havde i forvejen, bare i den nye rækkefølge.
   router.put('/sheets/:id/order', async (req, res) => {
     const id = idSchema.parse(req.params.id);
     const { customer_ids } = customerIdsSchema.parse(req.body);
     const result = await inTransaction(async (client) => {
       const { rows } = await client.query(
-        'SELECT customer_id FROM work_sheet_customers WHERE sheet_id = $1 FOR UPDATE',
+        'SELECT customer_id, position FROM work_sheet_customers WHERE sheet_id = $1 ORDER BY position FOR UPDATE',
         [id],
       );
       if (rows.length === 0) return 'not_found';
-      const current = new Set(rows.map((r) => r.customer_id));
-      const same = customer_ids.length === current.size && customer_ids.every((c) => current.has(c));
-      if (!same) return 'mismatch';
+      const onSheet = new Set(rows.map((r) => r.customer_id));
+      const unique = new Set(customer_ids).size === customer_ids.length;
+      if (!unique || !customer_ids.every((c) => onSheet.has(c))) return 'mismatch';
+
+      // De pladser, de viste kunder står på nu, fx 1, 2, 4, 5 hvis nr. 3 ikke skal pudses i måneden.
+      const listed = new Set(customer_ids);
+      const slots = rows.filter((r) => listed.has(r.customer_id)).map((r) => r.position);
       for (let i = 0; i < customer_ids.length; i++) {
         await client.query(
           'UPDATE work_sheet_customers SET position = $1 WHERE sheet_id = $2 AND customer_id = $3',
-          [i + 1, id, customer_ids[i]],
+          [slots[i], id, customer_ids[i]],
         );
       }
       return 'ok';
     });
     if (result === 'not_found') return res.status(404).json({ error: 'Sedlen findes ikke eller er tom.' });
-    if (result === 'mismatch') return res.status(400).json({ error: 'Listen skal indeholde præcis sedlens kunder.' });
+    if (result === 'mismatch') return res.status(400).json({ error: 'En af kunderne står ikke på sedlen. Opdater siden og prøv igen.' });
     res.status(204).end();
   });
 

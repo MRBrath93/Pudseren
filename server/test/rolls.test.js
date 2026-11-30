@@ -190,9 +190,24 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     const agent = chefAgent;
     const sheetId = await makeSheet(agent);
     await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Cecilie, ids.Anne, ids.Bo] }).expect(204);
-    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Anne] }).expect(400);
+    // En kunde, der ikke står på sedlen, afvises. Det samme gør en kunde, der står to gange.
+    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Dorte] }).expect(400);
+    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Anne, ids.Anne] }).expect(400);
     const res = await agent.get(`/api/rolls/4/towns/Flauenskjold?${period}`).expect(200);
     expect(res.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Cecilie', 'Anne', 'Bo']);
+  });
+
+  it('flytter kun de viste kunder, når en kunde på sedlen ikke skal pudses i måneden', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent); // Anne, Bo, Cecilie
+    // Bo pudses ikke i denne måned, så chefen ser kun Anne og Cecilie og bytter om på dem.
+    await pool.query("UPDATE customers SET months = array_remove(months, $1) WHERE id = $2", [month, ids.Bo]);
+    await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Cecilie, ids.Anne] }).expect(204);
+    const { rows } = await pool.query(
+      'SELECT customer_id FROM work_sheet_customers WHERE sheet_id = $1 ORDER BY position',
+      [sheetId],
+    );
+    expect(rows.map((r) => r.customer_id)).toEqual([ids.Cecilie, ids.Bo, ids.Anne]);
   });
 
   it('kan ikke godkende, før alle kunder er på en seddel med medarbejder og dag', async () => {
