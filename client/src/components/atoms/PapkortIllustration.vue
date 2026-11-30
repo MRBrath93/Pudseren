@@ -2,11 +2,13 @@
 // Atom: tegning af papkortet (log ind i mockup v2). Tre kort i en bunke, og det øverste er udfyldt
 // i hånden som chefens rigtige kort: navn, adresse, by og "24" i de måneder, kunden skal pudses (4. rul).
 // Tegningen er inline SVG fra Figma, så der ikke er en billedfil at hente.
-// Skrifterne er systemskrifter: en skrift med fødder til de trykte felter og en håndskrift til det udfyldte.
+// Håndskriften er Rancho som i Figma. Den ligger som en lille fil i appen (ca. 24 kB) og hentes kun
+// på log ind-siden, fordi den kun bruges her. De trykte felter bruger systemets skrift med fødder.
+import '@fontsource/rancho/latin-400.css';
 </script>
 
 <template>
-  <svg class="papkort" viewBox="0 170 790 600" fill="none" aria-hidden="true" focusable="false">
+  <svg class="papkort" viewBox="0 0 790 777" fill="none" aria-hidden="true" focusable="false">
     <!-- To kort under det øverste, drejet lidt mere, så det ligner en bunke. -->
     <g opacity="0.55">
       <rect x="34.012" y="222.203" width="760" height="478.455" rx="6.9" transform="rotate(-17 34.012 222.203)" fill="white" fill-opacity="0.07" />
@@ -101,6 +103,6 @@
 }
 
 .hand {
-  font-family: 'Bradley Hand', 'Segoe Print', 'Comic Neue', cursive;
+  font-family: Rancho, 'Bradley Hand', 'Segoe Print', cursive;
 }
 </style>
