@@ -13,6 +13,8 @@ describe('testkunder', () => {
     expect(new Set(customers.map((c) => c.email)).size).toBe(80);
     expect(customers.every((c) => c.email.endsWith('@eksempel.dk'))).toBe(true);
     expect(customers.every((c) => c.phone.startsWith('10 '))).toBe(true);
+    // 85 % pudses hver måned, ligesom hos firmaet i dag.
+    expect(customers.filter((c) => c.months.length === 12)).toHaveLength(68);
   });
 });
 

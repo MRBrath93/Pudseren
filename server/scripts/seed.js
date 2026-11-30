@@ -76,9 +76,10 @@ function rollFor(c) {
   return { 9330: 24, 9320: 6, 9340: 1 }[c.postal];
 }
 
-// Månederne ud fra, hvor tit kunden pudses. Alle får november med, så rullene ikke er tomme lige nu.
-function monthsFor(weeks) {
-  if (weeks <= 4) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+// Månederne. 85 % af kunderne pudses hver måned, ligesom hos firmaet i dag.
+// Resten pudses sjældnere ud fra weeks, så der også er kunder, der sorteres fra i nogle måneder.
+function monthsFor(weeks, i) {
+  if (i % 20 < 17) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   if (weeks <= 6) return [1, 3, 5, 7, 9, 11];
   if (weeks <= 8) return [3, 5, 8, 11];
   return [4, 11];
@@ -124,7 +125,7 @@ export async function seed(pool, encryption) {
           `10 ${String(20 + i).padStart(2, '0')} 30 ${String(40 + i).padStart(2, '0')}`,
           `kunde${i + 1}@eksempel.dk`,
           rollFor(c),
-          monthsFor(c.weeks),
+          monthsFor(c.weeks, i),
           priceOutside,
           priceInside,
           c.notes ?? null,

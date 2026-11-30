@@ -27,15 +27,19 @@ const AREAS = [
   { count: 12, roll: 6, postal: '9340', city: 'Asaa', roads: ['Havnegade', 'Strandvejen', 'Asaa Kirkevej', 'Vestergade'] },
 ];
 
-// Måneder. De fleste har december med, så der er kunder at teste med i starten af december.
-const MONTH_PATTERNS = [
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  [2, 4, 6, 8, 10, 12],
+// Måneder. 85 % af kunderne pudses hver måned, ligesom hos firmaet i dag.
+// Resten pudses sjældnere, så chefen kan se, at de bliver sorteret fra i de måneder, de ikke skal pudses.
+const EVERY_MONTH = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const OTHER_PATTERNS = [
   [3, 6, 9, 12],
-  [4, 8, 12],
-  [5, 12],
   [1, 3, 5, 7, 9, 11],
+  [4, 8],
 ];
+
+// 17 af hver 20 kunder (85 %) pudses hver måned.
+function monthsFor(i) {
+  return i % 20 < 17 ? EVERY_MONTH : OTHER_PATTERNS[i % OTHER_PATTERNS.length];
+}
 
 const NOTES = [
   'Hund i haven. Luk lågen efter dig.',
@@ -65,7 +69,7 @@ export function buildTestCustomers() {
         email: `testkunde${i + 1}@eksempel.dk`,
         // To kunder mangler rul, så filteret "Mangler oplysninger" har noget at vise.
         roll: i === 5 || i === 48 ? null : area.roll,
-        months: MONTH_PATTERNS[i % MONTH_PATTERNS.length],
+        months: monthsFor(i),
         price_outside: insideOnly ? null : outside,
         price_inside: insideOnly ? outside - 50 : i % 5 === 0 ? outside - 50 : null,
         notes: i % 6 === 0 ? NOTES[(i / 6) % NOTES.length] : null,
