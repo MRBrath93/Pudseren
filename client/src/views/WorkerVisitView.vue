@@ -1,7 +1,8 @@
 <script setup>
 // Side: Kunden (M2, M2b, M3 og M5 i Figma). Én kunde ad gangen med tre knapper (VisitActions):
 //   Pudset       stor, nederst, hvor tommelfingeren er
-//   Ikke hjemme  serveren regner selv ud, hvad det betyder ud fra ude/inde
+//   Kun ude /    kun når kunden også skal have inde. Teksten passer til kunden (se VisitActions).
+//   Ikke hjemme
 //   Ikke muligt  åbner et ark med grunde, så chefen ved hvorfor uden at hun skal ringe
 // Efter en registrering går siden videre til næste kunde, og en besked med "Fortryd" står i 10 sekunder.
 import { computed, ref } from 'vue';
@@ -138,6 +139,8 @@ const mapsLink = computed(() =>
 
     <VisitActions
       :disabled="busy || locked"
+      :outside="stop.outside"
+      :inside="stop.inside"
       @done="register('pudset')"
       @not-home="register('ikke_hjemme')"
       @not-possible="openReason"
@@ -156,7 +159,7 @@ const mapsLink = computed(() =>
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: calc(100dvh - 190px);
 }
 
@@ -170,16 +173,16 @@ const mapsLink = computed(() =>
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .where {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 8px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
   color: var(--accent);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
   text-decoration: none;
 }
@@ -203,20 +206,20 @@ h1 {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .key {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: 999px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -224,14 +227,14 @@ h1 {
 
 .note {
   margin: 0;
-  padding: 16px 0;
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .next {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 </style>
