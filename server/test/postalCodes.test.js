@@ -1,4 +1,4 @@
-// Opslag af postby. Dataforsyningen erstattes af en falsk fetch, så testen ikke kræver internet.
+// Opslag af postby i listen, der ligger i appen.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db.js';
@@ -11,7 +11,6 @@ describe.skipIf(!databaseUrl)('postnumre', () => {
   let pool;
   let app;
   let agent;
-  let calls;
 
   beforeAll(async () => {
     pool = createPool(databaseUrl);
@@ -23,23 +22,17 @@ describe.skipIf(!databaseUrl)('postnumre', () => {
   });
 
   beforeEach(async () => {
-    calls = 0;
-    const fetchImpl = async (url) => {
-      calls += 1;
-      if (url.endsWith('/9330')) return new Response(JSON.stringify({ nr: '9330', navn: 'Dronninglund' }));
-      return new Response('{}', { status: 404 });
-    };
-    app = createApp({ pool, config, loginLimit: 1000, codeLimit: 1000, pruneSessions: false, fetchImpl });
+    app = createApp({ pool, config, loginLimit: 1000, codeLimit: 1000, pruneSessions: false });
     await pool.query('TRUNCATE users, "session" RESTART IDENTITY CASCADE');
     const chef = await createUser(pool, { name: 'Chef', email: 'chef@test.dk', role: 'chef', twoFactor: true });
     agent = await loginAs(app, chef);
   });
 
-  it('slår postbyen op og husker den', async () => {
-    const res = await agent.get('/api/postal-codes/9330').expect(200);
-    expect(res.body.city).toBe('Dronninglund');
-    await agent.get('/api/postal-codes/9330').expect(200);
-    expect(calls).toBe(1);
+  it('slår postbyen op', async () => {
+    for (const [code, city] of [['9330', 'Dronninglund'], ['9320', 'Hjallerup'], ['9340', 'Asaa'], ['1050', 'København K']]) {
+      const res = await agent.get(`/api/postal-codes/${code}`).expect(200);
+      expect(res.body.city).toBe(city);
+    }
   });
 
   it('svarer 404 for et postnummer, der ikke findes', async () => {

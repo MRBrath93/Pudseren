@@ -15,7 +15,7 @@ import { createEncryption } from './lib/encryption.js';
 // Opretter selve Express-appen. Den er adskilt fra index.js,
 // så testene kan bruge appen uden at starte en rigtig server.
 // Database (pool) og indstillinger (config) sendes ind udefra, så testene kan bruge en testdatabase.
-export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions = true, fetchImpl }) {
+export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions = true }) {
   const app = express();
   const encryption = createEncryption(config.encryptionKey);
   const PgStore = connectPgSimple(session);
@@ -73,7 +73,7 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
   app.use('/api/customers', customersRouter({ pool, encryption }));
   app.use('/api/rolls', rollsRouter({ pool }));
   app.use('/api/route', routeRouter({ pool, encryption }));
-  app.use('/api/postal-codes', postalCodesRouter({ fetchImpl }));
+  app.use('/api/postal-codes', postalCodesRouter());
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Findes ikke.' });
