@@ -1,6 +1,10 @@
 <script setup>
-// Organisme: én arbejdsseddel på medarbejderens dagens rute (M1 i Figma).
-// Kunderne i chefens rækkefølge med mærke for ude/inde, nøgle og hvad der er registreret.
+// Organisme: én arbejdsseddel på medarbejderens dagens rute (M0 og M1 i Figma).
+// Tre måder at vise den på:
+//   summary: før ruten er startet. Kun det, hun skal vide på forhånd (ude + inde og nøglekoder).
+//   open:    sedlen, hun er i gang med. Alle kunder i chefens rækkefølge.
+//   lukket:  de andre sedler. Kun overskriften, så den aktuelle seddel er let at finde.
+import { computed } from 'vue';
 import { PhCheck, PhKey, PhX } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import { RESULT_TEXT } from '../../composables/useToday.js';
@@ -10,36 +14,56 @@ import { count } from '../../lib/months.js';
 const props = defineProps({
   sheet: { type: Object, required: true },
   number: { type: Number, required: true }, // sedlens nummer på dagen
+  mode: { type: String, default: 'open' }, // summary | open | closed
 });
+const emit = defineEmits(['toggle']);
 
-const keyCount = () => props.sheet.customers.filter((c) => c.has_key_code).length;
+const both = computed(() => props.sheet.customers.filter((c) => c.outside && c.inside).length);
+const keys = computed(() => props.sheet.customers.filter((c) => c.has_key_code).length);
+const done = computed(() => props.sheet.customers.filter((c) => c.visit_result).length);
+
+const subtitle = computed(() => {
+  const text = count(props.sheet.customers.length, 'kunde', 'kunder');
+  // Det mest sandsynlige først: sedlen er ikke færdig.
+  if (done.value < props.sheet.customers.length) return text;
+  return `${text} · færdig`;
+});
 </script>
 
 <template>
   <section class="sheet">
-    <h2>
-      <span class="num">{{ number }}</span>
-      {{ sheet.name }}
-      <span class="muted count">
-        {{ count(sheet.customers.length, 'kunde', 'kunder') }}<template v-if="keyCount()"> · {{ keyCount() }} med nøglekode</template>
-      </span>
-    </h2>
+    <!-- Overskriften kan trykkes på, så hun selv kan åbne en anden seddel. -->
+    <component
+      :is="mode === 'summary' ? 'div' : 'button'"
+      class="head"
+      :type="mode === 'summary' ? null : 'button'"
+      :aria-expanded="mode === 'summary' ? null : mode === 'open'"
+      @click="mode !== 'summary' && emit('toggle')"
+    >
+      <h2>{{ number }} · {{ sheet.name }}</h2>
+      <span class="sub">{{ subtitle }}</span>
+    </component>
 
-    <ol class="customers">
-      <li v-for="c in sheet.customers" :key="c.id" :class="{ done: c.visit_result }">
-        <span class="mark" :class="c.visit_result" aria-hidden="true">
-          <PhX weight="duotone" v-if="c.visit_result === 'ikke_muligt'" :size="18" />
-          <PhCheck weight="duotone" v-else-if="c.visit_result" :size="18" />
+    <ul v-if="mode === 'summary'" class="facts">
+      <li v-if="both">{{ both === 1 ? '1 kunde skal' : `${both} kunder skal` }} have ude + inde</li>
+      <li v-if="keys">{{ count(keys, 'kunde', 'kunder') }} med nøglekode</li>
+      <li v-if="!both && !keys">Kun udvendig pudsning, ingen nøglekoder</li>
+    </ul>
+
+    <ol v-else-if="mode === 'open'" class="customers">
+      <li v-for="(c, i) in sheet.customers" :key="c.id" :class="{ done: c.visit_result }">
+        <span class="mark" :class="c.visit_result">
+          <PhX v-if="c.visit_result === 'ikke_muligt'" :size="14" weight="bold" aria-hidden="true" />
+          <PhCheck v-else-if="c.visit_result" :size="14" weight="bold" aria-hidden="true" />
+          <span v-else aria-hidden="true">{{ i + 1 }}</span>
         </span>
         <RouterLink :to="`/dagens-rute/kunde/${c.id}`" class="who">
-          <strong>{{ c.name }}</strong>
-          <span class="muted">{{ c.address }}</span>
-          <span v-if="c.visit_result" class="result">{{ RESULT_TEXT[c.visit_result] }}</span>
+          <span class="name">{{ c.name }}</span>
+          <span class="muted small">{{ c.address }}</span>
+          <span v-if="c.visit_result" class="visually-hidden">{{ RESULT_TEXT[c.visit_result] }}</span>
         </RouterLink>
-        <span class="tags">
-          <PhKey weight="duotone" v-if="c.has_key_code" :size="16" aria-label="Har nøglekode" />
-          <AppTag>{{ workLabel(c) }}</AppTag>
-        </span>
+        <AppTag :tone="c.outside && c.inside ? 'soft' : 'grey'">{{ workLabel(c) }}</AppTag>
+        <PhKey v-if="c.has_key_code" weight="duotone" :size="18" class="key" aria-label="Har nøglekode" />
       </li>
     </ol>
   </section>
@@ -47,83 +71,119 @@ const keyCount = () => props.sheet.customers.filter((c) => c.has_key_code).lengt
 
 <style scoped>
 .sheet {
-  margin-bottom: 28px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.head {
+  display: grid;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #124b64;
+  background: linear-gradient(135deg in oklch, #246582, #013346);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+
+button.head {
+  cursor: pointer;
 }
 
 h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
   font-size: 1.125rem;
-  margin-bottom: 8px;
+  font-weight: 700;
 }
 
-.num {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.85rem;
+.sub {
+  font-size: 0.8rem;
+  color: rgb(255 255 255 / 0.8);
 }
 
-.count {
-  font-size: 0.85rem;
-  font-weight: 400;
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 2px;
+  padding: 0 0 0 18px;
+  font-size: 0.9rem;
+}
+
+.facts li::marker {
+  color: var(--accent);
 }
 
 .customers {
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
-li {
+.customers li {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
+  min-height: 56px;
   border-bottom: 1px solid var(--line);
 }
 
+.customers li:last-child {
+  border-bottom: 0;
+}
+
+/* Tallet i en grå cirkel. Klarede kunder får et grønt flueben, "ikke muligt" et rødt kryds. */
 .mark {
   display: grid;
   place-items: center;
-  width: 24px;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mark.pudset,
+.mark.delvist {
+  background: #e6f4ea;
   color: #1e8e3e;
 }
 
 .mark.ikke_muligt {
+  background: var(--danger-container);
   color: var(--danger);
 }
 
 .who {
   display: grid;
   flex: 1;
+  min-width: 0;
   padding: 8px 0;
   color: var(--ink);
   text-decoration: none;
 }
 
+.name {
+  font-weight: 600;
+}
+
 /* Klarede kunder dæmpes, men ikke så meget, at de ikke kan læses udendørs (fund 48). */
-.done .who strong {
+.done .name {
   color: #3d4048;
   font-weight: 500;
 }
 
-.result {
+.small {
   font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--accent);
 }
 
-.tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.key {
   color: var(--ink-2);
 }
 </style>

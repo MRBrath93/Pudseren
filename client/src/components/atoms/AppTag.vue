@@ -2,7 +2,7 @@
 // Atom: mærke med kort tekst, fx "Ude + inde", "Kode" eller "Pudset".
 // tone bestemmer farven. Farven er aldrig det eneste tegn: teksten siger altid det samme.
 defineProps({
-  tone: { type: String, default: 'soft' }, // soft | outline | done | warn
+  tone: { type: String, default: 'soft' }, // soft | grey | outline | done | warn
   size: { type: String, default: 'small' }, // small | large (på telefonen)
 });
 </script>
@@ -37,6 +37,11 @@ defineProps({
 .soft {
   background: var(--accent-container);
   color: var(--accent);
+}
+
+.grey {
+  background: var(--soft);
+  color: var(--ink-2);
 }
 
 .outline {

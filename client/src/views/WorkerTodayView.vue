@@ -1,10 +1,12 @@
 <script setup>
-// Side: Dagens rute (M0, M1 og "ingen sedler" i Figma).
-// Før start ser medarbejderen dagens sedler i chefens rækkefølge og en stor "Start ruten"-knap,
-// ligesom når hun får sedlerne i hånden. Når hun er i gang, viser listen, hvem der er klaret.
-import { computed, onMounted } from 'vue';
+// Side: Dagens rute (M0, M1 og M-tom i Figma).
+// M0: før start ser medarbejderen dagens sedler i chefens rækkefølge med det, hun skal vide på
+// forhånd, og en stor "Start ruten"-knap, ligesom når hun får sedlerne i hånden.
+// M1: når hun er i gang, er sedlen med den næste kunde åben, og de andre er lukket.
+import { computed, onMounted, ref } from 'vue';
+import { PhCalendarBlank } from '@phosphor-icons/vue';
 import { useToday } from '../composables/useToday.js';
-import { capitalize } from '../lib/months.js';
+import { count, longDate, todayIso } from '../lib/months.js';
 import ProgressBar from '../components/atoms/ProgressBar.vue';
 import InstallHint from '../components/molecules/InstallHint.vue';
 import RouteSheet from '../components/organisms/RouteSheet.vue';
@@ -12,9 +14,23 @@ import RouteSheet from '../components/organisms/RouteSheet.vue';
 const today = useToday();
 onMounted(today.load);
 
+const dateText = longDate(todayIso());
 const started = computed(() => today.done.value > 0);
 const finished = computed(() => today.total.value > 0 && today.done.value === today.total.value);
-const dateText = capitalize(new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' }));
+
+// ════════ Hvilken seddel er åben ════════
+// Sedlen med den næste kunde, medmindre hun selv har trykket på en anden.
+const chosen = ref(null);
+const openId = computed(() => chosen.value ?? today.next.value?.sheet.assignment_id ?? null);
+
+function toggle(sheet) {
+  chosen.value = openId.value === sheet.assignment_id ? -1 : sheet.assignment_id;
+}
+
+function modeFor(sheet) {
+  if (!started.value) return 'summary';
+  return sheet.assignment_id === openId.value ? 'open' : 'closed';
+}
 </script>
 
 <template>
@@ -22,21 +38,40 @@ const dateText = capitalize(new Date().toLocaleDateString('da-DK', { weekday: 'l
   <p v-else-if="today.error.value" class="error" role="alert">{{ today.error.value }}</p>
 
   <!-- Ingen sedler: ellers ligner det, at appen ikke virker. -->
-  <section v-else-if="today.total.value === 0" class="empty">
-    <h1>Ingen arbejdssedler i dag.</h1>
-    <p class="muted">Chefen har ikke givet dig nogen sedler i dag. Spørg ham, hvis du havde ventet nogen.</p>
-  </section>
+  <template v-else-if="today.total.value === 0">
+    <p class="muted line">{{ dateText }}</p>
+    <section class="empty">
+      <PhCalendarBlank :size="32" aria-hidden="true" />
+      <h2>Ingen arbejdssedler i dag</h2>
+      <p class="muted">Chefen har ikke tildelt dig nogen sedler i dag. Når han godkender et rul, dukker de op her.</p>
+    </section>
+  </template>
 
   <template v-else>
     <InstallHint />
-    <p class="muted date">{{ dateText }}</p>
 
-    <ProgressBar :value="today.done.value" :max="today.total.value" :height="8" :label="`${today.done.value} af ${today.total.value} kunder er klaret`" />
-    <p class="muted small">{{ today.done.value }} af {{ today.total.value }} klaret</p>
+    <p v-if="!started" class="muted line">
+      {{ dateText }} · {{ count(today.sheets.value.length, 'arbejdsseddel', 'arbejdssedler') }} ·
+      {{ count(today.total.value, 'kunde', 'kunder') }}
+    </p>
+    <template v-else>
+      <ProgressBar :value="today.done.value" :max="today.total.value" :height="6" :label="`${today.done.value} af ${today.total.value} kunder er klaret`" />
+      <p class="muted line small">
+        {{ today.done.value }} af {{ today.total.value }} klaret · {{ count(today.sheets.value.length, 'arbejdsseddel', 'arbejdssedler') }}
+      </p>
+    </template>
 
-    <RouteSheet v-for="(sheet, i) in today.sheets.value" :key="sheet.assignment_id" :sheet="sheet" :number="i + 1" />
+    <RouteSheet
+      v-for="(sheet, i) in today.sheets.value"
+      :key="sheet.assignment_id"
+      :sheet="sheet"
+      :number="i + 1"
+      :mode="modeFor(sheet)"
+      @toggle="toggle(sheet)"
+    />
 
     <div class="bottom">
+      <p v-if="!started" class="muted small hint">Sedlerne er i den rækkefølge, chefen har lagt dem.</p>
       <p v-if="finished" class="finished">Dagens rute er færdig. Godt arbejde.</p>
       <RouterLink v-else-if="today.next.value" :to="`/dagens-rute/kunde/${today.next.value.id}`" class="btn btn-primary btn-large start">
         {{ started ? 'Fortsæt ruten' : 'Start ruten' }}
@@ -46,32 +81,55 @@ const dateText = capitalize(new Date().toLocaleDateString('da-DK', { weekday: 'l
 </template>
 
 <style scoped>
-h1 {
-  font-size: 2rem;
-}
-
-.empty {
-  padding-top: 48px;
-}
-
-.date {
-  margin: 0 0 12px;
+.line {
+  margin: 0 0 24px;
 }
 
 .small {
   font-size: 0.85rem;
-  margin: 6px 0 24px;
 }
 
+.line.small {
+  margin-top: 8px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 48px;
+  padding: 32px 24px;
+  border-radius: 20px;
+  background: var(--soft);
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* Knappen står nederst, hvor tommelfingeren er, og bliver der, når listen rulles. */
 .bottom {
   position: sticky;
   bottom: 0;
   padding: 16px 0 calc(8px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  background: linear-gradient(to top, var(--bg) 80%, transparent);
+}
+
+.hint {
+  margin: 0 0 12px;
 }
 
 .start {
   width: 100%;
+  min-height: 64px;
+  border-radius: 20px;
+  font-size: 1.25rem;
 }
 
 .finished {
