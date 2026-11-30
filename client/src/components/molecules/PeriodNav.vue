@@ -1,0 +1,34 @@
+<script setup>
+// Molekyle: pile til forrige og næste periode, fx "‹ november 2026 ›" eller "‹ Uge 48 ›".
+import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import IconButton from '../atoms/IconButton.vue';
+
+defineProps({
+  label: { type: String, required: true },
+  unit: { type: String, required: true }, // "måned" eller "uge", til knappernes tekst for skærmlæsere
+});
+const emit = defineEmits(['step']);
+</script>
+
+<template>
+  <div class="nav">
+    <IconButton :label="`Forrige ${unit}`" @click="emit('step', -1)"><ChevronLeft :size="20" aria-hidden="true" /></IconButton>
+    <p class="muted">{{ label }}</p>
+    <IconButton :label="`Næste ${unit}`" @click="emit('step', 1)"><ChevronRight :size="20" aria-hidden="true" /></IconButton>
+  </div>
+</template>
+
+<style scoped>
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+p {
+  margin: 0;
+  min-width: 120px;
+  text-align: center;
+}
+</style>
