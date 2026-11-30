@@ -1,51 +1,81 @@
 <script setup>
-// Organisme: panelet "Godkend rul" (C2 i Figma). Viser det, der mangler, før rullet kan godkendes,
-// med en knap ved hvert problem, der fører derhen (heuristisk evaluering, fund 2 og 24).
+// Organisme: panelet "Godkend rul" (C2 i Figma). Viser de to krav, før rullet kan godkendes,
+// med det, der mangler, by for by og en knap, der fører derhen (heuristisk evaluering, fund 2 og 24).
+// Til sidst står de byer, der er klar, så chefen kan se, at de ikke er glemt.
 // Når rullet godkendes, sendes sedlerne til medarbejdernes telefoner.
 import { computed } from 'vue';
 import StatusLine from '../molecules/StatusLine.vue';
 import { count } from '../../lib/months.js';
-import { problemAction, problemText } from '../../lib/problems.js';
 
 const props = defineProps({
   roll: { type: Number, required: true },
   problems: { type: Array, required: true },
+  towns: { type: Array, required: true }, // alle byer i rullet, fx ['Dronninglund', 'Asaa']
   approvedAt: { type: String, default: null },
   townLink: { type: Function, required: true }, // by → adressen til byens side
+  weekLink: { type: [String, Object], required: true }, // ugeoversigten for rullets første uge
   canApprove: { type: Boolean, default: true },
   approving: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
 const emit = defineEmits(['approve']);
 
-const unplaced = computed(() => props.problems.filter((p) => p.type === 'uden_seddel'));
-const unassigned = computed(() => props.problems.filter((p) => p.type === 'mangler_tildeling'));
+// "Hjallerup, Klokkerholm og Asaa"
+function list(names) {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} og ${names.at(-1)}`;
+}
 
-// De to krav, der skal være opfyldt. Hvert krav har sine problemer under sig.
-const checks = computed(() => [
-  { title: 'Alle kunder på en arbejdsseddel', problems: unplaced.value },
-  { title: 'Alle sedler har medarbejder og dag', problems: unassigned.value },
-]);
+// Kunder uden seddel: én linje pr. by.
+const unplaced = computed(() => props.problems.filter((p) => p.type === 'uden_seddel'));
+
+// Sedler uden medarbejder og dag, lagt sammen pr. by: "2 sedler i Dronninglund mangler".
+const unassigned = computed(() => {
+  const byTown = new Map();
+  for (const p of props.problems.filter((p) => p.type === 'mangler_tildeling')) {
+    byTown.set(p.town, (byTown.get(p.town) ?? 0) + 1);
+  }
+  return [...byTown].map(([town, sheets]) => ({ town, sheets }));
+});
+
+const readyTowns = computed(() => props.towns.filter((t) => !props.problems.some((p) => p.town === t)));
+// Antal krav, der ikke er opfyldt. Det er det, chefen skal gøre noget ved.
+const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.value.length ? 1 : 0));
 </script>
 
 <template>
-  <aside class="card panel" aria-labelledby="approve-title">
+  <aside class="panel" aria-labelledby="approve-title">
     <h2 id="approve-title">Godkend rul {{ roll }}.</h2>
 
     <StatusLine v-if="approvedAt">Godkendt. Sedlerne er sendt til medarbejdernes telefoner.</StatusLine>
 
     <template v-else>
-      <p class="muted small">
+      <p class="muted small intro">
         Når rullet godkendes, sendes alle arbejdssedler til medarbejdernes telefoner. Det kan først ske,
         når alle kunder står på en arbejdsseddel, og alle sedler har medarbejder og dag.
       </p>
 
       <ol class="checklist">
-        <li v-for="check in checks" :key="check.title">
-          <StatusLine :tone="check.problems.length ? 'warn' : 'ok'"><strong>{{ check.title }}</strong></StatusLine>
-          <div v-for="(problem, i) in check.problems" :key="i" class="problem">
-            <span>{{ problemText(problem) }}</span>
-            <RouterLink :to="townLink(problem.town)">{{ problemAction(problem) }}</RouterLink>
+        <li>
+          <StatusLine :tone="unplaced.length ? 'warn' : 'ok'"><strong>Alle kunder på en arbejdsseddel</strong></StatusLine>
+          <div v-for="p in unplaced" :key="p.town" class="detail">
+            <span class="warn-text">{{ count(p.count, 'kunde', 'kunder') }} i {{ p.town }} mangler</span>
+            <RouterLink :to="townLink(p.town)">Gå til {{ p.town }}</RouterLink>
+          </div>
+        </li>
+        <li>
+          <StatusLine :tone="unassigned.length ? 'warn' : 'ok'"><strong>Alle sedler har medarbejder og dag</strong></StatusLine>
+          <div v-if="unassigned.length" class="detail">
+            <span v-for="u in unassigned" :key="u.town" class="warn-text">
+              {{ count(u.sheets, 'seddel', 'sedler') }} i {{ u.town }} mangler
+            </span>
+            <RouterLink :to="weekLink">Fordel i ugeoversigten</RouterLink>
+          </div>
+        </li>
+        <li v-if="readyTowns.length">
+          <StatusLine><strong>Byer klar</strong></StatusLine>
+          <div class="detail">
+            <span class="muted">{{ list(readyTowns) }} er klar</span>
           </div>
         </li>
       </ol>
@@ -60,7 +90,7 @@ const checks = computed(() => [
       >
         {{ approving ? 'Godkender …' : 'Godkend og send sedler' }}
       </button>
-      <p v-if="problems.length" class="muted small center">Mangler {{ count(problems.length, 'ting', 'ting') }}, før rullet kan godkendes.</p>
+      <p v-if="missing" class="muted small center">Mangler {{ count(missing, 'ting', 'ting') }}, før rullet kan godkendes.</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </template>
   </aside>
@@ -70,12 +100,21 @@ const checks = computed(() => [
 .panel {
   position: sticky;
   top: 24px;
+  display: grid;
+  gap: 16px;
   padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 h2 {
-  font-size: 1.125rem;
-  margin-bottom: 16px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.intro {
+  margin: 0;
 }
 
 .small {
@@ -84,31 +123,48 @@ h2 {
 
 .checklist {
   display: grid;
-  gap: 16px;
-  margin: 20px 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.problem {
+.checklist li {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.detail {
   display: grid;
   gap: 2px;
-  margin: 6px 0 0 16px;
+  margin: 4px 0 0 16px;
   font-size: 0.85rem;
-  color: #8a3d06;
 }
 
-.problem a {
+.warn-text {
+  color: #a64b06;
+}
+
+.detail a {
+  justify-self: start;
   color: var(--accent);
   font-weight: 600;
+  text-underline-offset: 2px;
 }
 
+/* Grå og flad, når den ikke kan trykkes, så den ikke ligner en knap, der virker. */
 .approve {
   width: 100%;
 }
 
+.approve:disabled {
+  border-color: var(--soft);
+  background: var(--soft);
+  color: var(--ink-2);
+  opacity: 1;
+}
+
 .center {
+  margin: 0;
   text-align: center;
 }
 

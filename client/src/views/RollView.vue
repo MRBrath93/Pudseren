@@ -1,14 +1,16 @@
 <script setup>
-// Side: Ét rul (C2 i Figma). Byerne som bunker, delt op efter postnummer, og et panel med det,
-// der mangler, før rullet kan godkendes. Hvert problem har sin egen knap, der fører derhen.
+// Side: Ét rul (C2 i Figma). Byerne som bunker og et panel med det, der mangler, før rullet kan
+// godkendes. Hvert problem har sin egen knap, der fører derhen.
+// Mockuppen har en bunke pr. postnummer og en side mere (C3). Her er der en bunke pr. by, fordi
+// chefen laver sedlerne by for by. Det sparer et klik. Postnummeret står på bunken.
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
-import { count, dayRange, monthName, periodFrom, periodQuery } from '../lib/months.js';
+import { count, dayRange, mondayOf, monthName, periodFrom, periodQuery } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import PileCard from '../components/organisms/PileCard.vue';
-import CountProgress from '../components/molecules/CountProgress.vue';
+import RollProgress from '../components/molecules/RollProgress.vue';
 import StatusLine from '../components/molecules/StatusLine.vue';
 import ApprovePanel from '../components/organisms/ApprovePanel.vue';
 
@@ -45,6 +47,11 @@ function townLink(town) {
   return `/rul/${roll.value}/${encodeURIComponent(town)}?${periodQuery(period.value)}`;
 }
 
+// Alle byer i rullet på én liste, med postnummeret med på hver by.
+const towns = computed(() =>
+  data.value?.postal_codes.flatMap((p) => p.towns.map((t) => ({ ...t, postal_code: p.postal_code, city: p.city }))) ?? []);
+const weekLink = computed(() => ({ path: '/uge', query: { from: mondayOf(data.value.from) } }));
+
 
 async function approve() {
   approving.value = true;
@@ -71,33 +78,37 @@ async function approve() {
     <template v-else-if="data">
       <p class="muted sub">
         {{ dayRange(data.from, data.to) }} · {{ count(data.customers, 'kunde', 'kunder') }} i
-        {{ count(data.postal_codes.length, 'postnummer', 'postnumre') }}
+        {{ count(towns.length, 'by', 'byer') }}
       </p>
 
       <div class="layout">
         <div>
-          <section v-for="p in data.postal_codes" :key="p.postal_code" class="postal">
-            <h2>Postnummer {{ p.postal_code }} <span class="muted">· {{ p.city }}</span></h2>
-            <ul class="grid">
-              <li v-for="t in p.towns" :key="t.town">
-                <PileCard :to="townLink(t.town)" :number="t.town" :title="`${p.postal_code} ${p.city}`">
-                  <CountProgress :total="t.customers" :placed="t.placed" />
-                  <template #status>
-                    <StatusLine v-if="t.unplaced" tone="warn">{{ count(t.unplaced, 'kunde', 'kunder') }} mangler arbejdsseddel</StatusLine>
-                    <StatusLine v-if="t.unassigned_sheets" tone="warn">
-                      {{ count(t.unassigned_sheets, 'seddel', 'sedler') }} mangler medarbejder og dag
-                    </StatusLine>
-                    <StatusLine v-if="!t.unplaced && !t.unassigned_sheets">Alle kunder på arbejdssedler</StatusLine>
-                  </template>
-                </PileCard>
-              </li>
-            </ul>
-          </section>
+          <ul class="grid">
+            <li v-for="t in towns" :key="t.town">
+              <PileCard :to="townLink(t.town)" :number="t.town" :title="`${t.postal_code} ${t.city}`">
+                <RollProgress
+                  :total="t.customers"
+                  :label="count(t.sheets, 'arbejdsseddel', 'arbejdssedler')"
+                  :value="t.placed"
+                />
+                <template #status>
+                  <StatusLine v-if="t.unplaced" tone="warn">{{ count(t.unplaced, 'kunde', 'kunder') }} mangler arbejdsseddel</StatusLine>
+                  <StatusLine v-if="t.unassigned_sheets" tone="warn">
+                    {{ count(t.unassigned_sheets, 'seddel', 'sedler') }} mangler medarbejder og dag
+                  </StatusLine>
+                  <StatusLine v-if="!t.unplaced && !t.unassigned_sheets">Alle kunder på arbejdssedler</StatusLine>
+                </template>
+              </PileCard>
+            </li>
+          </ul>
+          <p class="muted small note">Kun byer med kunder i dette rul vises.</p>
         </div>
 
         <ApprovePanel
           :roll="roll"
           :problems="data.problems"
+          :towns="towns.map((t) => t.town)"
+          :week-link="weekLink"
           :approved-at="data.approved_at"
           :town-link="townLink"
           :can-approve="!auth.isDemo.value"
@@ -112,28 +123,20 @@ async function approve() {
 
 <style scoped>
 .sub {
-  margin: 8px 0 32px;
+  margin: 8px 0 40px;
 }
 
+/* Bunkerne til venstre og panelet til højre med god luft imellem, som i mockuppen. */
 .layout {
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 64px;
   align-items: start;
-}
-
-.postal + .postal {
-  margin-top: 40px;
-}
-
-h2 {
-  font-size: 1.125rem;
-  margin-bottom: 16px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 24px;
   margin: 0;
   padding: 0;
@@ -142,6 +145,10 @@ h2 {
 
 .small {
   font-size: 0.85rem;
+}
+
+.note {
+  margin-top: 32px;
 }
 
 @media (max-width: 1000px) {
