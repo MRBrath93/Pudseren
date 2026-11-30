@@ -51,13 +51,14 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
   display: none;
 }
 
-/* Tegningen går ud over kanten, ligesom en bunke kort, der ligger på bordet. Samme placering og
-   størrelse som i Figma: det øverste kort starter ca. 380 px nede. */
+/* Tegningen går ud over kanten, ligesom en bunke kort, der ligger på bordet. Den vokser med fladen,
+   så kortene altid fortsætter ud over højre kant, også på store skærme. Forholdet er det samme som
+   i Figma, hvor tegningen er 790 px bred på en 560 px bred flade (ca. 141 %). */
 .art {
   position: absolute;
-  left: 40px;
-  top: 123px;
-  width: 790px;
+  left: 7%;
+  top: 14%;
+  width: max(790px, 141%);
   max-width: none;
 }
 
