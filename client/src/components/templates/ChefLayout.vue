@@ -20,9 +20,8 @@ import NavigationRail from '../organisms/NavigationRail.vue';
 }
 
 .content {
-  /* På store skærme holdes siden samlet i midten i stedet for at strække sig ud. */
+  /* Bredden styres af .page i base.css. */
   width: 100%;
-  max-width: 1344px;
   margin: 0 auto;
 }
 

@@ -54,7 +54,7 @@ async function reorder(date, ids) {
 </script>
 
 <template>
-  <div class="page wide">
+  <div class="page">
     <PeriodNav :label="`Uge ${weekNumber(from)}`" unit="uge" @step="goWeek" />
     <h1>Ugeoversigt.</h1>
     <p class="muted sub">
@@ -89,10 +89,6 @@ async function reorder(date, ids) {
 </template>
 
 <style scoped>
-.wide {
-  max-width: 1300px;
-}
-
 .sub {
   margin: 8px 0 32px;
   max-width: 640px;

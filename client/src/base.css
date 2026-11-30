@@ -60,7 +60,8 @@ h1 {
 }
 
 .page {
-  max-width: 1100px;
+  /* Bredt nok til bunkerne på en almindelig computerskærm, men ikke så bredt, at linjerne bliver svære at læse. */
+  max-width: 1600px;
   margin: 0 auto;
   padding: 48px 48px 64px;
 }
