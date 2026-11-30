@@ -2,7 +2,7 @@
 // Organisme: chefens hovedmenu (Navigationsrail i Figma).
 // Bliver til en bundmenu på små skærme.
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
 import { PhAddressBook, PhCalendarBlank, PhClipboardText, PhSignOut } from '@phosphor-icons/vue';
 import AppLogo from '../atoms/AppLogo.vue';
@@ -15,6 +15,10 @@ const links = [
   { to: '/uge', label: 'Uge', icon: PhCalendarBlank },
   { to: '/kunder', label: 'Kunder', icon: PhAddressBook },
 ];
+
+// Pillen vises kun, når et af punkterne er aktivt. Ellers har den intet at hænge fast på.
+const route = useRoute();
+const hasActive = computed(() => links.some((link) => route.path.startsWith(link.to)));
 
 // Forbogstaver til den runde knap nederst, fx "Henrik Sørensen" -> "HS".
 const initials = computed(() => {
@@ -46,6 +50,7 @@ async function logout() {
       <span class="pill"><component :is="link.icon" :size="22" weight="duotone" aria-hidden="true" /></span>
       <span class="label">{{ link.label }}</span>
     </RouterLink>
+    <span v-if="hasActive" class="indicator" aria-hidden="true"></span>
     <div class="account">
       <span class="avatar" :title="auth.user.value?.name">{{ initials }}</span>
       <button class="item logout" type="button" @click="logout">
@@ -133,6 +138,43 @@ async function logout() {
   background: var(--soft);
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+
+/* ════════ Pillen, der glider ════════
+   Der er kun én farvet pille. Den hænger fast på det aktive punkt med CSS anchor positioning
+   (anchor-name på det aktive punkt, position-anchor på pillen). Når man skifter side, flytter
+   ankeret sig, og pillen glider derhen i stedet for at blinke. Ingen JavaScript.
+   Browsere uden anchor positioning får den almindelige baggrund på det aktive punkt (ovenfor). */
+@supports (anchor-name: --a) {
+  .item.active .pill {
+    anchor-name: --aktiv-menu;
+    background: transparent;
+  }
+
+  .pill {
+    position: relative;
+    z-index: 1;
+  }
+
+  .indicator {
+    position: absolute;
+    position-anchor: --aktiv-menu;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: 999px;
+    background: var(--accent-container);
+    /* Samme kurve som Material: hurtig start, blød landing. */
+    transition: top 0.35s cubic-bezier(0.2, 0, 0, 1), left 0.35s cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@supports not (anchor-name: --a) {
+  .indicator {
+    display: none;
+  }
 }
 
 /* På små skærme bliver rail'en til en bundmenu. */
