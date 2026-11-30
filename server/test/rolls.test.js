@@ -194,11 +194,10 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     expect(sheetId).toBeGreaterThan(0);
   });
 
-  it('giver rullet datoer, så måneden deles ligeligt mellem rullene', async () => {
-    // I testen er 4. rul det højeste, så det er sidste rul og slutter den sidste dag i måneden.
+  it('giver 4. rul datoer fra den 24. til den sidste dag i måneden', async () => {
     const res = await chefAgent.get(`/api/rolls?${period}`).expect(200);
     const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    expect(res.body.rolls[0].to).toBe(`${monthText}-${lastDay}`);
+    expect(res.body.rolls[0]).toMatchObject({ from: `${monthText}-24`, to: `${monthText}-${lastDay}` });
   });
 
   it('afviser en dag uden for måneden', async () => {

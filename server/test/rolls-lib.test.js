@@ -2,28 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { isoDate, lastDayOfMonth, rollDays, todayInDenmark } from '../src/lib/rolls.js';
 
 describe('rul', () => {
-  it('deler november ligeligt mellem fire rul', () => {
-    expect([1, 2, 3, 4].map((r) => rollDays(r, 4, 2026, 11))).toEqual([
-      { from: 1, to: 7 },
-      { from: 8, to: 15 },
-      { from: 16, to: 22 },
-      { from: 23, to: 30 },
+  it('starter altid den 1., 6., 15. og 24. og slutter dagen før det næste rul', () => {
+    expect([1, 2, 3, 4].map((r) => rollDays(r, 2026, 11))).toEqual([
+      { from: 1, to: 5 },
+      { from: 6, to: 14 },
+      { from: 15, to: 23 },
+      { from: 24, to: 30 },
     ]);
   });
 
-  it('starter altid den 1. og slutter altid den sidste dag i måneden', () => {
-    for (const [year, month] of [[2026, 2], [2028, 2], [2026, 12]]) {
-      expect(rollDays(1, 4, year, month).from).toBe(1);
-      expect(rollDays(4, 4, year, month).to).toBe(lastDayOfMonth(year, month));
-    }
-  });
-
-  it('giver rullene næsten lige mange dage, højst én dags forskel', () => {
-    const lengths = [1, 2, 3, 4].map((r) => {
-      const { from, to } = rollDays(r, 4, 2026, 12);
-      return to - from + 1;
-    });
-    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(1);
+  it('lader 4. rul slutte med måneden, også i februar og i måneder med 31 dage', () => {
+    expect(rollDays(4, 2026, 12)).toEqual({ from: 24, to: 31 });
+    expect(rollDays(4, 2026, 2)).toEqual({ from: 24, to: 28 });
+    expect(rollDays(4, 2028, 2)).toEqual({ from: 24, to: 29 });
   });
 
   it('kender februar i skudår', () => {

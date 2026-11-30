@@ -27,7 +27,7 @@ const customerSchema = z.object({
   district: z.string().trim().max(100).optional(),
   // Rul og måneder kan stå tomme, så chefen kan gemme et halvt udfyldt kort og gøre det færdigt senere.
   // Kunden vises så under "Mangler oplysninger".
-  roll: z.coerce.number().int().min(1).max(9).nullable().optional(), // 1., 2., 3. eller 4. rul
+  roll: z.coerce.number().int().min(1).max(4).nullable().optional(), // 1., 2., 3. eller 4. rul
   months: z.array(z.coerce.number().int().min(1).max(12)).max(12).optional(),
   // Tomt prisfelt = udføres ikke, ligesom på papkortet.
   price_outside: z.coerce.number().int().min(0).max(100000).nullable().optional(),
@@ -125,7 +125,7 @@ export function customersRouter({ pool, encryption }) {
   //   missing=1 kun kunder, der mangler rul, måneder eller pris
   const listQuerySchema = z.object({
     search: z.string().trim().max(100).default(''),
-    roll: z.coerce.number().int().min(1).max(9).optional(),
+    roll: z.coerce.number().int().min(1).max(4).optional(),
     missing: z.enum(['0', '1']).default('0'),
   });
 
