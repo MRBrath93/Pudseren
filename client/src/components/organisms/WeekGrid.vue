@@ -15,6 +15,7 @@ const props = defineProps({
   canMove: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   dragging: { type: Boolean, default: false }, // en seddel trækkes lige nu
+  suggestedWorkerId: { type: Number, default: null }, // medarbejderen, der havde den trukne seddel sidst
 });
 const emit = defineEmits(['reorder', 'drag', 'drop']);
 
@@ -61,7 +62,10 @@ function dayLabel(iso) {
       </thead>
       <tbody>
         <tr v-for="w in workers" :key="w.id">
-          <th scope="row">{{ w.name }}</th>
+          <th scope="row">
+            {{ w.name }}
+            <span v-if="dragging && w.id === suggestedWorkerId" class="suggested-tag">Havde sedlen sidst</span>
+          </th>
           <td
             v-for="day in days"
             :key="day"
@@ -150,6 +154,16 @@ tbody th {
 td.target {
   outline: 1px dashed var(--outline);
   outline-offset: -4px;
+}
+
+/* Medarbejderen fra sidste gang står frem, mens sedlen trækkes. */
+.suggested-tag {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--accent);
 }
 
 td.over {

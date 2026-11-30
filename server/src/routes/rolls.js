@@ -335,7 +335,11 @@ export function rollsRouter({ pool }) {
         if (sheet.worker_id && sheet.work_date) continue;
         const roll = monthCustomers.find((c) => c.sheet_id === sheet.id)?.roll;
         if (!unassigned.some((u) => u.sheet_id === sheet.id)) {
-          unassigned.push({ sheet_id: sheet.id, name: sheet.name, town: sheet.town, roll, year, month, customers: sheet.customers });
+          unassigned.push({
+            sheet_id: sheet.id, name: sheet.name, town: sheet.town, roll, year, month, customers: sheet.customers,
+            // Medarbejderen, der havde sedlen sidst. Foreslås, men chefen bestemmer.
+            suggested_worker_id: sheet.suggested_worker_id ?? null,
+          });
         }
       }
     }

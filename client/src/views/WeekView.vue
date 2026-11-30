@@ -54,6 +54,11 @@ function sheetLink(sheet) {
   return `/rul/${sheet.roll}/${encodeURIComponent(sheet.town)}?${periodQuery({ year, month })}`;
 }
 
+// Navnet på medarbejderen, der havde sedlen sidst. Tom, hvis ingen har haft den.
+function workerName(id) {
+  return data.value.workers.find((w) => w.id === id)?.name ?? '';
+}
+
 // ════════ Træk en seddel hen på en medarbejder og en dag ════════
 const dragged = ref(null);
 
@@ -124,12 +129,13 @@ async function reorder(date, ids) {
       :can-move="!auth.isDemo.value"
       :busy="busy"
       :dragging="Boolean(dragged)"
+      :suggested-worker-id="dragged?.suggested_worker_id ?? null"
       @reorder="reorder"
       @drag="(sheet) => (dragged = sheet)"
       @drop="assignTo"
     />
 
-    <section v-if="data?.unassigned.length" class="unassigned" aria-labelledby="unassigned-title">
+    <section v-if="data?.unassigned.length" class="unassigned-list" aria-labelledby="unassigned-title">
       <h2 id="unassigned-title">Ikke tildelt · {{ data.unassigned.length }}</h2>
       <p class="muted small">Træk en seddel over på en medarbejder og en dag. Du kan også trykke på den og tildele den i byen.</p>
       <ul>
@@ -138,6 +144,7 @@ async function reorder(date, ids) {
             :sheet="s"
             :to="sheetLink(s)"
             unassigned
+            :suggested="workerName(s.suggested_worker_id)"
             :draggable="!auth.isDemo.value && !busy"
             @dragstart="dragged = s"
             @dragend="dragged = null"
@@ -211,20 +218,21 @@ async function reorder(date, ids) {
   font-size: 0.8rem;
 }
 
-.unassigned {
+/* Ikke "unassigned": den klasse har DaySheet selv, og scoped CSS herfra ville ramme dens yderste element. */
+.unassigned-list {
   margin-top: 40px;
 }
 
-.unassigned h2 {
+.unassigned-list h2 {
   font-size: 1.125rem;
   font-weight: 600;
 }
 
-.unassigned p {
+.unassigned-list p {
   margin: 4px 0 16px;
 }
 
-.unassigned ul {
+.unassigned-list ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;

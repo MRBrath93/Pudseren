@@ -170,6 +170,15 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     await makeSheet(agent);
     const res = await agent.get(`/api/rolls/week?from=${year}-${String(month).padStart(2, '0')}-01`).expect(200);
     expect(res.body.unassigned.map((s) => s.name)).toEqual(['Flauenskjold 1']);
+    expect(res.body.unassigned[0].suggested_worker_id).toBeNull();
+  });
+
+  it('foreslår medarbejderen fra sidste gang på en seddel, der ikke er tildelt', async () => {
+    const agent = chefAgent;
+    const sheetId = await makeSheet(agent);
+    await pool.query('UPDATE work_sheets SET default_worker_id = $1 WHERE id = $2', [lars.id, sheetId]);
+    const res = await agent.get(`/api/rolls/week?from=${year}-${String(month).padStart(2, '0')}-01`).expect(200);
+    expect(res.body.unassigned[0].suggested_worker_id).toBe(lars.id);
   });
 
   it('afviser kunder fra en anden by', async () => {

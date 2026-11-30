@@ -16,6 +16,7 @@ const props = defineProps({
   position: { type: Number, default: 0 }, // 1, 2, 3 … på dagen. 0 = vises ikke (kun én seddel)
   to: { type: String, required: true },
   unassigned: { type: Boolean, default: false },
+  suggested: { type: String, default: '' }, // navnet på medarbejderen, der havde sedlen sidst
   canMove: { type: Boolean, default: false },
   first: { type: Boolean, default: false },
   last: { type: Boolean, default: false },
@@ -52,6 +53,8 @@ const status = computed(() => {
         :height="4"
       />
       <StatusLine :tone="status.tone" class="small">{{ status.text }}</StatusLine>
+      <!-- Et forslag, ikke et valg (fund 31): kursiv og med ordet "foreslået". -->
+      <span v-if="suggested" class="suggested small">Foreslået: {{ suggested }}, som havde den sidst</span>
       <span v-if="canMove" class="order">
         <IconButton :label="`Flyt ${sheet.name} op`" :size="28" bordered :disabled="busy || first" @click="emit('move', -1)">
           <PhArrowUp weight="duotone" :size="14" aria-hidden="true" />
@@ -115,6 +118,11 @@ const status = computed(() => {
 .unassigned .head {
   background: #fdf0e6;
   color: #a64b06;
+}
+
+.suggested {
+  font-style: italic;
+  color: var(--accent);
 }
 
 .order {
