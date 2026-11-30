@@ -13,3 +13,14 @@ export function problemText(problem) {
 export function problemAction(problem) {
   return problem.type === 'uden_seddel' ? `Gå til ${problem.town}` : `Tildel ${problem.sheet}`;
 }
+
+// Problemerne lagt sammen til bunkens bund: "3 kunder mangler arbejdsseddel" og
+// "2 sedler mangler medarbejder og dag". towns er til knapperne "Gå til Flauenskjold".
+export function problemSummary(problems) {
+  const towns = problems.filter((p) => p.type === 'uden_seddel');
+  return {
+    towns,
+    unplaced: towns.reduce((sum, p) => sum + p.count, 0),
+    unassigned: problems.filter((p) => p.type === 'mangler_tildeling').length,
+  };
+}

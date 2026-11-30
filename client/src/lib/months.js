@@ -31,6 +31,23 @@ export function shortDate(iso) {
   return date.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' });
 }
 
+// "2026-11-23" → "Mandag 23. november". Sættes sammen selv, fordi da-DK skriver "mandag den 23. november".
+const WEEKDAYS = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+export function longDate(iso) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  return capitalize(`${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()}. ${monthName(date.getUTCMonth() + 1)}`);
+}
+
+// En dag set fra i dag: "i dag", "i morgen" eller "24. november". Bruges i "Rullet slutter i morgen".
+export function dayWord(iso, today) {
+  // Det mest sandsynlige først: en dag længere ude.
+  if (iso !== today && iso !== addDays(today, 1)) {
+    const [, month, day] = iso.split('-').map(Number);
+    return `${day}. ${monthName(month)}`;
+  }
+  return iso === today ? 'i dag' : 'i morgen';
+}
+
 // "1 kunde" / "3 kunder"
 export function count(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
