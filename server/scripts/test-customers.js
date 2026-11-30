@@ -1,10 +1,15 @@
 // Lægger 80 opdigtede testkunder ind, så chefen og medarbejderen kan teste appen uden rigtige kundedata.
 //
-//   npm run db:testkunder           tilføjer de 80 kunder
+//   npm run db:testkunder           tilføjer de 80 kunder og lægger de fleste på arbejdssedler
 //   npm run db:testkunder -- --slet  fjerner dem igen (og sedler, der bliver tomme)
 //
 // Forskellen fra db:seed: seed sletter ALT først og må derfor aldrig køre mod produktionen.
 // Dette script sletter intet ved oprettelse og kan derfor bruges på serveren før testene.
+// Kunderne lægges på arbejdssedler, som chefen ville gøre: kunderne i samme by på samme seddel,
+// i rækkefølge efter vej og husnummer, og højst 12 på en seddel, så en stor by deles i flere sedler.
+// Flauenskjold lægges med vilje ikke på en seddel, så chefen har noget at sortere under testen.
+// Sedlerne får ikke medarbejder og dag. Det er også en opgave i testen.
+//
 // Alle testkunder har en e-mail, der ender på @eksempel.dk. Det er sådan, de kendes igen ved --slet,
 // så rigtige kunder aldrig bliver ramt.
 //
@@ -100,6 +105,7 @@ export async function addTestCustomers(pool, encryption) {
         ],
       );
     }
+    await addTestSheets(client);
     await client.query('COMMIT');
     return customers.length;
   } catch (error) {
@@ -107,6 +113,58 @@ export async function addTestCustomers(pool, encryption) {
     throw error;
   } finally {
     client.release();
+  }
+}
+
+// Byer, der ikke lægges på sedler, så chefen kan prøve at lave dem selv under testen.
+const LEFT_FOR_TEST = ['Flauenskjold'];
+const MAX_PER_SHEET = 12;
+
+// Vej og husnummer, så "Stationsvej 9" kommer før "Stationsvej 14".
+function routeOrder(a, b) {
+  const [, roadA, noA] = a.address.match(/^(.*?)\s+(\d+)/) ?? [null, a.address, 0];
+  const [, roadB, noB] = b.address.match(/^(.*?)\s+(\d+)/) ?? [null, b.address, 0];
+  return roadA.localeCompare(roadB, 'da') || Number(noA) - Number(noB);
+}
+
+async function addTestSheets(client) {
+  const { rows } = await client.query(
+    `SELECT id, address, roll, COALESCE(district, city) AS town FROM customers
+     WHERE email LIKE '%@eksempel.dk' AND roll IS NOT NULL`,
+  );
+
+  // Rul og by → kunderne i byen.
+  const towns = new Map();
+  for (const c of rows) {
+    if (LEFT_FOR_TEST.includes(c.town)) continue;
+    const key = `${c.roll}|${c.town}`;
+    if (!towns.has(key)) towns.set(key, []);
+    towns.get(key).push(c);
+  }
+
+  for (const list of towns.values()) {
+    list.sort(routeOrder);
+    const { roll, town } = list[0];
+    // Del byen i lige store sedler, fx 23 kunder → 12 + 11.
+    const sheetCount = Math.ceil(list.length / MAX_PER_SHEET);
+    const size = Math.ceil(list.length / sheetCount);
+    const { rows: numbers } = await client.query(
+      'SELECT COALESCE(MAX(number), 0) AS last FROM work_sheets WHERE roll = $1 AND district = $2',
+      [roll, town],
+    );
+    for (let s = 0; s < sheetCount; s++) {
+      const { rows: sheet } = await client.query(
+        'INSERT INTO work_sheets (roll, district, number) VALUES ($1, $2, $3) RETURNING id',
+        [roll, town, numbers[0].last + s + 1],
+      );
+      const part = list.slice(s * size, (s + 1) * size);
+      for (let p = 0; p < part.length; p++) {
+        await client.query(
+          'INSERT INTO work_sheet_customers (sheet_id, customer_id, position) VALUES ($1, $2, $3)',
+          [sheet[0].id, part[p].id, p + 1],
+        );
+      }
+    }
   }
 }
 

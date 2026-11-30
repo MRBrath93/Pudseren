@@ -42,7 +42,23 @@ describe.skipIf(!databaseUrl)('testkunder i databasen', () => {
     expect(await addTestCustomers(pool, encryption)).toBe(80);
     await expect(addTestCustomers(pool, encryption)).rejects.toThrow('findes allerede');
 
+    // Byerne ligger på sedler i rækkefølge, Flauenskjold er ikke sorteret, og ingen seddel har over 12 kunder.
+    const sheets = await pool.query(
+      `SELECT ws.district, ws.number, count(*)::int AS n FROM work_sheets ws
+       JOIN work_sheet_customers w ON w.sheet_id = ws.id GROUP BY 1, 2 ORDER BY 1, 2`,
+    );
+    expect(sheets.rows.map((r) => `${r.district} ${r.number}`)).toEqual([
+      'Agersted 1', 'Asaa 1', 'Dronninglund 1', 'Dronninglund 2', 'Hjallerup 1', 'Hjallerup 2', 'Klokkerholm 1',
+    ]);
+    expect(Math.max(...sheets.rows.map((r) => r.n))).toBeLessThanOrEqual(12);
+    const flauenskjold = await pool.query(
+      "SELECT count(*)::int AS n FROM work_sheet_customers w JOIN customers c ON c.id = w.customer_id WHERE c.district = 'Flauenskjold'",
+    );
+    expect(flauenskjold.rows[0].n).toBe(0);
+
     expect(await removeTestCustomers(pool)).toBe(80);
+    const left = await pool.query('SELECT count(*)::int AS n FROM work_sheets');
+    expect(left.rows[0].n).toBe(0);
     const { rows } = await pool.query('SELECT name FROM customers');
     expect(rows).toEqual([{ name: 'Rigtig' }]);
   });
