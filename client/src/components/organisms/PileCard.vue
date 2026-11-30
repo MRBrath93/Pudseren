@@ -9,11 +9,12 @@ defineProps({
   to: { type: [String, Object], required: true },
   number: { type: [String, Number], required: true },
   title: { type: String, default: '' },
+  current: { type: Boolean, default: false }, // det rul, der kører nu, får en mørk kant
 });
 </script>
 
 <template>
-  <RouterLink :to="to" class="pile">
+  <RouterLink :to="to" class="pile" :class="{ current }">
     <span class="face">
     <span class="top">
       <span>
@@ -52,6 +53,11 @@ defineProps({
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(11 12 15 / 0.06);
   overflow: hidden;
+}
+
+.current .face {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 /* De to kort under det øverste: lige, ikke drejede, og i blå nuancer. */

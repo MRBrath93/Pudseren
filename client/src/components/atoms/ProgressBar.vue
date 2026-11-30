@@ -1,13 +1,14 @@
 <script setup>
 // Atom: fremdriftslinje, fx "23 af 26 på arbejdssedler" eller "3 af 9 klaret".
 // tone="warn": resten af linjen er orange, så det, der mangler, kan ses (bruges i rul og byer).
+// tone="done": linjen er grøn, fx når et rul er pudset færdigt.
 import { computed } from 'vue';
 
 const props = defineProps({
   value: { type: Number, required: true },
   max: { type: Number, required: true },
   label: { type: String, required: true }, // læses op af skærmlæsere
-  tone: { type: String, default: 'plain' }, // plain | warn
+  tone: { type: String, default: 'plain' }, // plain | warn | done
   height: { type: Number, default: 6 },
 });
 
@@ -46,5 +47,9 @@ const percent = computed(() => (props.max ? Math.min(100, (props.value / props.m
   height: 100%;
   background: var(--accent);
   transition: width 0.3s ease-out;
+}
+
+.bar.done span {
+  background: #1e8e3e;
 }
 </style>

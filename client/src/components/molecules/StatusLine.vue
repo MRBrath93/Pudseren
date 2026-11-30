@@ -2,7 +2,7 @@
 // Molekyle: en linje med en farvet prik og tekst, fx "3 kunder mangler arbejdsseddel".
 // Farven er aldrig det eneste tegn: teksten siger altid det samme.
 defineProps({
-  tone: { type: String, default: 'ok' }, // ok | warn
+  tone: { type: String, default: 'ok' }, // ok | warn | info
 });
 </script>
 
@@ -34,5 +34,10 @@ defineProps({
 
 .warn .dot {
   background: #c4590b;
+}
+
+/* Noget, der er i gang, fx "7 kunder mangler at blive pudset". */
+.info .dot {
+  background: var(--accent);
 }
 </style>
