@@ -2,7 +2,7 @@
 // Atom: mærke med kort tekst, fx "Ude + inde", "Kode" eller "Pudset".
 // tone bestemmer farven. Farven er aldrig det eneste tegn: teksten siger altid det samme.
 defineProps({
-  tone: { type: String, default: 'soft' }, // soft | grey | outline | done | warn
+  tone: { type: String, default: 'soft' }, // soft | grey | done | warn
   size: { type: String, default: 'small' }, // small | large (på telefonen)
 });
 </script>
@@ -18,14 +18,15 @@ defineProps({
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
 .small {
-  padding: 2px 10px;
+  padding: var(--space-1) 10px;
   font-size: var(--text-xs);
+  font-weight: 500;
 }
 
 .large {
@@ -42,11 +43,6 @@ defineProps({
 .grey {
   background: var(--soft);
   color: var(--ink-2);
-}
-
-.outline {
-  border: 1px solid var(--line);
-  color: var(--ink);
 }
 
 .done {

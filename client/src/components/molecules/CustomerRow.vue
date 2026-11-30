@@ -26,8 +26,8 @@ const emit = defineEmits(['toggle']);
       <span class="muted">{{ customer.address }}<template v-if="customer.postal_code">, {{ customer.postal_code }} {{ customer.city }}</template></span>
     </span>
     <span class="tags">
-      <AppTag v-if="customer.has_key_code" tone="outline"><template #icon><PhKey weight="duotone" :size="14" aria-hidden="true" /></template>Kode</AppTag>
-      <AppTag v-if="customer.notes" tone="outline">Note</AppTag>
+      <AppTag v-if="customer.has_key_code" tone="grey"><template #icon><PhKey weight="duotone" :size="14" aria-hidden="true" /></template>Kode</AppTag>
+      <AppTag v-if="customer.notes" tone="grey">Note</AppTag>
       <AppTag v-if="sheetName">{{ sheetName }}</AppTag>
       <AppTag v-else-if="showWork">{{ workLabel(customer) }}</AppTag>
     </span>
