@@ -112,15 +112,15 @@ function dayLabel(iso) {
 
 th,
 td {
-  padding: 14px 8px;
+  padding: 14px var(--space-2);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   text-align: left;
 }
 
 thead th {
-  padding: 8px;
-  font-size: 0.875rem;
+  padding: var(--space-2);
+  font-size: var(--text-md);
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -131,7 +131,7 @@ tbody th {
 }
 
 tbody th {
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -139,7 +139,7 @@ tbody th {
 .today {
   display: block;
   margin: -6px -8px;
-  padding: 6px 8px;
+  padding: 6px var(--space-2);
   border-radius: 10px;
   background: var(--accent-container);
   color: var(--accent);
@@ -159,8 +159,8 @@ td.target {
 /* Medarbejderen fra sidste gang står frem, mens sedlen trækkes. */
 .suggested-tag {
   display: block;
-  margin-top: 4px;
-  font-size: 0.75rem;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
   font-weight: 600;
   font-style: italic;
   color: var(--accent);

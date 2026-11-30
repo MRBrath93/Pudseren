@@ -36,15 +36,15 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
   position: relative;
   overflow: hidden;
   padding: 72px;
-  background: #124b64;
-  background: linear-gradient(160deg in oklch, #246582, #013346);
-  color: #fff;
+  background: var(--accent-flat);
+  background: linear-gradient(160deg in oklch, var(--accent-light), var(--accent-deep));
+  color: var(--on-accent);
 }
 
 .tagline {
   margin: 28px 0 0;
-  font-size: 1.25rem;
-  color: rgb(255 255 255 / 0.85);
+  font-size: var(--text-xl);
+  color: var(--on-accent-muted);
 }
 
 .narrow {
@@ -66,11 +66,11 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
   align-self: center;
   justify-self: center;
   width: min(400px, calc(100% - 48px));
-  padding: 48px 0;
+  padding: var(--space-12) 0;
 }
 
 .title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   font-size: 2.25rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -85,13 +85,13 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
 
   .brand {
     height: 400px;
-    padding: 30px 24px;
+    padding: 30px var(--space-6);
     border-radius: 0 0 28px 28px;
   }
 
   .tagline {
-    margin-top: 8px;
-    font-size: 1rem;
+    margin-top: var(--space-2);
+    font-size: var(--text-base);
   }
 
   .wide {
@@ -110,7 +110,7 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
 
   .content {
     align-self: start;
-    padding: 24px 0 32px;
+    padding: var(--space-6) 0 var(--space-8);
   }
 }
 </style>

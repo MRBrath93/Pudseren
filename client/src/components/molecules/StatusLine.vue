@@ -17,7 +17,7 @@ defineProps({
 .line {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .dot {
@@ -29,11 +29,11 @@ defineProps({
 }
 
 .ok .dot {
-  background: #1e8e3e;
+  background: var(--done);
 }
 
 .warn .dot {
-  background: #c4590b;
+  background: var(--warn-dot);
 }
 
 .grey .dot {

@@ -37,21 +37,21 @@ const tone = computed(() => {
 }
 
 .big {
-  margin-right: 4px;
-  font-size: 1.75rem;
+  margin-right: var(--space-1);
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
 .label {
-  margin-top: 8px;
-  font-size: 0.875rem;
+  margin-top: var(--space-2);
+  font-size: var(--text-md);
 }
 
 .bar {
-  margin: 16px 0 12px;
+  margin: var(--space-4) 0 var(--space-3);
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 </style>

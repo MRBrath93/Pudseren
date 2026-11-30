@@ -39,9 +39,9 @@ const emit = defineEmits(['toggle']);
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 56px;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -55,7 +55,7 @@ const emit = defineEmits(['toggle']);
   display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .tags {

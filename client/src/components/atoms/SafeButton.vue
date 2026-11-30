@@ -165,7 +165,7 @@ defineExpose({ play, reset });
   color: var(--safe-fg);
   font: inherit;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--text-base);
   cursor: pointer;
   overflow: hidden;
 }

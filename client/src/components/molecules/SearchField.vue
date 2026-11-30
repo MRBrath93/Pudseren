@@ -21,10 +21,10 @@ const model = defineModel({ type: String, default: '' });
 .search {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 48px;
-  padding: 0 20px;
-  border-radius: 999px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
   background: var(--soft);
   color: var(--ink-2);
 }

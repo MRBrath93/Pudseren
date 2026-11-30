@@ -31,14 +31,14 @@ async function logout() {
 <style scoped>
 .account {
   display: grid;
-  gap: 24px;
-  padding-top: 16px;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
 }
 
 .who {
   display: grid;
   gap: 2px;
-  padding: 20px;
+  padding: var(--space-5);
   border-radius: var(--radius);
   background: var(--soft);
 }

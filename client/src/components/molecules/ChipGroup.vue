@@ -22,6 +22,6 @@ const model = defineModel({ type: String, required: true });
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 </style>

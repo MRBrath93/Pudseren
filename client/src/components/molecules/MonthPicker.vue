@@ -37,12 +37,12 @@ function toggle(month) {
 .months {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .label {
   grid-column: 1 / -1;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -51,13 +51,13 @@ function toggle(month) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 40px;
   border: 1px solid var(--outline);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   text-transform: capitalize;
   cursor: pointer;
 }

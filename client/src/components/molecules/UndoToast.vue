@@ -40,12 +40,12 @@ onBeforeUnmount(() => clearInterval(timer));
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px 16px;
-  padding: 12px 12px 14px 16px;
-  border-radius: 12px;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-3) 14px var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--ink);
-  color: #fff;
-  font-size: 0.9rem;
+  color: var(--on-accent);
+  font-size: var(--text-md);
   animation: toast-in 0.2s ease-out;
 }
 
@@ -59,10 +59,10 @@ onBeforeUnmount(() => clearInterval(timer));
 
 button {
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
-  color: #9fd3ea;
+  color: var(--accent-bright);
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
@@ -73,15 +73,15 @@ button {
   grid-column: 1 / -1;
   display: block;
   height: 3px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.2);
+  border-radius: var(--radius-pill);
+  background: var(--on-accent-line);
   overflow: hidden;
 }
 
 .timer span {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--surface);
   transition: width 1s linear;
 }
 

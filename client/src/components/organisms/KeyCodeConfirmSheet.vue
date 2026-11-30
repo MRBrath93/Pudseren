@@ -27,8 +27,8 @@ const emit = defineEmits(['confirm', 'close']);
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
 }
 </style>

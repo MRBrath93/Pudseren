@@ -29,16 +29,16 @@ const emit = defineEmits(['close']);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(1 51 70 / 0.55);
+  background: var(--scrim);
 }
 
 .sheet {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
   max-width: 520px;
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
-  border-radius: 20px 20px 0 0;
+  padding: var(--space-3) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--bg);
   animation: sheet-in 0.25s ease-out;
 }
@@ -46,7 +46,7 @@ const emit = defineEmits(['close']);
 h2 {
   font-size: 1.375rem;
   font-weight: 600;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .center {

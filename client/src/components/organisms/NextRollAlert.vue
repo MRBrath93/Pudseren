@@ -59,12 +59,12 @@ function townLink(town) {
 <style scoped>
 .alert {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 540px;
-  padding: 20px;
+  padding: var(--space-5);
   border-radius: var(--radius);
-  background: #fcefc7;
-  --tone: #a64b06;
+  background: var(--alert-container);
+  --tone: var(--warn);
 }
 
 /* Klar: samme boks, men i Pudserens lyseblå, så den ikke råber. */
@@ -76,8 +76,8 @@ function townLink(town) {
 .title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1rem;
+  gap: var(--space-2);
+  font-size: var(--text-base);
   font-weight: 600;
   line-height: 1.3;
   color: var(--tone);
@@ -87,8 +87,8 @@ function townLink(town) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  font-size: 0.875rem;
+  gap: var(--space-4);
+  font-size: var(--text-md);
 }
 
 .action {
@@ -106,6 +106,6 @@ function townLink(town) {
 }
 
 .action:hover {
-  background: rgb(255 255 255 / 0.5);
+  background: var(--on-accent-glass);
 }
 </style>

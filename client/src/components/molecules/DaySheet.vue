@@ -71,21 +71,21 @@ const status = computed(() => {
 /* En lille bunke: blå top og et kort under, ligesom bunkerne på Rul-siden. */
 .day-sheet {
   position: relative;
-  margin: 0 6px 16px 0;
-  border: 1px solid rgb(11 12 15 / 0.1);
+  margin: 0 6px var(--space-4) 0;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 4px 4px 0 #b9d3de;
+  box-shadow: 4px 4px 0 var(--pile-back);
 }
 
 .head {
   display: block;
-  padding: 8px 10px;
+  padding: var(--space-2) 10px;
   border-radius: 9px 9px 0 0;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
-  font-size: 0.85rem;
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  font-size: var(--text-md);
   font-weight: 600;
   text-decoration: none;
 }
@@ -102,22 +102,22 @@ const status = computed(() => {
 .body {
   display: grid;
   gap: 6px;
-  padding: 8px 10px 10px;
+  padding: var(--space-2) 10px 10px;
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* Mangler medarbejder og dag: orange og stiplet, så den skiller sig ud fra de tildelte. */
 .unassigned {
-  border: 1px dashed #d9822b;
-  box-shadow: 4px 4px 0 #f6d9bd;
+  border: 1px dashed var(--warn-bright);
+  box-shadow: 4px 4px 0 var(--warn-soft);
 }
 
 .unassigned .head {
-  background: #fdf0e6;
-  color: #a64b06;
+  background: var(--warn-container);
+  color: var(--warn);
 }
 
 .suggested {
@@ -127,6 +127,6 @@ const status = computed(() => {
 
 .order {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 </style>

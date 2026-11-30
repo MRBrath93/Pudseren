@@ -114,8 +114,8 @@ async function saved(options = {}) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 20px;
-  margin: 32px 0 24px;
+  gap: var(--space-4) var(--space-5);
+  margin: var(--space-8) 0 var(--space-6);
 }
 
 .tools > :first-child {
@@ -124,9 +124,9 @@ async function saved(options = {}) {
 
 /* Filteret "Mangler oplysninger" er orange, så det er let at finde, når der er kort at gøre færdige. */
 .tools :deep(.chip:last-child:not([aria-pressed='true'])) {
-  border-color: #e8a46a;
-  background: #fdf0e6;
-  color: #8a3d06;
+  border-color: var(--warn-line);
+  background: var(--warn-container);
+  color: var(--warn-strong);
 }
 
 </style>

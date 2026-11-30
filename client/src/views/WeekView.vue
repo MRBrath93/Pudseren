@@ -152,7 +152,7 @@ async function reorder(date, ids) {
 
 <style scoped>
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* Ikke "unassigned": den klasse har DaySheet selv, og scoped CSS herfra ville ramme dens yderste element. */
@@ -161,18 +161,18 @@ async function reorder(date, ids) {
 }
 
 .unassigned-list h2 {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
 .unassigned-list p {
-  margin: 4px 0 16px;
+  margin: var(--space-1) 0 var(--space-4);
 }
 
 .unassigned-list ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;

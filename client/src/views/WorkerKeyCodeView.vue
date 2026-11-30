@@ -69,16 +69,16 @@ onMounted(async () => {
 .code-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: calc(100dvh - 48px);
-  padding-top: 16px;
+  padding-top: var(--space-4);
 }
 
 .back {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   justify-self: start;
   min-height: 44px;
   padding: 0;
@@ -95,20 +95,20 @@ h1 {
 }
 
 .address {
-  margin: -12px 0 8px;
+  margin: -12px 0 var(--space-2);
 }
 
 .facts {
   display: grid;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .facts li {
   display: flex;
-  gap: 16px;
-  padding: 16px 0;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
   color: var(--ink-2);
 }
@@ -124,11 +124,11 @@ h1 {
 
 .facts a {
   color: var(--accent);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* Knappen står nederst, hvor tommelfingeren er. */
@@ -136,7 +136,7 @@ h1 {
   position: sticky;
   bottom: calc(12px + env(safe-area-inset-bottom));
   margin-top: auto;
-  border-radius: 20px;
-  font-size: 1.1rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
 }
 </style>

@@ -66,12 +66,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeinstallprompt', onPrompt
 <style scoped>
 .hint {
   display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding: 14px 16px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: 14px var(--space-4);
   border-radius: 14px;
   background: var(--accent-container);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .hint p {
@@ -80,6 +80,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeinstallprompt', onPrompt
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 </style>

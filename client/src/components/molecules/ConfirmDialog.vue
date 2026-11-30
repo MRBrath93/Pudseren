@@ -29,18 +29,18 @@ const emit = defineEmits(['confirm', 'cancel']);
   z-index: 30;
   display: grid;
   place-items: center;
-  padding: 16px;
-  background: rgb(1 51 70 / 0.55);
+  padding: var(--space-4);
+  background: var(--scrim);
 }
 
 .dialog {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   width: min(480px, 100%);
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 .dialog :deep(p) {
@@ -50,6 +50,6 @@ h2 {
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 </style>

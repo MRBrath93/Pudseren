@@ -51,16 +51,16 @@ const place = (c) => `${c.address}${c.district ? `, ${c.district}` : ''} · ${c.
 }
 
 th {
-  padding: 12px 12px 12px 12px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   text-align: left;
 }
 
 td {
-  padding: 12px;
+  padding: var(--space-3);
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -86,11 +86,11 @@ tbody tr:hover {
 
 .addr {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .missing {
-  color: #a64b06;
+  color: var(--warn);
 }
 
 .nowrap {

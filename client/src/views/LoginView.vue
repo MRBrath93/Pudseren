@@ -161,7 +161,7 @@ function toggleRecovery() {
 <style scoped>
 .form {
   display: grid;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .lead {
@@ -169,7 +169,7 @@ function toggleRecovery() {
 }
 
 .install {
-  margin-top: 32px;
+  margin-top: var(--space-8);
 }
 
 .icon-button {
@@ -195,7 +195,7 @@ function toggleRecovery() {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

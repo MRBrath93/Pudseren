@@ -61,18 +61,18 @@ const missing = computed(() => (props.current ? props.current.customers - props.
 }
 
 .text {
-  margin-top: 32px;
+  margin-top: var(--space-8);
   font-size: clamp(1.5rem, 2.2vw, 1.875rem);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
 .sub {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
 }
 
 .bar {
   max-width: 440px;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 </style>

@@ -36,7 +36,7 @@ defineProps({
   isolation: isolate;
   display: block;
   /* Plads til kortene under det øverste. */
-  margin: 0 12px 12px 0;
+  margin: 0 var(--space-3) var(--space-3) 0;
   border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
@@ -48,10 +48,10 @@ defineProps({
   grid-template-rows: auto 1fr auto;
   height: 100%;
   min-height: 220px;
-  border: 1px solid rgb(11 12 15 / 0.1);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(11 12 15 / 0.06);
+  box-shadow: var(--shadow-paper);
   overflow: hidden;
 }
 
@@ -72,12 +72,12 @@ defineProps({
 
 .pile::before {
   transform: translate(6px, 6px);
-  background: #b9d3de;
+  background: var(--pile-back);
 }
 
 .pile::after {
   transform: translate(12px, 12px);
-  background: #dce9ef;
+  background: var(--pile-middle);
   z-index: -2;
 }
 
@@ -90,23 +90,23 @@ defineProps({
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px 20px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
 }
 
 .number {
   display: block;
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .title {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   opacity: 0.85;
 }
 
@@ -116,20 +116,20 @@ defineProps({
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.15);
+  background: var(--on-accent-fill);
 }
 
 .body {
   display: block;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
 }
 
 .status {
   display: grid;
-  gap: 4px;
-  padding: 12px 20px 16px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5) var(--space-4);
   border-top: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
 }
 
 @media (prefers-reduced-motion: reduce) {

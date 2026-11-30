@@ -33,13 +33,13 @@ const percent = computed(() => (props.max ? Math.min(100, (props.value / props.m
 <style scoped>
 .bar {
   display: block;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--soft);
   overflow: hidden;
 }
 
 .bar.warn {
-  background: #e8b48e;
+  background: var(--warn-track);
 }
 
 .bar span {
@@ -50,6 +50,6 @@ const percent = computed(() => (props.max ? Math.min(100, (props.value / props.m
 }
 
 .bar.done span {
-  background: #1e8e3e;
+  background: var(--done);
 }
 </style>

@@ -52,12 +52,12 @@ function submit() {
 
 <style scoped>
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .reasons {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .reasons p {
@@ -69,7 +69,7 @@ function submit() {
   align-items: center;
   gap: 14px;
   min-height: 60px;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--outline);
   border-radius: 14px;
   cursor: pointer;
@@ -93,9 +93,9 @@ function submit() {
 .reasons input:not([type]) {
   width: 100%;
   min-height: 52px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   font: inherit;
 }
@@ -103,12 +103,12 @@ function submit() {
 /* Rød, fordi "ikke muligt" betyder, at kunden skal flyttes til en ny seddel. */
 .danger {
   border: 0;
-  border-radius: 16px;
-  background: #b3261e;
-  color: #fff;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: var(--on-accent);
 }
 
 .danger:hover {
-  background: #8c1d18;
+  background: var(--danger-dark);
 }
 </style>

@@ -18,14 +18,14 @@ defineProps({
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 999px;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
 .small {
   padding: 2px 10px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .large {
@@ -50,13 +50,13 @@ defineProps({
 }
 
 .done {
-  background: #e6f4ea;
-  color: #1e6b34;
+  background: var(--done-container);
+  color: var(--done-strong);
 }
 
 .warn {
-  background: #fdf0e6;
-  color: #8a3d06;
+  background: var(--warn-container);
+  color: var(--warn-strong);
   font-weight: 600;
 }
 </style>

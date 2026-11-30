@@ -20,9 +20,9 @@ defineProps({
 .crumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.875rem;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  margin-bottom: var(--space-4);
 }
 
 .crumbs a {

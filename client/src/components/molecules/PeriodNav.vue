@@ -22,8 +22,8 @@ const emit = defineEmits(['step']);
 .nav {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 p {

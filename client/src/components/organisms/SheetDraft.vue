@@ -121,23 +121,23 @@ function save() {
 <style scoped>
 .draft {
   display: grid;
-  gap: 12px;
-  padding: 20px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   border: 2px solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
 h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* Feltet med teksten oppe i kanten, som i Material og mockuppen. */
@@ -149,9 +149,9 @@ h3 {
   position: absolute;
   top: -8px;
   left: 12px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   background: var(--surface);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--ink-2);
 }
 
@@ -159,9 +159,9 @@ h3 {
 .outlined select {
   width: 100%;
   min-height: 56px;
-  padding: 14px 16px;
+  padding: 14px var(--space-4);
   border: 1px solid var(--outline);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font: inherit;
   background: var(--surface);
   color: var(--ink);
@@ -176,7 +176,7 @@ h3 {
 
 .order {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -186,9 +186,9 @@ h3 {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 14px;
+  padding: var(--space-3) 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: grab;
 }
@@ -210,8 +210,8 @@ h3 {
   height: 28px;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
-  font-size: 0.75rem;
+  color: var(--on-accent);
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -239,14 +239,14 @@ h3 {
 
 .small {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .buttons {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 @media (hover: none) {

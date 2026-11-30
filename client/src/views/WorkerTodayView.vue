@@ -82,30 +82,30 @@ function modeFor(sheet) {
 
 <style scoped>
 .line {
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-6);
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .line.small {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .empty {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  margin-top: 48px;
-  padding: 32px 24px;
-  border-radius: 20px;
+  gap: var(--space-2);
+  margin-top: var(--space-12);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-lg);
   background: var(--soft);
   text-align: center;
 }
 
 .empty h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
@@ -117,27 +117,27 @@ function modeFor(sheet) {
 .bottom {
   position: sticky;
   bottom: 0;
-  padding: 16px 0 calc(8px + env(safe-area-inset-bottom));
+  padding: var(--space-4) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--bg) 80%, transparent);
 }
 
 .hint {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
 }
 
 .start {
   width: 100%;
   min-height: 64px;
-  border-radius: 20px;
-  font-size: 1.25rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xl);
 }
 
 .finished {
   margin: 0;
-  padding: 16px;
-  border-radius: 12px;
-  background: #e6f4ea;
-  color: #1e6b34;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--done-container);
+  color: var(--done-strong);
   font-weight: 600;
   text-align: center;
 }

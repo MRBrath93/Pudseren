@@ -23,13 +23,13 @@ defineProps({
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin: -16px -24px 32px;
-  padding: 28px 32px;
+  gap: var(--space-4);
+  margin: -16px -24px var(--space-8);
+  padding: 28px var(--space-8);
   border-radius: 24px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
 }
 
 h1 {
@@ -38,22 +38,22 @@ h1 {
 }
 
 .sub {
-  margin: 8px 0 0;
-  color: rgb(255 255 255 / 0.8);
+  margin: var(--space-2) 0 0;
+  color: var(--on-accent-muted);
 }
 
 /* Brødkrummerne er hvide på den blå baggrund. */
 .crumbs {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .crumbs :deep(a),
 .crumbs :deep(span) {
-  color: rgb(255 255 255 / 0.8);
+  color: var(--on-accent-muted);
 }
 
 .crumbs :deep([aria-current]) {
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -63,7 +63,7 @@ h1 {
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Knapper i toppen: hvide på blå. "Ny kunde" er udfyldt (.solid), pilene til ugerne er tekst. */
@@ -71,26 +71,26 @@ h1 {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .actions :deep(button:hover) {
-  background: rgb(255 255 255 / 0.15);
+  background: var(--on-accent-fill);
 }
 
 .actions :deep(button.solid) {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 48px;
-  padding: 0 20px;
-  border-radius: 12px;
-  background: #fff;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--accent);
 }
 

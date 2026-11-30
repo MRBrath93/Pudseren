@@ -45,16 +45,16 @@ function dayText(iso) {
 
 <style scoped>
 h1 {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
 }
 
 .sub {
-  margin: 4px 0 24px;
+  margin: var(--space-1) 0 var(--space-6);
 }
 
 .day {
-  margin-bottom: 16px;
-  padding: 16px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--radius);
   border: 1px solid var(--line);
 }
@@ -65,13 +65,13 @@ h1 {
 }
 
 h2 {
-  font-size: 1rem;
-  margin-bottom: 8px;
+  font-size: var(--text-base);
+  margin-bottom: var(--space-2);
 }
 
 ol {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -85,7 +85,7 @@ li {
 
 li .muted {
   margin-left: auto;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .num {
@@ -95,8 +95,8 @@ li .muted {
   height: 24px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  color: var(--on-accent);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 </style>

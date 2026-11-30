@@ -71,22 +71,22 @@ const subtitle = computed(() => {
 
 <style scoped>
 .sheet {
-  margin-bottom: 16px;
-  padding: 16px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .head {
   display: grid;
   width: 100%;
-  padding: 12px 14px;
+  padding: var(--space-3) 14px;
   border: 0;
-  border-radius: 12px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  border-radius: var(--radius-md);
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
   font: inherit;
   text-align: left;
 }
@@ -96,21 +96,21 @@ button.head {
 }
 
 h2 {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
 .sub {
-  font-size: 0.8rem;
-  color: rgb(255 255 255 / 0.8);
+  font-size: var(--text-sm);
+  color: var(--on-accent-muted);
 }
 
 .facts {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 14px 0 2px;
   padding: 0 0 0 18px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .facts li::marker {
@@ -118,7 +118,7 @@ h2 {
 }
 
 .customers {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -126,7 +126,7 @@ h2 {
 .customers li {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 56px;
   border-bottom: 1px solid var(--line);
 }
@@ -145,14 +145,14 @@ h2 {
   border-radius: 50%;
   background: var(--soft);
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .mark.pudset,
 .mark.delvist {
-  background: #e6f4ea;
-  color: #1e8e3e;
+  background: var(--done-container);
+  color: var(--done);
 }
 
 .mark.ikke_muligt {
@@ -164,7 +164,7 @@ h2 {
   display: grid;
   flex: 1;
   min-width: 0;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   color: var(--ink);
   text-decoration: none;
 }
@@ -175,12 +175,12 @@ h2 {
 
 /* Klarede kunder dæmpes, men ikke så meget, at de ikke kan læses udendørs (fund 48). */
 .done .name {
-  color: #3d4048;
+  color: var(--ink-2);
   font-weight: 500;
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .key {

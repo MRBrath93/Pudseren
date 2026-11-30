@@ -79,7 +79,7 @@ input {
   border-radius: 10px;
   background: var(--surface);
   font: inherit;
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   text-align: center;
   color: var(--ink);
 }

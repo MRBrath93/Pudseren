@@ -54,9 +54,9 @@ onBeforeUnmount(() => clearInterval(timer));
 <style scoped>
 .reveal {
   display: grid;
-  gap: 8px;
-  padding: 20px;
-  border-radius: 20px;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
   background: var(--accent-container);
   color: var(--ink);
 }
@@ -66,10 +66,10 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 
 .dark {
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
-  box-shadow: 0 12px 32px rgb(1 51 70 / 0.25);
+  background: var(--accent-flat);
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-accent);
 }
 
 .top {
@@ -82,7 +82,7 @@ onBeforeUnmount(() => clearInterval(timer));
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -93,16 +93,16 @@ onBeforeUnmount(() => clearInterval(timer));
   min-height: 40px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.5);
+  border-radius: var(--radius-pill);
+  background: var(--on-accent-glass);
   color: inherit;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
 .dark .hide {
-  background: rgb(255 255 255 / 0.15);
+  background: var(--on-accent-fill);
 }
 
 /* Koden står meget stort og tyndt, så den kan læses på afstand ved en dør. */
@@ -118,14 +118,14 @@ onBeforeUnmount(() => clearInterval(timer));
 .timer {
   display: block;
   height: 4px;
-  margin-top: 8px;
-  border-radius: 999px;
-  background: rgb(11 12 15 / 0.1);
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--edge);
   overflow: hidden;
 }
 
 .dark .timer {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--on-accent-line);
 }
 
 .timer span {
@@ -136,24 +136,24 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 
 .hint {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   opacity: 0.8;
 }
 
 .where {
   display: grid;
   gap: 2px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid rgb(11 12 15 / 0.1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--edge);
 }
 
 .dark .where {
-  border-color: rgb(255 255 255 / 0.2);
+  border-color: var(--on-accent-line);
 }
 
 .where strong {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 500;
 }
 </style>

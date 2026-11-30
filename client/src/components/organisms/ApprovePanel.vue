@@ -101,15 +101,15 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
   position: sticky;
   top: 24px;
   display: grid;
-  gap: 16px;
-  padding: 24px;
+  gap: var(--space-4);
+  padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
@@ -118,7 +118,7 @@ h2 {
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .checklist {
@@ -129,19 +129,19 @@ h2 {
 }
 
 .checklist li {
-  padding: 16px 0;
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
 }
 
 .detail {
   display: grid;
   gap: 2px;
-  margin: 4px 0 0 16px;
-  font-size: 0.85rem;
+  margin: var(--space-1) 0 0 var(--space-4);
+  font-size: var(--text-md);
 }
 
 .warn-text {
-  color: #a64b06;
+  color: var(--warn);
 }
 
 .detail a {

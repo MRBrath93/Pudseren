@@ -72,7 +72,7 @@ onBeforeUnmount(close);
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #5c606b;
+  color: var(--ink-2);
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
@@ -94,7 +94,7 @@ onBeforeUnmount(close);
   padding: 6px;
   border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 8px 30px rgb(11 12 15 / 0.18);
+  box-shadow: var(--shadow-menu);
   animation: menu-in 0.12s ease-out;
   transform-origin: top right;
 }
@@ -103,7 +103,7 @@ onBeforeUnmount(close);
   display: grid;
   gap: 2px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px var(--space-3);
   border: 0;
   border-radius: 10px;
   background: none;
@@ -118,16 +118,16 @@ onBeforeUnmount(close);
 }
 
 .item strong {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .item span {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
 hr {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   border: 0;
   border-top: 1px solid var(--line);
 }

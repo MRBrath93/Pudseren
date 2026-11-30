@@ -85,8 +85,8 @@ function isActive(tab) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 20px 20px 8px;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-2);
 }
 
 .title {
@@ -103,14 +103,14 @@ function isActive(tab) {
   height: 44px;
   border-radius: 50%;
   background: var(--soft);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
 }
 
 .main {
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+  padding: var(--space-2) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
 }
 
 .bare {
@@ -123,7 +123,7 @@ function isActive(tab) {
   z-index: 5;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 10px 0 calc(8px + env(safe-area-inset-bottom));
+  padding: 10px 0 calc(var(--space-2) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -131,10 +131,10 @@ function isActive(tab) {
 .tab {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 48px;
   color: var(--ink-2);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -144,7 +144,7 @@ function isActive(tab) {
   place-items: center;
   width: 64px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .tab.active {
@@ -180,7 +180,7 @@ function isActive(tab) {
     left: anchor(left);
     width: anchor-size(width);
     height: anchor-size(height);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--accent-container);
     /* Samme kurve som Material: hurtig start, blød landing. */
     transition: top 0.35s cubic-bezier(0.2, 0, 0, 1), left 0.35s cubic-bezier(0.2, 0, 0, 1);

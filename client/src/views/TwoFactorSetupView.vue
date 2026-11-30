@@ -150,41 +150,41 @@ function finish() {
 
 .steps {
   display: grid;
-  gap: 24px;
-  padding-left: 20px;
+  gap: var(--space-6);
+  padding-left: var(--space-5);
 }
 
 .qr {
   display: block;
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #ffffff;
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .secret {
   display: inline-block;
-  margin-top: 8px;
-  font-size: 1.1rem;
+  margin-top: var(--space-2);
+  font-size: var(--text-lg);
   letter-spacing: 0.05em;
   word-break: break-all;
 }
 
 .row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .row input {
   width: 9ch;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   letter-spacing: 0.15em;
   font-variant-numeric: tabular-nums;
 }
 
 .card {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .card h2 {
@@ -194,16 +194,16 @@ function finish() {
 .codes {
   display: grid;
   grid-template-columns: repeat(2, max-content);
-  gap: 8px 32px;
+  gap: var(--space-2) var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 </style>

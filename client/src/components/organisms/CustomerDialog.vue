@@ -328,12 +328,12 @@ function close() {
   max-height: calc(100dvh - 48px);
   padding: 0;
   border: 0;
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgb(1 51 70 / 0.3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
 }
 
 .dialog::backdrop {
-  background: rgb(1 51 70 / 0.55);
+  background: var(--scrim);
 }
 
 .form {
@@ -346,8 +346,8 @@ function close() {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
-  padding: 32px 32px 8px;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-8) var(--space-2);
 }
 
 .head h2 {
@@ -380,14 +380,14 @@ function close() {
 /* Indholdet kan scrolles, og knapperne står fast nederst (fund 58). */
 .scroll {
   overflow-y: auto;
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 fieldset {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   border: 0;
@@ -398,7 +398,7 @@ fieldset {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start;
-  gap: 20px 12px;
+  gap: var(--space-5) var(--space-3);
 }
 
 .wide {
@@ -415,9 +415,9 @@ fieldset {
   top: -9px;
   left: 12px;
   z-index: 1;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   background: var(--surface);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -425,8 +425,8 @@ fieldset {
 .field select,
 .field textarea {
   min-height: 56px;
-  padding: 16px;
-  border-radius: 8px;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
 }
 
 .field textarea {
@@ -440,8 +440,8 @@ fieldset {
 
 .group-label {
   display: block;
-  margin-bottom: 12px;
-  font-size: 0.875rem;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-md);
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -453,12 +453,12 @@ fieldset {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .hint {
   margin: -6px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -467,7 +467,7 @@ fieldset {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -475,7 +475,7 @@ fieldset {
 .keybox {
   display: grid;
   gap: 10px;
-  padding: 16px;
+  padding: var(--space-4);
   border-radius: 14px;
   background: var(--accent-container);
 }
@@ -490,7 +490,7 @@ fieldset {
 
 /* Fast antal prikker, så kodens længde ikke afsløres. */
 .dots {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
   letter-spacing: 0.2em;
 }
@@ -498,30 +498,30 @@ fieldset {
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .confirm {
-  margin: 0 32px 12px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #fdf0e6;
+  margin: 0 var(--space-8) var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-container);
 }
 
 .confirm p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 
 .msg {
-  padding: 0 32px 12px;
+  padding: 0 var(--space-8) var(--space-3);
 }
 
 .foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 32px;
-  padding: 20px 0 28px;
+  gap: var(--space-2);
+  margin: 0 var(--space-8);
+  padding: var(--space-5) 0 28px;
   border-top: 1px solid var(--line);
 }
 
@@ -542,7 +542,7 @@ fieldset {
 .danger-filled {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 @media (max-width: 600px) {

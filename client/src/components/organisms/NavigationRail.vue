@@ -69,21 +69,21 @@ async function logout() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 24px 0;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
   border-right: 1px solid var(--line);
 }
 
 .logo {
   display: block;
-  margin-bottom: 32px;
+  margin-bottom: var(--space-8);
   color: var(--accent);
 }
 
 .item {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   width: 100%;
   padding: 0;
   border: 0;
@@ -99,12 +99,12 @@ async function logout() {
   place-items: center;
   width: 56px;
   height: 32px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   transition: background-color 0.15s;
 }
 
 .label {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -125,7 +125,7 @@ async function logout() {
   margin-top: auto;
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   width: 100%;
 }
 
@@ -136,7 +136,7 @@ async function logout() {
   height: 40px;
   border-radius: 50%;
   background: var(--soft);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
@@ -164,7 +164,7 @@ async function logout() {
     left: anchor(left);
     width: anchor-size(width);
     height: anchor-size(height);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--accent-container);
     /* Samme kurve som Material: hurtig start, blød landing. */
     transition: top 0.35s cubic-bezier(0.2, 0, 0, 1), left 0.35s cubic-bezier(0.2, 0, 0, 1);
@@ -186,7 +186,7 @@ async function logout() {
     height: auto;
     flex-direction: row;
     gap: 0;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
     border-right: 0;
     border-top: 1px solid var(--line);
     background: var(--bg);

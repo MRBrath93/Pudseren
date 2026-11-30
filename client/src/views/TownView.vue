@@ -359,53 +359,53 @@ const crumbs = computed(() => [
 
 .right {
   margin: -48px 0 -64px;
-  padding: 48px 0 64px 40px;
+  padding: var(--space-12) 0 var(--space-16) 40px;
   border-left: 1px solid var(--line);
 }
 
 .title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .sub {
-  margin: 8px 0 40px;
+  margin: var(--space-2) 0 40px;
 }
 
 .section-title {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-2);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .section-title.warn {
-  color: #b4530a;
+  color: var(--warn);
 }
 
 .panel-title {
-  margin-bottom: 20px;
-  font-size: 1.25rem;
+  margin-bottom: var(--space-5);
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .block {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .block summary {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   cursor: pointer;
   list-style: none;
 }
@@ -426,7 +426,7 @@ const crumbs = computed(() => [
   color: var(--accent);
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
 }
 
 .block[open] .show {
@@ -437,9 +437,9 @@ const crumbs = computed(() => [
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   color: var(--ink-2);
 }
 
@@ -459,7 +459,7 @@ const crumbs = computed(() => [
 
   .right {
     margin: 0;
-    padding: 24px 0 0;
+    padding: var(--space-6) 0 0;
     border-left: 0;
     border-top: 1px solid var(--line);
   }

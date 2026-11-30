@@ -122,32 +122,32 @@ async function approve() {
 
 <style scoped>
 .sub {
-  margin: 8px 0 40px;
+  margin: var(--space-2) 0 40px;
 }
 
 /* Bunkerne til venstre og panelet til højre med god luft imellem, som i mockuppen. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 64px;
+  gap: var(--space-16);
   align-items: start;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
+  gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .note {
-  margin-top: 32px;
+  margin-top: var(--space-8);
 }
 
 @media (max-width: 1000px) {

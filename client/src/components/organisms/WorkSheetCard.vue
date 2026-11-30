@@ -172,7 +172,7 @@ const phoneText = computed(() => {
 
 <style scoped>
 .sheet {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -181,9 +181,9 @@ const phoneText = computed(() => {
 .head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -201,11 +201,11 @@ const phoneText = computed(() => {
   display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
 }
 
 .info strong {
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -224,15 +224,15 @@ const phoneText = computed(() => {
 
 .order {
   margin: 0;
-  padding: 8px 20px;
+  padding: var(--space-2) var(--space-5);
   list-style: none;
 }
 
 .order li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -257,7 +257,7 @@ const phoneText = computed(() => {
   height: 24px;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -266,7 +266,7 @@ const phoneText = computed(() => {
   display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .tools {
@@ -281,9 +281,9 @@ const phoneText = computed(() => {
 .assign {
   display: grid;
   grid-template-columns: 1fr 1fr 110px;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: end;
-  padding: 16px 20px 20px;
+  padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
 .assign .btn {
@@ -291,13 +291,13 @@ const phoneText = computed(() => {
 }
 
 .suggested {
-  margin-left: 4px;
+  margin-left: var(--space-1);
   font-weight: 500;
   color: var(--accent);
 }
 
 .small {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 @media (max-width: 1000px) {

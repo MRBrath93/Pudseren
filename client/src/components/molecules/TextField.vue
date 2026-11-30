@@ -43,7 +43,7 @@ defineExpose({ focus: () => inputEl.value?.focus() });
   align-items: center;
   min-height: 56px;
   border: 1px solid var(--outline);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -57,9 +57,9 @@ label {
   position: absolute;
   top: -9px;
   left: 12px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   background: var(--surface);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -71,9 +71,9 @@ label {
 input {
   flex: 1;
   min-width: 0;
-  padding: 16px;
+  padding: var(--space-4);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   font: inherit;
   color: var(--ink);
