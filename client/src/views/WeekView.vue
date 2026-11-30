@@ -9,6 +9,7 @@ import { useAuth } from '../composables/useAuth.js';
 import { addDays, capitalize, dayRange, mondayOf, monthName, periodQuery, todayIso, weekNumber } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import DaySheet from '../components/molecules/DaySheet.vue';
+import PageBanner from '../components/organisms/PageBanner.vue';
 import WeekGrid from '../components/organisms/WeekGrid.vue';
 
 const route = useRoute();
@@ -102,20 +103,14 @@ async function reorder(date, ids) {
 
 <template>
   <div class="page">
-    <!-- Blå top som på Kunder-siden (C10 i Figma). -->
-    <header class="top">
-      <div>
-        <BreadCrumbs :items="crumbs" class="crumbs" />
-        <h1>Uge {{ weekNumber(from) }}</h1>
-        <p class="sub">
-          {{ range }} · kun det, du selv har tildelt. Systemet foreslår ikke dage.
-        </p>
-      </div>
-      <nav class="weeks" aria-label="Skift uge">
+    <PageBanner :title="`Uge ${weekNumber(from)}`">
+      <template #crumbs><BreadCrumbs :items="crumbs" /></template>
+      {{ range }} · kun det, du selv har tildelt. Systemet foreslår ikke dage.
+      <template #actions>
         <button type="button" @click="goWeek(-1)">‹ Uge {{ weekNumber(addDays(from, -7)) }}</button>
         <button type="button" @click="goWeek(1)">Uge {{ weekNumber(addDays(from, 7)) }} ›</button>
-      </nav>
-    </header>
+      </template>
+    </PageBanner>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -156,64 +151,6 @@ async function reorder(date, ids) {
 </template>
 
 <style scoped>
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin: -16px -24px 32px;
-  padding: 28px 32px;
-  border-radius: 24px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
-}
-
-.top h1 {
-  font-size: clamp(2.5rem, 4vw, 3rem);
-  letter-spacing: -0.02em;
-}
-
-.crumbs {
-  margin-bottom: 8px;
-}
-
-.crumbs :deep(a),
-.crumbs :deep(span) {
-  color: rgb(255 255 255 / 0.8);
-}
-
-.crumbs :deep([aria-current]) {
-  color: #fff;
-  font-weight: 600;
-}
-
-.sub {
-  margin: 8px 0 0;
-  color: rgb(255 255 255 / 0.8);
-}
-
-.weeks {
-  display: flex;
-  gap: 8px;
-}
-
-.weeks button {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.weeks button:hover {
-  background: rgb(255 255 255 / 0.15);
-}
-
 .small {
   font-size: 0.8rem;
 }

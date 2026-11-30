@@ -10,6 +10,7 @@ import ChipGroup from '../components/molecules/ChipGroup.vue';
 import SearchField from '../components/molecules/SearchField.vue';
 import CustomerDialog from '../components/organisms/CustomerDialog.vue';
 import CustomerTable from '../components/organisms/CustomerTable.vue';
+import PageBanner from '../components/organisms/PageBanner.vue';
 
 const auth = useAuth();
 
@@ -74,18 +75,16 @@ async function saved(options = {}) {
 
 <template>
   <div class="page">
-    <!-- Blå top som på bunkerne, så siden føles som en del af samme app (C8 i Figma). -->
-    <header class="top">
-      <div>
-        <h1>Kunder</h1>
-        <p v-if="!loading">
-          {{ total }} kunder i alt<template v-if="missingCount"> · {{ missingCount }} mangler oplysninger</template>
-        </p>
-      </div>
-      <button v-if="!auth.isDemo.value" class="btn new" type="button" @click="open = { customer: null }">
-        <PhPlus :size="18" aria-hidden="true" /> Ny kunde
-      </button>
-    </header>
+    <PageBanner title="Kunder">
+      <template v-if="!loading">
+        {{ total }} kunder i alt<template v-if="missingCount"> · {{ missingCount }} mangler oplysninger</template>
+      </template>
+      <template v-if="!auth.isDemo.value" #actions>
+        <button class="solid" type="button" @click="open = { customer: null }">
+          <PhPlus :size="18" aria-hidden="true" /> Ny kunde
+        </button>
+      </template>
+    </PageBanner>
 
     <div class="tools">
       <SearchField v-model="search" label="Søg på navn, adresse eller by" />
@@ -110,41 +109,6 @@ async function saved(options = {}) {
 </template>
 
 <style scoped>
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin: -16px -24px 24px;
-  padding: 32px;
-  border-radius: 24px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
-}
-
-.top h1 {
-  font-size: clamp(2.5rem, 4vw, 3rem);
-  letter-spacing: -0.02em;
-}
-
-.top p {
-  margin: 8px 0 0;
-  color: rgb(255 255 255 / 0.8);
-}
-
-.new {
-  min-height: 48px;
-  border: 0;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--accent);
-}
-
-.new:hover {
-  background: var(--accent-container);
-}
-
 /* Søgning og filtre på én linje, når der er plads. */
 .tools {
   display: flex;
