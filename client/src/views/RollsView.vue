@@ -2,13 +2,14 @@
 // Side: Rul i måneden (C1 i Figma). Hvert rul er en bunke, og det, der mangler, står på bunken.
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
-import { count, dayRange, monthName, periodFrom, periodQuery } from '../lib/months.js';
+import { capitalize, count, dayRange, monthName, periodFrom, periodQuery } from '../lib/months.js';
 import { problemText } from '../lib/problems.js';
 import RollingNumber from '../components/atoms/RollingNumber.vue';
 import PileCard from '../components/organisms/PileCard.vue';
+import CountProgress from '../components/molecules/CountProgress.vue';
+import PeriodNav from '../components/molecules/PeriodNav.vue';
 import StatusLine from '../components/molecules/StatusLine.vue';
 
 const route = useRoute();
@@ -56,15 +57,7 @@ const STATUS = {
 
 <template>
   <div class="page">
-    <div class="month">
-      <button class="btn btn-text" type="button" aria-label="Forrige måned" @click="goMonth(-1)">
-        <ChevronLeft :size="20" aria-hidden="true" />
-      </button>
-      <p class="muted">{{ monthName(period.month) }} {{ period.year }}</p>
-      <button class="btn btn-text" type="button" aria-label="Næste måned" @click="goMonth(1)">
-        <ChevronRight :size="20" aria-hidden="true" />
-      </button>
-    </div>
+    <PeriodNav :label="`${capitalize(monthName(period.month))} ${period.year}`" unit="måned" @step="goMonth" />
 
     <h1>Rul i {{ monthName(period.month) }}.</h1>
 
@@ -86,11 +79,7 @@ const STATUS = {
             :number="`Rul ${roll.roll}.`"
             :title="dayRange(roll.from, roll.to)"
           >
-            <span class="big">{{ roll.customers }}</span> kunder
-            <span class="bar" aria-hidden="true">
-              <span :style="{ width: `${((roll.customers - roll.unplaced) / roll.customers) * 100}%` }"></span>
-            </span>
-            <span class="muted small">{{ roll.customers - roll.unplaced }} af {{ roll.customers }} på arbejdssedler</span>
+            <CountProgress :total="roll.customers" :placed="roll.customers - roll.unplaced" />
 
             <template #status>
               <StatusLine v-for="(problem, i) in roll.problems" :key="i" tone="warn">{{ problemText(problem) }}</StatusLine>
@@ -107,20 +96,6 @@ const STATUS = {
 </template>
 
 <style scoped>
-.month {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
-  text-transform: capitalize;
-}
-
-.month p {
-  margin: 0;
-  min-width: 120px;
-  text-align: center;
-}
-
 .lead {
   display: flex;
   align-items: baseline;
@@ -141,26 +116,6 @@ const STATUS = {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.big {
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-
-.bar {
-  display: block;
-  height: 6px;
-  margin: 12px 0 6px;
-  border-radius: 3px;
-  background: #e8b48e;
-  overflow: hidden;
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
 }
 
 .small {
