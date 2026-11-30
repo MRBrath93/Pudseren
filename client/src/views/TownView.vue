@@ -207,7 +207,7 @@ const crumbs = computed(() => [
           <MoreMenu v-if="canEdit" :label="`Handlinger for ${town}`" :groups="townMenu" />
         </div>
         <p class="muted sub">
-          {{ roll }}. rul · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
+          {{ roll }}. rul i {{ month }} · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
           {{ count(data.sheets.length, 'arbejdsseddel', 'arbejdssedler') }}
         </p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -241,13 +241,18 @@ const crumbs = computed(() => [
           </template>
         </details>
 
-        <section v-if="data.skipped.length" class="block" aria-labelledby="skipped-title">
-          <h2 id="skipped-title" class="section-title">Sprunget over i {{ month }} · {{ data.skipped.length }}</h2>
+        <!-- Sprunget over i måneden: kun en stille linje, fordi chefen sjældent skal gøre noget ved dem (C9 i Figma).
+             "Vis" folder listen ud, så et spring kan fortrydes. -->
+        <details v-if="data.skipped.length" class="skipped-list">
+          <summary>
+            {{ count(data.skipped.length, 'kunde', 'kunder') }} skal ikke pudses i {{ month }}.
+            <span class="show">Vis</span>
+          </summary>
           <div v-for="c in data.skipped" :key="c.id" class="skipped">
             <CustomerRow :customer="c" :show-work="false" />
             <button v-if="canEdit" class="btn btn-text" type="button" :disabled="busy" @click="unskip(c)">Fortryd</button>
           </div>
-        </section>
+        </details>
       </section>
 
       <section class="right" aria-labelledby="sheets-title">
@@ -441,6 +446,27 @@ const crumbs = computed(() => [
   margin: 0;
   font-size: var(--text-md);
   color: var(--ink-2);
+}
+
+.skipped-list {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.skipped-list summary {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.skipped-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.skipped-list[open] .show {
+  display: none;
 }
 
 .skipped {
