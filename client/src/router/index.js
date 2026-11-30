@@ -30,6 +30,8 @@ const routes = [
     children: [
       { path: '', component: () => import('../views/WorkerTodayView.vue') },
       { path: 'kunde/:id', component: () => import('../views/WorkerVisitView.vue') },
+      // Nøglekoden fylder hele skærmen uden overskrift og faner (bare).
+      { path: 'kunde/:id/noeglekode', component: () => import('../views/WorkerKeyCodeView.vue'), meta: { bare: true } },
       { path: 'uge', component: () => import('../views/WorkerWeekView.vue') },
       { path: 'konto', component: () => import('../views/WorkerAccountView.vue') },
     ],

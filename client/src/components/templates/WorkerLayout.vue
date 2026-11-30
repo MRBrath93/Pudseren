@@ -49,8 +49,8 @@ function isActive(tab) {
 </script>
 
 <template>
-  <div class="phone">
-    <header class="bar">
+  <div class="phone" :class="{ bare: $route.meta.bare }">
+    <header v-if="!$route.meta.bare" class="bar">
       <h1 class="title">{{ title }}</h1>
       <RouterLink to="/dagens-rute/konto" class="avatar" :aria-label="`Konto (${auth.user.value?.name})`">
         {{ initials }}
@@ -59,8 +59,8 @@ function isActive(tab) {
     <main class="main">
       <RouterView />
     </main>
-    <!-- Skjult på kundesiden, hvor knapperne står nederst. -->
-    <nav v-if="!$route.path.startsWith('/dagens-rute/kunde')" class="tabs" aria-label="Menu">
+    <!-- Fanerne står også på kundesiden som i mockup v2. Kun nøglekoden får hele skærmen. -->
+    <nav v-if="!$route.meta.bare" class="tabs" aria-label="Menu">
       <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.to" class="tab" :class="{ active: isActive(tab) }">
         <span class="pill"><component :is="tab.icon" weight="duotone" :size="22" aria-hidden="true" /></span>
         {{ tab.label }}
@@ -72,6 +72,8 @@ function isActive(tab) {
 
 <style scoped>
 .phone {
+  /* Fanernes højde. Kundesidens knapper står lige over dem (VisitActions). */
+  --tabs-height: 75px;
   max-width: 520px;
   min-height: 100dvh;
   margin: 0 auto;
@@ -109,6 +111,10 @@ function isActive(tab) {
 
 .main {
   padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.bare {
+  grid-template-rows: 1fr;
 }
 
 .tabs {

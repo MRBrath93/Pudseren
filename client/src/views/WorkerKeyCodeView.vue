@@ -1,0 +1,142 @@
+<script setup>
+// Side: Nøglekoden vist (M4 i Figma). Hele skærmen bruges, så koden kan læses ved døren.
+// Siden åbnes kun fra arket "Vis nøglekoden" (M3). Kommer hun hertil uden at have bekræftet,
+// fx fra et gammelt link, sendes hun tilbage til kunden. Hver visning logges på serveren.
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ChevronLeft } from '@lucide/vue';
+import { PhNote, PhPhone } from '@phosphor-icons/vue';
+import { api } from '../api.js';
+import { useToday } from '../composables/useToday.js';
+import KeyCodeReveal from '../components/molecules/KeyCodeReveal.vue';
+
+const route = useRoute();
+const router = useRouter();
+const today = useToday();
+
+const id = Number(route.params.id);
+const stop = computed(() => today.stops.value.find((s) => s.id === id) ?? null);
+const code = ref(null);
+const error = ref('');
+
+function back() {
+  router.replace(`/dagens-rute/kunde/${id}`);
+}
+
+onMounted(async () => {
+  if (!history.state?.confirmed) return back();
+  if (!today.loaded.value) await today.load();
+  try {
+    code.value = await api.get(`/route/customers/${id}/key-code`);
+  } catch (e) {
+    error.value = e.message;
+  }
+});
+</script>
+
+<template>
+  <article class="code-page">
+    <button class="back" type="button" @click="back">
+      <ChevronLeft :size="22" aria-hidden="true" />
+      <span v-if="stop">Stop {{ stop.stop }} af {{ stop.stops }}</span>
+      <span v-else>Tilbage</span>
+    </button>
+
+    <template v-if="stop">
+      <h1>{{ stop.name }}</h1>
+      <p class="muted address">{{ stop.address }}, {{ stop.postal_code }} {{ stop.city }}</p>
+    </template>
+
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <KeyCodeReveal v-if="code" dark :key-code="code.keyCode" :key-location="code.keyLocation" @hide="back" />
+
+    <ul v-if="stop" class="facts">
+      <li v-if="stop.phone">
+        <PhPhone weight="duotone" :size="22" aria-hidden="true" />
+        <span><span class="muted small">Telefon</span><a :href="`tel:${stop.phone}`">{{ stop.phone }}</a></span>
+      </li>
+      <li v-if="stop.notes">
+        <PhNote weight="duotone" :size="22" aria-hidden="true" />
+        <span><span class="muted small">Note</span>{{ stop.notes }}</span>
+      </li>
+    </ul>
+
+    <button class="btn btn-primary btn-large done" type="button" @click="back">Tilbage til ruten</button>
+  </article>
+</template>
+
+<style scoped>
+.code-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: calc(100dvh - 48px);
+  padding-top: 16px;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+h1 {
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+}
+
+.address {
+  margin: -12px 0 8px;
+}
+
+.facts {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.facts li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.facts li > span {
+  display: grid;
+  color: var(--ink);
+}
+
+.facts a {
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+/* Knappen står nederst, hvor tommelfingeren er. */
+.done {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  margin-top: auto;
+  border-radius: 20px;
+  font-size: 1.1rem;
+}
+</style>
