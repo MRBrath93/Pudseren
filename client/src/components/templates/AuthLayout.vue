@@ -1,15 +1,25 @@
 <script setup>
-// Skabelon: login og to-faktor. Stor overskrift til venstre, formular til højre.
+// Skabelon: log ind og to-faktor (C0a, C0b og M-login i mockup v2).
+// Computer: blå flade til venstre med logo og en tegning af papkortet, formularen til højre.
+// Telefon: den blå flade står øverst med runde hjørner forneden, og formularen under.
+// Tegningen viser, at appen er papkortene i digital form, så det første, brugeren ser, er genkendeligt.
 import AppLogo from '../atoms/AppLogo.vue';
+import PapkortIllustration from '../atoms/PapkortIllustration.vue';
 </script>
 
 <template>
   <div class="auth">
-    <header class="logo">
-      <AppLogo :height="28" />
-    </header>
-    <h1 class="title"><slot name="title" /></h1>
+    <aside class="brand">
+      <AppLogo :height="34" class="logo" />
+      <p class="tagline">
+        <span class="wide">Kunder, rul og arbejdssedler ét sted.</span>
+        <span class="narrow">Dagens rute på telefonen.</span>
+      </p>
+      <PapkortIllustration class="art" />
+    </aside>
+
     <main class="content">
+      <h1 class="title"><slot name="title" /></h1>
       <slot />
     </main>
   </div>
@@ -17,51 +27,88 @@ import AppLogo from '../atoms/AppLogo.vue';
 
 <style scoped>
 .auth {
-  /* På store skærme holdes indholdet samlet i midten. */
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr minmax(0, 440px);
-  grid-template-rows: auto 1fr;
-  column-gap: 64px;
-  padding: 48px 80px;
+  grid-template-columns: minmax(360px, 39%) 1fr;
+  min-height: 100dvh;
 }
 
-.logo {
-  grid-column: 1 / -1;
-  color: var(--accent);
+.brand {
+  position: relative;
+  overflow: hidden;
+  padding: 72px;
+  background: #124b64;
+  background: linear-gradient(160deg in oklch, #246582, #013346);
+  color: #fff;
 }
 
-.title {
-  align-self: center;
-  margin: 0;
-  font-size: clamp(5rem, 14vw, 13rem);
-  font-weight: 800;
-  line-height: 0.88;
-  letter-spacing: -0.06em;
+.tagline {
+  margin: 28px 0 0;
+  font-size: 1.25rem;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.narrow {
+  display: none;
+}
+
+/* Tegningen går ud over kanten, ligesom en bunke kort, der ligger på bordet. */
+.art {
+  position: absolute;
+  left: 40px;
+  bottom: -60px;
+  width: 820px;
+  max-width: none;
 }
 
 .content {
   align-self: center;
+  justify-self: center;
+  width: min(400px, calc(100% - 48px));
+  padding: 48px 0;
 }
 
-/* På telefonen står overskrift og formular under hinanden. */
+.title {
+  margin: 0 0 12px;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Telefon: den blå flade øverst og formularen under. */
 @media (max-width: 800px) {
   .auth {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr;
-    row-gap: 32px;
-    padding: 24px 20px;
+    grid-template-rows: auto 1fr;
   }
 
-  .title {
-    font-size: clamp(4rem, 22vw, 7rem);
+  .brand {
+    height: 400px;
+    padding: 30px 24px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .tagline {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: inline;
+  }
+
+  .art {
+    left: 10px;
+    bottom: -150px;
+    width: 560px;
   }
 
   .content {
     align-self: start;
+    padding: 24px 0 32px;
   }
 }
 </style>

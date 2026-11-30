@@ -1,10 +1,13 @@
 <script setup>
-// Side: login i op til to trin, adgangskode og derefter kode fra appen, hvis brugeren har to-faktor.
+// Side: login i op til to trin (C0a, C0b og M-login i mockup v2): adgangskode og derefter kode fra
+// appen, hvis brugeren har to-faktor. Log ind-knappen er pengeskabet (SafeButton).
 import { nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { PhEye, PhEyeSlash } from '@phosphor-icons/vue';
 import { useAuth } from '../composables/useAuth.js';
 import AppButton from '../components/atoms/AppButton.vue';
+import CodeInput from '../components/molecules/CodeInput.vue';
+import InstallHint from '../components/molecules/InstallHint.vue';
 import SafeButton from '../components/atoms/SafeButton.vue';
 import TextField from '../components/molecules/TextField.vue';
 import AuthLayout from '../components/templates/AuthLayout.vue';
@@ -72,9 +75,10 @@ function toggleRecovery() {
 
 <template>
   <AuthLayout v-if="step === 'password'">
-    <template #title>Log<br />ind.</template>
+    <template #title>Log ind</template>
 
     <form class="form" novalidate @submit.prevent="submitPassword">
+      <p class="muted lead">Brug den e-mail og adgangskode, du har fået af chefen.</p>
       <TextField
         id="email"
         v-model="email"
@@ -107,33 +111,39 @@ function toggleRecovery() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <SafeButton ref="safeButton" :disabled="busy || !email || !password">Log ind</SafeButton>
+
+      <p class="muted small">
+        Efter 3 forkerte forsøg skal du vente 15 minutter. Glemt adgangskoden? Spørg chefen – han kan lave en ny til dig.
+      </p>
     </form>
+    <InstallHint class="install" />
   </AuthLayout>
 
   <AuthLayout v-else>
-    <template #title>Kode.</template>
+    <template #title>{{ useRecoveryCode ? 'Gendannelseskode' : 'Indtast koden' }}</template>
 
     <form class="form" novalidate @submit.prevent="submitCode">
       <p class="muted lead">
         {{ useRecoveryCode
           ? 'Skriv en af de gendannelseskoder, du gemte, da du slog to-faktor til.'
-          : 'Åbn din authenticator-app, og skriv den 6-cifrede kode for Pudseren.' }}
+          : 'Åbn din authenticator-app, og indtast den 6-cifrede kode for Pudseren.' }}
       </p>
 
+      <!-- Seks felter til koden fra appen. En gendannelseskode har bogstaver og bindestreg, så den får ét felt. -->
       <TextField
+        v-if="useRecoveryCode"
         id="code"
         v-model="code"
         ref="codeField"
-        :label="useRecoveryCode ? 'Gendannelseskode' : 'Kode'"
-        :inputmode="useRecoveryCode ? 'text' : 'numeric'"
-        :autocomplete="useRecoveryCode ? 'off' : 'one-time-code'"
-        :maxlength="useRecoveryCode ? 20 : 6"
+        label="Gendannelseskode"
+        :maxlength="20"
       />
+      <CodeInput v-else v-model="code" ref="codeField" />
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <AppButton type="submit" size="large" :disabled="busy || !code">
-        {{ busy ? 'Tjekker …' : 'Fortsæt' }}
+      <AppButton type="submit" size="large" :disabled="busy || (useRecoveryCode ? !code : code.length < 6)">
+        {{ busy ? 'Tjekker …' : 'Bekræft' }}
       </AppButton>
 
       <button class="link" type="button" @click="toggleRecovery">
@@ -142,6 +152,7 @@ function toggleRecovery() {
 
       <p class="muted small">
         Koden skifter hvert 30. sekund. Du har 5 minutter, før du skal skrive adgangskoden igen.
+        Har du mistet adgang til appen og gendannelseskoderne, skal du kontakte den, der har sat systemet op.
       </p>
     </form>
   </AuthLayout>
@@ -155,6 +166,10 @@ function toggleRecovery() {
 
 .lead {
   margin: 0;
+}
+
+.install {
+  margin-top: 32px;
 }
 
 .icon-button {
