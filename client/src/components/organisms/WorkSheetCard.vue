@@ -1,11 +1,13 @@
 <script setup>
-// Organisme: én arbejdsseddel (C4 i Figma). Kunderne i rækkefølge, medarbejder og dag, og status.
-// Rækkefølgen kan ændres med pilene (virker også med tastaturet) eller ved at trække en kunde.
-import { ref, watch } from 'vue';
-import { PhArrowDown, PhArrowUp, PhDotsSixVertical } from '@phosphor-icons/vue';
+// Organisme: én arbejdsseddel (C4 i Figma). Lukket viser den kun det vigtigste på én linje:
+// antal kunder, medarbejder, dag og om den er tildelt. Åben kan kunderne flyttes, og dag og
+// medarbejder rettes. Rækkefølgen kan ændres med pilene (virker også med tastaturet) eller ved at trække.
+import { computed, ref, watch } from 'vue';
+import { ChevronRight } from '@lucide/vue';
+import { PhArrowDown, PhArrowUp, PhCheck, PhDotsSixVertical } from '@phosphor-icons/vue';
+import AppTag from '../atoms/AppTag.vue';
 import IconButton from '../atoms/IconButton.vue';
 import MoreMenu from '../molecules/MoreMenu.vue';
-import StatusLine from '../molecules/StatusLine.vue';
 import { count, shortDate } from '../../lib/months.js';
 
 const props = defineProps({
@@ -82,99 +84,142 @@ function onDragEnd() {
   overIndex.value = null;
 }
 
-const workerName = (id) => props.workers.find((w) => w.id === Number(id))?.name ?? '';
+// ════════ Linjen på den lukkede seddel ════════
+const open = ref(false);
+const assigned = computed(() => Boolean(props.sheet.worker_id && props.sheet.work_date));
+const firstName = computed(() => (props.sheet.worker_name ?? '').split(' ')[0]);
+// Ejefald på dansk: "Lars' telefon", men "Camillas telefon".
+const owner = computed(() => (firstName.value.endsWith('s') ? `${firstName.value}'` : `${firstName.value}s`));
+
+const summary = computed(() => {
+  const parts = [count(props.sheet.customer_list.length, 'kunde', 'kunder')];
+  if (assigned.value) parts.push(props.sheet.worker_name, shortDate(props.sheet.work_date));
+  return parts.join(' · ');
+});
+
+const phoneText = computed(() => {
+  // Det mest sandsynlige først: sedlen er tildelt, men rullet er ikke godkendt endnu.
+  if (assigned.value && !props.approved) return `Sendes til ${owner.value} telefon, når rul ${props.roll}. er godkendt.`;
+  if (assigned.value) return `Sendt til ${owner.value} telefon.`;
+  return 'Vælg dag og medarbejder, før rullet kan godkendes.';
+});
 </script>
 
 <template>
-  <article class="card sheet">
-    <header class="head">
-      <h3>{{ sheet.name }}</h3>
-      <span>{{ count(sheet.customer_list.length, 'kunde', 'kunder') }}</span>
-    </header>
-
-    <ol class="order">
-      <li
-        v-for="(c, i) in sheet.customer_list"
-        :key="c.id"
-        :draggable="canEdit && !busy"
-        :class="{ dragging: dragIndex === i, over: overIndex === i }"
-        @dragstart="onDragStart(i, $event)"
-        @dragover="onDragOver(i, $event)"
-        @drop.prevent="onDrop(i)"
-        @dragend="onDragEnd"
-      >
-        <PhDotsSixVertical weight="duotone" v-if="canEdit" :size="16" class="grip" aria-hidden="true" />
-        <span class="pos">{{ i + 1 }}</span>
-        <span class="who"><strong>{{ c.name }}</strong><span class="muted">{{ c.address }}</span></span>
-        <span v-if="canEdit" class="tools">
-          <IconButton :label="`Flyt ${c.name} op`" :disabled="busy || i === 0" @click="move(i, -1)">
-            <PhArrowUp weight="duotone" :size="16" aria-hidden="true" />
-          </IconButton>
-          <IconButton :label="`Flyt ${c.name} ned`" :disabled="busy || i === sheet.customer_list.length - 1" @click="move(i, 1)">
-            <PhArrowDown weight="duotone" :size="16" aria-hidden="true" />
-          </IconButton>
-          <MoreMenu :label="`Handlinger for ${c.name}`" :groups="menuFor(c, sheet)" />
-        </span>
-      </li>
-    </ol>
-
-    <form v-if="canEdit" class="assign" @submit.prevent="save">
-      <div class="field">
-        <label :for="`worker-${sheet.id}`">
-          Medarbejder
-          <span v-if="!sheet.worker_id && sheet.suggested_worker_id" class="suggested">foreslået fra sidste gang</span>
-        </label>
-        <select :id="`worker-${sheet.id}`" v-model="form.worker_id">
-          <option value="">Vælg medarbejder</option>
-          <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
-      </div>
-      <div class="field">
-        <label :for="`date-${sheet.id}`">Dag</label>
-        <input :id="`date-${sheet.id}`" v-model="form.work_date" type="date" :min="minDate" :max="maxDate" />
-      </div>
-      <div class="field">
-        <label :for="`order-${sheet.id}`">Nr. på dagen</label>
-        <input :id="`order-${sheet.id}`" v-model="form.day_order" type="number" min="1" max="20" />
-      </div>
-      <button class="btn btn-primary" type="submit" :disabled="busy">Gem dag og medarbejder</button>
-    </form>
-
-    <footer class="foot">
-      <StatusLine v-if="sheet.worker_id && sheet.work_date">Tildelt {{ sheet.worker_name }} · {{ shortDate(sheet.work_date) }}</StatusLine>
-      <StatusLine v-else tone="warn">Mangler medarbejder og dag</StatusLine>
-      <span class="muted small">
-        <template v-if="approved">Sendt til {{ sheet.worker_name || workerName(form.worker_id) }}s telefon.</template>
-        <template v-else>Sendes til medarbejderens telefon, når rul {{ roll }}. er godkendt.</template>
+  <article class="sheet" :class="{ open }">
+    <button class="head" type="button" :aria-expanded="open" @click="open = !open">
+      <span class="info">
+        <strong>{{ sheet.name }}</strong>
+        <span class="muted">{{ summary }}</span>
+        <span class="muted small">{{ phoneText }}</span>
       </span>
-    </footer>
+      <AppTag v-if="assigned" tone="done"><template #icon><PhCheck :size="12" aria-hidden="true" /></template>Tildelt {{ firstName }}</AppTag>
+      <AppTag v-else tone="warn">Mangler medarbejder og dag</AppTag>
+      <ChevronRight :size="18" class="chevron" aria-hidden="true" />
+    </button>
+
+    <div v-if="open" class="body">
+      <ol class="order">
+        <li
+          v-for="(c, i) in sheet.customer_list"
+          :key="c.id"
+          :draggable="canEdit && !busy"
+          :class="{ dragging: dragIndex === i, over: overIndex === i }"
+          @dragstart="onDragStart(i, $event)"
+          @dragover="onDragOver(i, $event)"
+          @drop.prevent="onDrop(i)"
+          @dragend="onDragEnd"
+        >
+          <span class="pos" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="who"><span>{{ c.name }}</span><span class="muted small">{{ c.address }}</span></span>
+          <span v-if="canEdit" class="tools">
+            <IconButton :label="`Flyt ${c.name} op`" :size="32" :disabled="busy || i === 0" @click="move(i, -1)">
+              <PhArrowUp weight="duotone" :size="16" aria-hidden="true" />
+            </IconButton>
+            <IconButton :label="`Flyt ${c.name} ned`" :size="32" :disabled="busy || i === sheet.customer_list.length - 1" @click="move(i, 1)">
+              <PhArrowDown weight="duotone" :size="16" aria-hidden="true" />
+            </IconButton>
+            <MoreMenu :label="`Handlinger for ${c.name}`" :groups="menuFor(c, sheet)" />
+          </span>
+          <PhDotsSixVertical v-if="canEdit" :size="20" class="grip" aria-hidden="true" />
+        </li>
+      </ol>
+
+      <form v-if="canEdit" class="assign" @submit.prevent="save">
+        <div class="field">
+          <label :for="`date-${sheet.id}`">Dag</label>
+          <input :id="`date-${sheet.id}`" v-model="form.work_date" type="date" :min="minDate" :max="maxDate" />
+        </div>
+        <div class="field">
+          <label :for="`worker-${sheet.id}`">
+            Medarbejder
+            <span v-if="!sheet.worker_id && sheet.suggested_worker_id" class="suggested" title="Foreslået fra sidste gang">· foreslået</span>
+          </label>
+          <select :id="`worker-${sheet.id}`" v-model="form.worker_id">
+            <option value="">Vælg medarbejder</option>
+            <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label :for="`order-${sheet.id}`">Nr. på dagen</label>
+          <input :id="`order-${sheet.id}`" v-model="form.day_order" type="number" min="1" max="20" />
+        </div>
+        <button class="btn btn-primary" type="submit" :disabled="busy">Gem dag og medarbejder</button>
+      </form>
+    </div>
   </article>
 </template>
 
 <style scoped>
 .sheet {
-  padding: 0;
-  overflow: hidden;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   padding: 16px 20px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.head h3 {
-  margin: 0;
-  font-size: 1.125rem;
+.head:hover {
+  background: var(--soft);
 }
 
-.head span {
-  color: rgb(255 255 255 / 0.8);
+.info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.info strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.chevron {
+  flex: none;
+  transition: transform 0.15s ease-out;
+}
+
+.open .chevron {
+  transform: rotate(90deg);
+}
+
+.body {
+  border-top: 1px solid var(--line);
 }
 
 .order {
@@ -204,14 +249,17 @@ const workerName = (id) => props.workers.find((w) => w.id === Number(id))?.name 
   box-shadow: inset 0 2px 0 var(--accent);
 }
 
-.grip {
-  color: var(--outline);
-}
-
 .pos {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--ink-2);
 }
 
 .who {
@@ -226,13 +274,16 @@ const workerName = (id) => props.workers.find((w) => w.id === Number(id))?.name 
   gap: 2px;
 }
 
+.grip {
+  color: var(--ink-2);
+}
+
 .assign {
   display: grid;
   grid-template-columns: 1fr 1fr 110px;
   gap: 12px;
   align-items: end;
-  padding: 16px 20px;
-  border-top: 1px solid var(--line);
+  padding: 16px 20px 20px;
 }
 
 .assign .btn {
@@ -240,17 +291,9 @@ const workerName = (id) => props.workers.find((w) => w.id === Number(id))?.name 
 }
 
 .suggested {
-  margin-left: 6px;
+  margin-left: 4px;
   font-weight: 500;
   color: var(--accent);
-}
-
-.foot {
-  display: grid;
-  gap: 4px;
-  padding: 12px 20px 16px;
-  background: var(--soft);
-  font-size: 0.875rem;
 }
 
 .small {

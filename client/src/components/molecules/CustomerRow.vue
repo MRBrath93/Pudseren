@@ -1,6 +1,7 @@
 <script setup>
 // Molekyle: én kunde i en liste med navn, adresse, mærker og ⋯-menu.
 // selectable: med afkrydsning, så chefen kan markere kunder og samle dem på en seddel.
+// "Note" vises, når kunden har en note, så chefen ved, at der er noget at læse.
 import { PhKey } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import MoreMenu from './MoreMenu.vue';
@@ -26,6 +27,7 @@ const emit = defineEmits(['toggle']);
     </span>
     <span class="tags">
       <AppTag v-if="customer.has_key_code" tone="outline"><template #icon><PhKey weight="duotone" :size="14" aria-hidden="true" /></template>Kode</AppTag>
+      <AppTag v-if="customer.notes" tone="outline">Note</AppTag>
       <AppTag v-if="sheetName">{{ sheetName }}</AppTag>
       <AppTag v-else-if="showWork">{{ workLabel(customer) }}</AppTag>
     </span>
