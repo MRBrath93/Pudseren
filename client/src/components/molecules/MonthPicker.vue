@@ -1,6 +1,8 @@
 <script setup>
 // Molekyle: de tolv måneder som knapper, der kan slås til og fra (v-model er en liste, fx [3, 6, 11]).
 // Står 6 + 6, så der ikke hænger to måneder alene på en linje (heuristisk evaluering, fund 40).
+// Valgte måneder får et flueben som chipsene (C7 i Figma), så farven ikke er det eneste tegn.
+import { PhCheck } from '@phosphor-icons/vue';
 import { MONTHS } from '../../lib/months.js';
 
 defineProps({
@@ -15,7 +17,7 @@ function toggle(month) {
 
 <template>
   <div class="months" role="group" aria-label="Måneder">
-    <span class="label">Måneder</span>
+    <span class="label">Pudses i</span>
     <button
       v-for="(name, i) in MONTHS"
       :key="name"
@@ -25,6 +27,7 @@ function toggle(month) {
       :disabled="disabled"
       @click="toggle(i + 1)"
     >
+      <PhCheck v-if="model.includes(i + 1)" :size="14" weight="bold" aria-hidden="true" />
       {{ name.slice(0, 3) }}
     </button>
   </div>
@@ -40,11 +43,15 @@ function toggle(month) {
 .label {
   grid-column: 1 / -1;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-2);
 }
 
 .month {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-height: 40px;
   border: 1px solid var(--outline);
   border-radius: 8px;
@@ -56,9 +63,9 @@ function toggle(month) {
 }
 
 .month[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
+  border-color: var(--accent-container);
+  background: var(--accent-container);
+  color: var(--accent);
   font-weight: 600;
 }
 
