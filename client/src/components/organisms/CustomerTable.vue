@@ -1,8 +1,8 @@
 <script setup>
 // Organisme: kundekartoteket som tabel (C8 i Figma). Rul, måneder og priser står ens for alle kunder,
-// og kort, der mangler oplysninger, er markeret med hvad der mangler (heuristisk evaluering, fund 30).
+// og kort, der mangler oplysninger, siger i orange, hvad der mangler (heuristisk evaluering, fund 30).
+// Hele rækken kan klikkes. Navnet er også en knap, så tabellen kan bruges med tastaturet.
 import { PhKey } from '@phosphor-icons/vue';
-import AppTag from '../atoms/AppTag.vue';
 import { missingText, monthsText, priceText } from '../../lib/customers.js';
 
 defineProps({
@@ -10,31 +10,34 @@ defineProps({
 });
 const emit = defineEmits(['open']);
 
-const town = (c) => (c.district ? ` (${c.district})` : '');
+// "Skolevej 4, Flauenskjold · 9330 Dronninglund"
+const place = (c) => `${c.address}${c.district ? `, ${c.district}` : ''} · ${c.postal_code} ${c.city}`;
 </script>
 
 <template>
   <table class="table">
     <thead>
       <tr>
-        <th scope="col">Kunde</th>
+        <th scope="col">Navn og adresse</th>
         <th scope="col">Rul</th>
-        <th scope="col">Måneder</th>
-        <th scope="col">Ude / inde</th>
-        <th scope="col"><span class="visually-hidden">Nøglekode</span></th>
+        <th scope="col">Pudses i</th>
+        <th scope="col">Udv. / indv.</th>
+        <th scope="col">Nøgle</th>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="c in customers" :key="c.id">
+      <tr v-for="c in customers" :key="c.id" @click="emit('open', c)">
         <td>
-          <button class="name" type="button" @click="emit('open', c)">{{ c.name }}</button>
-          <span class="muted addr">{{ c.address }}, {{ c.postal_code }} {{ c.city }}{{ town(c) }}</span>
-          <AppTag v-if="c.missing_info" tone="warn" class="flag">{{ missingText(c) }}</AppTag>
+          <button class="name" type="button" @click.stop="emit('open', c)">{{ c.name }}</button>
+          <span class="muted addr">{{ place(c) }}</span>
         </td>
         <td>{{ c.roll ? `${c.roll}.` : '–' }}</td>
-        <td>{{ monthsText(c.months) || '–' }}</td>
+        <td>
+          <span v-if="c.missing_info" class="missing">{{ missingText(c) }}</span>
+          <template v-else>{{ monthsText(c.months) }}</template>
+        </td>
         <td class="nowrap">{{ priceText(c.price_outside) }} / {{ priceText(c.price_inside) }}</td>
-        <td><PhKey weight="duotone" v-if="c.has_key_code" :size="18" aria-label="Har nøglekode" /></td>
+        <td><PhKey v-if="c.has_key_code" weight="duotone" :size="18" aria-label="Har nøglekode" /></td>
       </tr>
     </tbody>
   </table>
@@ -44,22 +47,30 @@ const town = (c) => (c.district ? ` (${c.district})` : '');
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 th {
-  padding: 8px 12px 8px 0;
+  padding: 12px 12px 12px 12px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
 }
 
 td {
-  padding: 12px 12px 12px 0;
+  padding: 12px;
   border-bottom: 1px solid var(--line);
-  vertical-align: top;
+  vertical-align: middle;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: var(--soft);
 }
 
 .name {
@@ -67,23 +78,19 @@ td {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
 
-.name:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
 .addr {
   display: block;
+  font-size: 0.8rem;
 }
 
-.flag {
-  margin-top: 4px;
+.missing {
+  color: #a64b06;
 }
 
 .nowrap {
