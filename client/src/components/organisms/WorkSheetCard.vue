@@ -85,8 +85,19 @@ function onDragEnd() {
 }
 
 // ════════ Linjen på den lukkede seddel ════════
-const open = ref(false);
 const assigned = computed(() => Boolean(props.sheet.worker_id && props.sheet.work_date));
+// Sedlen er husket fra sidste gang, rullet kom: medarbejderen er foreslået, men dagen mangler (C9 i Figma).
+const suggested = computed(() => !props.sheet.worker_id && Boolean(props.sheet.suggested_worker_id));
+// En seddel, der mangler noget, står åben fra start, så chefen kan vælge dag med det samme.
+const open = ref(props.canEdit && !assigned.value);
+
+// Mærket siger præcis, hvad der mangler. En foreslået medarbejder tæller som valgt.
+const missingText = computed(() => {
+  const hasWorker = props.sheet.worker_id || suggested.value;
+  if (hasWorker && !props.sheet.work_date) return 'Mangler dag';
+  if (props.sheet.work_date && !hasWorker) return 'Mangler medarbejder';
+  return 'Mangler medarbejder og dag';
+});
 const firstName = computed(() => (props.sheet.worker_name ?? '').split(' ')[0]);
 // Ejefald på dansk: "Lars' telefon", men "Camillas telefon".
 const owner = computed(() => (firstName.value.endsWith('s') ? `${firstName.value}'` : `${firstName.value}s`));
@@ -101,12 +112,13 @@ const phoneText = computed(() => {
   // Det mest sandsynlige først: sedlen er tildelt, men rullet er ikke godkendt endnu.
   if (assigned.value && !props.approved) return `Sendes til ${owner.value} telefon, når ${props.roll}. rul er godkendt.`;
   if (assigned.value) return `Sendt til ${owner.value} telefon.`;
+  if (suggested.value) return 'Sedlen er husket fra sidste gang. Vælg dag – medarbejderen er foreslået.';
   return 'Vælg dag og medarbejder, før rullet kan godkendes.';
 });
 </script>
 
 <template>
-  <article class="sheet" :class="{ open }">
+  <article class="sheet" :class="{ open, todo: !assigned }">
     <button class="head" type="button" :aria-expanded="open" @click="open = !open">
       <span class="info">
         <strong>{{ sheet.name }}</strong>
@@ -114,7 +126,7 @@ const phoneText = computed(() => {
         <span class="muted small">{{ phoneText }}</span>
       </span>
       <AppTag v-if="assigned" tone="done"><template #icon><PhCheck :size="12" aria-hidden="true" /></template>Tildelt {{ firstName }}</AppTag>
-      <AppTag v-else tone="warn">Mangler medarbejder og dag</AppTag>
+      <AppTag v-else tone="warn">{{ missingText }}</AppTag>
       <ChevronRight :size="18" class="chevron" aria-hidden="true" />
     </button>
 
@@ -153,7 +165,7 @@ const phoneText = computed(() => {
         <div class="field">
           <label :for="`worker-${sheet.id}`">
             Medarbejder
-            <span v-if="!sheet.worker_id && sheet.suggested_worker_id" class="suggested" title="Foreslået fra sidste gang">· foreslået</span>
+            <span v-if="suggested" class="suggested">· foreslået</span>
           </label>
           <select :id="`worker-${sheet.id}`" v-model="form.worker_id">
             <option value="">Vælg medarbejder</option>
@@ -176,6 +188,11 @@ const phoneText = computed(() => {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* Mangler dag eller medarbejder: orange kant, så den falder i øjnene blandt de færdige sedler. */
+.sheet.todo {
+  border: 2px solid var(--warn);
 }
 
 .head {
