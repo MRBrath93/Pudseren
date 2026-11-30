@@ -1,0 +1,140 @@
+// Lægger 80 opdigtede testkunder ind, så chefen og medarbejderen kan teste appen uden rigtige kundedata.
+//
+//   npm run db:testkunder           tilføjer de 80 kunder
+//   npm run db:testkunder -- --slet  fjerner dem igen (og sedler, der bliver tomme)
+//
+// Forskellen fra db:seed: seed sletter ALT først og må derfor aldrig køre mod produktionen.
+// Dette script sletter intet ved oprettelse og kan derfor bruges på serveren før testene.
+// Alle testkunder har en e-mail, der ender på @eksempel.dk. Det er sådan, de kendes igen ved --slet,
+// så rigtige kunder aldrig bliver ramt.
+//
+// Navnene er opdigtede, husnumrene er tilfældige, og telefonnumrene starter med 10,
+// som ikke bruges til almindelige numre i Danmark.
+import { fileURLToPath } from 'node:url';
+import { createPool } from '../src/db.js';
+import { createEncryption } from '../src/lib/encryption.js';
+
+const FIRST = ['Anne', 'Bo', 'Camilla', 'Dorte', 'Erik', 'Freja', 'Gitte', 'Henrik', 'Ida', 'Jens', 'Karin', 'Lars', 'Mette', 'Niels', 'Ole', 'Pia', 'Rasmus', 'Susanne', 'Torben', 'Ulla', 'Vagn', 'Winnie', 'Allan', 'Birgit', 'Claus', 'Dennis', 'Ellen', 'Finn', 'Grethe', 'Hans'];
+const LAST = ['Jensen', 'Nielsen', 'Hansen', 'Pedersen', 'Andersen', 'Christensen', 'Larsen', 'Sørensen', 'Rasmussen', 'Jørgensen', 'Madsen', 'Kristensen', 'Olsen', 'Thomsen', 'Poulsen', 'Kjær', 'Mortensen', 'Bak'];
+
+// Område → rul, postnummer, postby, evt. bystednavn og veje. Antallet giver 80 i alt.
+const AREAS = [
+  { count: 24, roll: 24, postal: '9330', city: 'Dronninglund', roads: ['Stationsvej', 'Bytoften', 'Porsevej', 'Idskovvej', 'Otto Banners Vej', 'Voergårdsvej', 'Gl. Kirkvej'] },
+  { count: 10, roll: 24, postal: '9330', city: 'Dronninglund', district: 'Flauenskjold', roads: ['Agerstedvej', 'Thorup Hedevej', 'Flauenskjoldvej'] },
+  { count: 10, roll: 1, postal: '9330', city: 'Dronninglund', district: 'Agersted', roads: ['Agersted Byvej', 'Kærvej', 'Hedevej'] },
+  { count: 16, roll: 15, postal: '9320', city: 'Hjallerup', roads: ['Hjallerupvej', 'Lyngdrupvej', 'Brøndlundvej', 'Sæbyvej', 'Lembvej'] },
+  { count: 8, roll: 15, postal: '9320', city: 'Hjallerup', district: 'Klokkerholm', roads: ['Hollenstedvej', 'Ravnstrupvej', 'Klokkerholmvej'] },
+  { count: 12, roll: 6, postal: '9340', city: 'Asaa', roads: ['Havnegade', 'Strandvejen', 'Asaa Kirkevej', 'Vestergade'] },
+];
+
+// Måneder. De fleste har december med, så der er kunder at teste med i starten af december.
+const MONTH_PATTERNS = [
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  [2, 4, 6, 8, 10, 12],
+  [3, 6, 9, 12],
+  [4, 8, 12],
+  [5, 12],
+  [1, 3, 5, 7, 9, 11],
+];
+
+const NOTES = [
+  'Hund i haven. Luk lågen efter dig.',
+  'Ring på ved bagdøren.',
+  'Pas på blomsterkasserne under vinduerne.',
+  'Vinterhaven på bagsiden skal med.',
+  'Stigen kan stå ved garagen.',
+];
+
+const KEY_LOCATIONS = ['Under urtepotten ved bagdøren', 'I nøgleboksen ved garagen', 'Bag skuret, på krogen'];
+
+export function buildTestCustomers() {
+  const customers = [];
+  let i = 0;
+  for (const area of AREAS) {
+    for (let n = 0; n < area.count; n++, i++) {
+      const outside = 250 + ((i * 37) % 31) * 10;
+      // Hver femte kunde får også indvendig. To kunder skal kun have indvendig.
+      const insideOnly = i === 17 || i === 63;
+      customers.push({
+        name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`,
+        address: `${area.roads[n % area.roads.length]} ${3 + ((i * 13) % 60)}`,
+        postal_code: area.postal,
+        city: area.city,
+        district: area.district ?? null,
+        phone: `10 ${String(10 + (i % 90)).padStart(2, '0')} ${String(20 + ((i * 3) % 80)).padStart(2, '0')} ${String(30 + ((i * 7) % 70)).padStart(2, '0')}`,
+        email: `testkunde${i + 1}@eksempel.dk`,
+        // To kunder mangler rul, så filteret "Mangler oplysninger" har noget at vise.
+        roll: i === 5 || i === 48 ? null : area.roll,
+        months: MONTH_PATTERNS[i % MONTH_PATTERNS.length],
+        price_outside: insideOnly ? null : outside,
+        price_inside: insideOnly ? outside - 50 : i % 5 === 0 ? outside - 50 : null,
+        notes: i % 6 === 0 ? NOTES[(i / 6) % NOTES.length] : null,
+        key_code: i % 8 === 3 ? String(1000 + ((i * 271) % 9000)) : null,
+        key_location: i % 8 === 3 ? KEY_LOCATIONS[i % KEY_LOCATIONS.length] : null,
+      });
+    }
+  }
+  return customers;
+}
+
+export async function addTestCustomers(pool, encryption) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query("SELECT count(*)::int AS n FROM customers WHERE email LIKE '%@eksempel.dk'");
+    if (rows[0].n > 0) throw new Error(`Der findes allerede ${rows[0].n} testkunder. Fjern dem først med --slet.`);
+
+    const customers = buildTestCustomers();
+    for (const c of customers) {
+      await client.query(
+        `INSERT INTO customers (name, address, postal_code, city, district, phone, email, roll, months,
+           price_outside, price_inside, notes, key_code_enc, key_location_enc)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+        [
+          c.name, c.address, c.postal_code, c.city, c.district, c.phone, c.email, c.roll, c.months,
+          c.price_outside, c.price_inside, c.notes, encryption.encrypt(c.key_code ?? ''), encryption.encrypt(c.key_location ?? ''),
+        ],
+      );
+    }
+    await client.query('COMMIT');
+    return customers.length;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Fjerner kun kunder med en @eksempel.dk-adresse, og derefter sedler, der står tomme tilbage.
+export async function removeTestCustomers(pool) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rowCount } = await client.query("DELETE FROM customers WHERE email LIKE '%@eksempel.dk'");
+    await client.query('DELETE FROM work_sheets ws WHERE NOT EXISTS (SELECT 1 FROM work_sheet_customers w WHERE w.sheet_id = ws.id)');
+    await client.query('COMMIT');
+    return rowCount;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const pool = createPool(process.env.DATABASE_URL);
+  try {
+    if (process.argv.includes('--slet')) {
+      console.log(`Fjernede ${await removeTestCustomers(pool)} testkunder.`);
+    } else {
+      console.log(`Lagde ${await addTestCustomers(pool, createEncryption(process.env.ENCRYPTION_KEY))} testkunder ind.`);
+    }
+  } catch (error) {
+    console.error(`Fejl: ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
+  }
+}
