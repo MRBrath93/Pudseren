@@ -1,0 +1,107 @@
+<script setup>
+// Organisme: den gule boks på siden Rul (C1 i Figma). Fortæller, hvad der mangler i det næste
+// rul, før det kan godkendes, med en knap ved hvert problem (heuristisk evaluering, fund 2 og 24).
+// Er der intet i vejen, siger boksen bare, at rullet er klar.
+import { computed } from 'vue';
+import { PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue';
+import { count, dayWord, mondayOf, periodQuery } from '../../lib/months.js';
+import { problemSummary } from '../../lib/problems.js';
+
+const props = defineProps({
+  roll: { type: Object, required: true },
+  period: { type: Object, required: true }, // { year, month } til adresserne
+  today: { type: String, required: true },
+});
+
+const summary = computed(() => problemSummary(props.roll.problems));
+const starts = computed(() => dayWord(props.roll.from, props.today));
+
+function townLink(town) {
+  return `/rul/${props.roll.roll}/${encodeURIComponent(town)}?${periodQuery(props.period)}`;
+}
+</script>
+
+<template>
+  <section class="alert" :class="{ ready: !roll.problems.length }" aria-labelledby="alert-title">
+    <!-- Det mest sandsynlige først: der mangler noget. -->
+    <template v-if="roll.problems.length">
+      <h2 id="alert-title" class="title">
+        <PhWarningCircle weight="duotone" :size="20" aria-hidden="true" />
+        Rul {{ roll.roll }}. starter {{ starts }} og kan ikke godkendes endnu
+      </h2>
+      <div v-for="t in summary.towns" :key="t.town" class="row">
+        <span>{{ count(t.count, 'kunde', 'kunder') }} i {{ t.town }} mangler at blive placeret på en arbejdsseddel.</span>
+        <RouterLink class="btn action" :to="townLink(t.town)">Gå til {{ t.town }}</RouterLink>
+      </div>
+      <div v-if="summary.unassigned" class="row">
+        <span>{{ count(summary.unassigned, 'arbejdsseddel', 'arbejdssedler') }} mangler medarbejder og dag.</span>
+        <RouterLink class="btn action" :to="{ path: '/uge', query: { from: mondayOf(roll.from) } }">Fordel i ugeoversigten</RouterLink>
+      </div>
+    </template>
+
+    <template v-else>
+      <h2 id="alert-title" class="title">
+        <PhCheckCircle weight="duotone" :size="20" aria-hidden="true" />
+        Rul {{ roll.roll }}. starter {{ starts }} og er klar til at blive godkendt
+      </h2>
+      <div class="row">
+        <span>Alle kunder står på en arbejdsseddel, og alle sedler har medarbejder og dag.</span>
+        <RouterLink class="btn action" :to="`/rul/${roll.roll}?${periodQuery(period)}`">Gå til rul {{ roll.roll }}.</RouterLink>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.alert {
+  display: grid;
+  gap: 16px;
+  max-width: 540px;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: #fcefc7;
+  --tone: #a64b06;
+}
+
+/* Klar: samme boks, men i Pudserens lyseblå, så den ikke råber. */
+.alert.ready {
+  background: var(--accent-container);
+  --tone: var(--accent);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tone);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.875rem;
+}
+
+.action {
+  flex: none;
+  border-color: var(--tone);
+  color: var(--tone);
+}
+
+/* På en telefon står knappen under teksten. */
+@media (max-width: 600px) {
+  .row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.action:hover {
+  background: rgb(255 255 255 / 0.5);
+}
+</style>

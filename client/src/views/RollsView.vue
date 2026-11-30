@@ -1,14 +1,17 @@
 <script setup>
-// Side: Rul i måneden (C1 i Figma). Hvert rul er en bunke, og det, der mangler, står på bunken.
+// Side: Rul (C1 i Figma). Til venstre det store tal for det rul, der kører nu, og hvad der
+// mangler i det næste rul. Til højre månedens rul som bunker.
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
-import { capitalize, count, dayRange, monthName, periodFrom, periodQuery } from '../lib/months.js';
-import { problemText } from '../lib/problems.js';
-import RollingNumber from '../components/atoms/RollingNumber.vue';
+import { capitalize, dayRange, dayWord, longDate, mondayOf, monthName, periodFrom, periodQuery, todayIso } from '../lib/months.js';
+import { problemSummary } from '../lib/problems.js';
+import { withPhases } from '../lib/rolls.js';
 import PileCard from '../components/organisms/PileCard.vue';
-import CountProgress from '../components/molecules/CountProgress.vue';
+import RollFocus from '../components/organisms/RollFocus.vue';
+import NextRollAlert from '../components/organisms/NextRollAlert.vue';
+import RollProgress from '../components/molecules/RollProgress.vue';
 import PeriodNav from '../components/molecules/PeriodNav.vue';
 import StatusLine from '../components/molecules/StatusLine.vue';
 
@@ -16,9 +19,11 @@ const route = useRoute();
 const router = useRouter();
 // Tallet ruller kun op lige efter login (som kodelåsen på log ind-knappen).
 const intro = useAuth().takeJustLoggedIn();
+const today = todayIso();
 
 const period = computed(() => periodFrom(route.query));
 const rolls = ref([]);
+const nextMonthRolls = ref([]);
 const loading = ref(true);
 const error = ref('');
 
@@ -27,7 +32,14 @@ async function load() {
   error.value = '';
   try {
     const data = await api.get(`/rolls?${periodQuery(period.value)}`);
-    rolls.value = data.rolls;
+    rolls.value = withPhases(data.rolls, today);
+    // Sidst på måneden er det næste rul i næste måned. Så hentes den også, så den gule boks
+    // kan vise det, der mangler i fx rul 1. i december.
+    nextMonthRolls.value = [];
+    if (!rolls.value.some((r) => r.phase === 'naeste') && today.startsWith(periodMonth(period.value))) {
+      const after = await api.get(`/rolls?${periodQuery(nextMonth(period.value))}`);
+      nextMonthRolls.value = withPhases(after.rolls, today);
+    }
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -37,92 +49,183 @@ async function load() {
 watch(period, load, { immediate: true });
 
 const total = computed(() => rolls.value.reduce((sum, r) => sum + r.customers, 0));
+const current = computed(() => rolls.value.find((r) => r.phase === 'nu') ?? null);
+// Den gule boks handler om det næste rul, så længe det ikke er godkendt.
+const next = computed(() => [...rolls.value, ...nextMonthRolls.value]
+  .find((r) => r.phase === 'naeste' && !r.approved_at) ?? null);
+// Den gule boks skal pege på den måned, rullet ligger i.
+const nextPeriod = computed(() => (nextMonthRolls.value.includes(next.value) ? nextMonth(period.value) : period.value));
 
-// Forrige og næste måned. Januar → december året før og omvendt.
-function goMonth(step) {
-  let { year, month } = period.value;
+// "2026-11" til at se, om måneden er den, vi er i nu.
+function periodMonth({ year, month }) {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+// Forrige eller næste måned. Januar → december året før og omvendt.
+function stepMonth({ year, month }, step) {
   month += step;
   if (month === 0) { month = 12; year -= 1; }
   if (month === 13) { month = 1; year += 1; }
-  router.push({ path: '/rul', query: { year, month } });
+  return { year, month };
 }
 
-const STATUS = {
-  faerdig: 'Færdig',
-  i_gang: 'I gang',
-  godkendt: 'Godkendt · sedlerne er sendt',
-  klar: 'Klar til at blive godkendt',
-};
+function nextMonth(p) {
+  return stepMonth(p, 1);
+}
+
+function goMonth(step) {
+  router.push({ path: '/rul', query: stepMonth(period.value, step) });
+}
+
+// ════════ Teksterne på bunkerne ════════
+// Først hvor rullet er. Efter start tælles pudsede kunder, før start kunder på arbejdssedler.
+function label(roll) {
+  if (roll.phase === 'faerdig') return roll.visited === roll.customers ? 'Færdig' : 'Slut';
+  if (roll.phase === 'nu') return `I gang · slutter ${dayWord(roll.to, today)}`;
+  if (roll.phase === 'naeste') return 'Næste';
+  return 'Senere';
+}
+
+function started(roll) {
+  return roll.phase === 'faerdig' || roll.phase === 'nu';
+}
+
+// Bunden af bunken: det, chefen skal gøre noget ved, eller at alt er i orden.
+function lines(roll) {
+  const missing = roll.customers - roll.visited;
+  // Det mest sandsynlige først: et rul, der ikke er startet.
+  if (!started(roll)) {
+    if (roll.approved_at) return [{ tone: 'ok', text: 'Godkendt · sedlerne er sendt' }];
+    if (!roll.problems.length) return [{ tone: 'ok', text: 'Klar til at blive godkendt' }];
+    const summary = problemSummary(roll.problems);
+    const result = [];
+    if (summary.unplaced) result.push({ tone: 'warn', text: `${summary.unplaced} ${summary.unplaced === 1 ? 'kunde' : 'kunder'} mangler arbejdsseddel` });
+    if (summary.unassigned) result.push({ tone: 'warn', text: `${summary.unassigned} ${summary.unassigned === 1 ? 'seddel' : 'sedler'} mangler medarbejder og dag` });
+    return result;
+  }
+  if (missing === 0) return [{ tone: 'ok', text: 'Alle pudset' }];
+  const who = `${missing} ${missing === 1 ? 'kunde' : 'kunder'}`;
+  if (roll.phase === 'nu') return [{ tone: 'info', text: `${who} mangler at blive pudset` }];
+  return [{ tone: 'warn', text: `${who} blev ikke pudset` }];
+}
 </script>
 
 <template>
   <div class="page">
-    <PeriodNav :label="`${capitalize(monthName(period.month))} ${period.year}`" unit="måned" @step="goMonth" />
+    <header class="top">
+      <p class="muted">{{ longDate(today) }}</p>
+      <RouterLink class="btn" :to="{ path: '/uge', query: { from: mondayOf(today) } }">Se ugeoversigt</RouterLink>
+    </header>
 
-    <h1>Rul i {{ monthName(period.month) }}.</h1>
+    <p v-if="loading" class="muted">Henter rul …</p>
+    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
-    <p v-if="loading" class="muted status">Henter rul …</p>
-    <p v-else-if="error" class="error status" role="alert">{{ error }}</p>
-    <p v-else-if="rolls.length === 0" class="muted status">Ingen kunder skal pudses i {{ monthName(period.month) }}.</p>
+    <div v-else class="columns">
+      <div class="left">
+        <RollFocus
+          :current="current"
+          :total="total"
+          :rolls="rolls.length"
+          :month="period.month"
+          :today="today"
+          :intro="intro"
+        />
+        <NextRollAlert v-if="next" :roll="next" :period="nextPeriod" :today="today" />
+      </div>
 
-    <template v-else>
-      <p class="lead">
-        <span class="count" aria-hidden="true"><RollingNumber :value="total" :intro="intro" /></span>
-        <span class="visually-hidden">{{ total }}</span>
-        kunder skal pudses i {{ monthName(period.month) }}
-      </p>
+      <section class="right" aria-labelledby="rolls-title">
+        <div class="heading">
+          <h2 id="rolls-title">Rul i {{ monthName(period.month) }}</h2>
+          <PeriodNav :label="`${capitalize(monthName(period.month))} ${period.year}`" unit="måned" @step="goMonth" />
+        </div>
 
-      <ul class="grid">
-        <li v-for="roll in rolls" :key="roll.roll">
-          <PileCard
-            :to="`/rul/${roll.roll}?${periodQuery(period)}`"
-            :number="`Rul ${roll.roll}.`"
-            :title="dayRange(roll.from, roll.to)"
-          >
-            <CountProgress :total="roll.customers" :placed="roll.customers - roll.unplaced" />
+        <p v-if="rolls.length === 0" class="muted">Ingen kunder skal pudses i {{ monthName(period.month) }}.</p>
 
-            <template #status>
-              <StatusLine v-for="(problem, i) in roll.problems" :key="i" tone="warn">{{ problemText(problem) }}</StatusLine>
-              <StatusLine v-if="!roll.problems.length">{{ STATUS[roll.status] }}</StatusLine>
-              <span v-if="roll.status === 'i_gang' || roll.status === 'faerdig'" class="muted small">
-                {{ count(roll.visited, 'kunde', 'kunder') }} af {{ roll.customers }} er registreret
-              </span>
-            </template>
-          </PileCard>
-        </li>
-      </ul>
-    </template>
+        <ul v-else class="grid">
+          <li v-for="roll in rolls" :key="roll.roll">
+            <PileCard
+              :to="`/rul/${roll.roll}?${periodQuery(period)}`"
+              :number="`Rul ${roll.roll}.`"
+              :title="dayRange(roll.from, roll.to)"
+              :current="roll.phase === 'nu'"
+            >
+              <RollProgress
+                :total="roll.customers"
+                :label="label(roll)"
+                :started="started(roll)"
+                :value="started(roll) ? roll.visited : roll.customers - roll.unplaced"
+              />
+              <template #status>
+                <StatusLine v-for="line in lines(roll)" :key="line.text" :tone="line.tone">{{ line.text }}</StatusLine>
+              </template>
+            </PileCard>
+          </li>
+        </ul>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.lead {
+.top {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin: 24px 0 32px;
-  font-size: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
 }
 
-.count {
-  font-size: 2.5rem;
-  font-weight: 800;
+.top p {
+  margin: 0;
+}
+
+.top .btn {
+  white-space: nowrap;
+}
+
+/* To kolonner på en computer, én under den anden på en smal skærm. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+}
+
+.left {
+  display: grid;
+  align-content: start;
+  gap: 64px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.heading h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.heading :deep(.nav) {
+  margin: 0;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.small {
-  font-size: 0.8rem;
-}
-
-.status {
-  margin-top: 24px;
+@media (max-width: 1100px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
