@@ -5,7 +5,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { KeyRound, X } from '@lucide/vue';
 import { api } from '../../api.js';
-import { MONTHS } from '../../lib/months.js';
+import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
+import MonthPicker from '../molecules/MonthPicker.vue';
 
 const props = defineProps({
   customer: { type: Object, default: null }, // null = ny kunde
@@ -64,11 +65,6 @@ watch(
   },
 );
 
-function toggleMonth(month) {
-  const months = form.value.months;
-  form.value.months = months.includes(month) ? months.filter((m) => m !== month) : [...months, month].sort((a, b) => a - b);
-}
-
 // ════════ Gem ════════
 const saving = ref(false);
 const error = ref('');
@@ -114,10 +110,8 @@ async function save() {
 }
 
 // ════════ Nøglekode (kun for en kunde, der findes) ════════
-// Koden vises i 20 sekunder, og hver visning logges på serveren.
+// Koden vises i 20 sekunder (KeyCodeReveal), og hver visning logges på serveren.
 const code = ref(null);
-const codeLeft = ref(0);
-let codeTimer = null;
 const editingCode = ref(false);
 const newCode = ref({ key_code: '', key_location: '' });
 
@@ -125,20 +119,9 @@ async function showCode() {
   error.value = '';
   try {
     code.value = await api.get(`/customers/${props.customer.id}/key-code`);
-    codeLeft.value = 20;
-    clearInterval(codeTimer);
-    codeTimer = setInterval(() => {
-      codeLeft.value -= 1;
-      if (codeLeft.value <= 0) hideCode();
-    }, 1000);
   } catch (e) {
     error.value = e.message;
   }
-}
-
-function hideCode() {
-  clearInterval(codeTimer);
-  code.value = null;
 }
 
 async function saveCode() {
@@ -165,7 +148,7 @@ async function remove() {
 }
 
 function close() {
-  hideCode();
+  code.value = null;
   emit('close');
 }
 </script>
@@ -230,19 +213,7 @@ function close() {
             </div>
           </div>
 
-          <div class="months" role="group" aria-label="Måneder">
-            <span class="label">Måneder</span>
-            <button
-              v-for="(m, i) in MONTHS"
-              :key="m"
-              type="button"
-              class="month"
-              :aria-pressed="form.months.includes(i + 1)"
-              @click="toggleMonth(i + 1)"
-            >
-              {{ m.slice(0, 3) }}
-            </button>
-          </div>
+          <MonthPicker v-model="form.months" :disabled="readOnly" />
 
           <div class="field">
             <label for="c-notes">Note til medarbejderen</label>
@@ -265,13 +236,8 @@ function close() {
 
         <!-- Kunde, der findes: koden vises for sig og logges. -->
         <section v-if="!isNew" class="keybox">
-          <p class="label"><KeyRound :size="16" aria-hidden="true" /> Nøglekode</p>
-          <template v-if="code">
-            <p class="code">{{ code.keyCode || '–' }}</p>
-            <p v-if="code.keyLocation">Nøglen ligger: {{ code.keyLocation }}</p>
-            <p class="hint">Skjules om {{ codeLeft }} sek. · Visningen er logget.</p>
-            <button type="button" class="btn" @click="hideCode">Skjul</button>
-          </template>
+          <p v-if="!code" class="label"><KeyRound :size="16" aria-hidden="true" /> Nøglekode</p>
+          <KeyCodeReveal v-if="code" :key-code="code.keyCode" :key-location="code.keyLocation" @hide="code = null" />
           <template v-else-if="editingCode">
             <div class="grid">
               <div class="field">
@@ -430,35 +396,6 @@ fieldset {
   color: var(--ink-2);
 }
 
-/* Månederne står 6 + 6 (fund 40). */
-.months {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-}
-
-.months .label {
-  grid-column: 1 / -1;
-}
-
-.month {
-  min-height: 40px;
-  border: 1px solid var(--outline);
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
-  font-size: 0.875rem;
-  text-transform: capitalize;
-  cursor: pointer;
-}
-
-.month[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-}
-
 .keybox {
   display: grid;
   gap: 10px;
@@ -475,8 +412,8 @@ fieldset {
   justify-self: start;
 }
 
-.dots,
-.code {
+/* Fast antal prikker, så kodens længde ikke afsløres. */
+.dots {
   font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: 0.2em;
@@ -534,10 +471,6 @@ fieldset {
 @media (max-width: 600px) {
   .grid {
     grid-template-columns: 1fr;
-  }
-
-  .months {
-    grid-template-columns: repeat(4, 1fr);
   }
 }
 </style>
