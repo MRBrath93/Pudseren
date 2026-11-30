@@ -99,7 +99,7 @@ const summary = computed(() => {
 
 const phoneText = computed(() => {
   // Det mest sandsynlige først: sedlen er tildelt, men rullet er ikke godkendt endnu.
-  if (assigned.value && !props.approved) return `Sendes til ${owner.value} telefon, når rul ${props.roll}. er godkendt.`;
+  if (assigned.value && !props.approved) return `Sendes til ${owner.value} telefon, når ${props.roll}. rul er godkendt.`;
   if (assigned.value) return `Sendt til ${owner.value} telefon.`;
   return 'Vælg dag og medarbejder, før rullet kan godkendes.';
 });

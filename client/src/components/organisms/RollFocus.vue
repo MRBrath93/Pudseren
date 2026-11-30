@@ -26,7 +26,7 @@ const missing = computed(() => (props.current ? props.current.customers - props.
     <template v-if="current">
       <h1 id="focus-text" class="text">
         <span class="visually-hidden">{{ missing }}</span>
-        {{ missing === 1 ? 'kunde mangler' : 'kunder mangler' }} at blive pudset i rul {{ current.roll }}.
+        {{ missing === 1 ? 'kunde mangler' : 'kunder mangler' }} at blive pudset i {{ current.roll }}. rul.
       </h1>
       <p class="muted sub">
         {{ current.visited }} af {{ current.customers }} er pudset. Rullet slutter {{ dayWord(current.to, today) }}.

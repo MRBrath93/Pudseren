@@ -7,7 +7,7 @@ import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
 import { capitalize, dayRange, dayWord, longDate, mondayOf, monthName, periodFrom, periodQuery, todayIso } from '../lib/months.js';
 import { problemSummary } from '../lib/problems.js';
-import { withPhases } from '../lib/rolls.js';
+import { rollName, withPhases } from '../lib/rolls.js';
 import PileCard from '../components/organisms/PileCard.vue';
 import RollFocus from '../components/organisms/RollFocus.vue';
 import NextRollAlert from '../components/organisms/NextRollAlert.vue';
@@ -145,7 +145,7 @@ function lines(roll) {
           <li v-for="roll in rolls" :key="roll.roll">
             <PileCard
               :to="`/rul/${roll.roll}?${periodQuery(period)}`"
-              :number="`Rul ${roll.roll}.`"
+              :number="rollName(roll.roll)"
               :title="dayRange(roll.from, roll.to)"
               :current="roll.phase === 'nu'"
             >

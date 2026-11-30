@@ -14,7 +14,11 @@ const props = defineProps({
 });
 
 const summary = computed(() => problemSummary(props.roll.problems));
-const starts = computed(() => dayWord(props.roll.from, props.today));
+// "starter i morgen" eller "starter 8. december".
+const when = computed(() => `starter ${dayWord(props.roll.from, props.today)}`);
+const rollLink = computed(() => `/rul/${props.roll.roll}?${periodQuery(props.period)}`);
+// Ugeoversigten for rullets første uge.
+const weekFrom = computed(() => mondayOf(props.roll.from));
 
 function townLink(town) {
   return `/rul/${props.roll.roll}/${encodeURIComponent(town)}?${periodQuery(props.period)}`;
@@ -27,7 +31,7 @@ function townLink(town) {
     <template v-if="roll.problems.length">
       <h2 id="alert-title" class="title">
         <PhWarningCircle weight="duotone" :size="20" aria-hidden="true" />
-        Rul {{ roll.roll }}. starter {{ starts }} og kan ikke godkendes endnu
+        {{ roll.roll }}. rul {{ when }} og kan ikke godkendes endnu
       </h2>
       <div v-for="t in summary.towns" :key="t.town" class="row">
         <span>{{ count(t.count, 'kunde', 'kunder') }} i {{ t.town }} mangler at blive placeret på en arbejdsseddel.</span>
@@ -35,18 +39,18 @@ function townLink(town) {
       </div>
       <div v-if="summary.unassigned" class="row">
         <span>{{ count(summary.unassigned, 'arbejdsseddel', 'arbejdssedler') }} mangler medarbejder og dag.</span>
-        <RouterLink class="btn action" :to="{ path: '/uge', query: { from: mondayOf(roll.from) } }">Fordel i ugeoversigten</RouterLink>
+        <RouterLink class="btn action" :to="{ path: '/uge', query: { from: weekFrom } }">Fordel i ugeoversigten</RouterLink>
       </div>
     </template>
 
     <template v-else>
       <h2 id="alert-title" class="title">
         <PhCheckCircle weight="duotone" :size="20" aria-hidden="true" />
-        Rul {{ roll.roll }}. starter {{ starts }} og er klar til at blive godkendt
+        {{ roll.roll }}. rul {{ when }} og er klar til at blive godkendt
       </h2>
       <div class="row">
         <span>Alle kunder står på en arbejdsseddel, og alle sedler har medarbejder og dag.</span>
-        <RouterLink class="btn action" :to="`/rul/${roll.roll}?${periodQuery(period)}`">Gå til rul {{ roll.roll }}.</RouterLink>
+        <RouterLink class="btn action" :to="rollLink">Gå til {{ roll.roll }}. rul</RouterLink>
       </div>
     </template>
   </section>

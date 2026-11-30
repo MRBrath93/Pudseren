@@ -45,7 +45,7 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
 
 <template>
   <aside class="panel" aria-labelledby="approve-title">
-    <h2 id="approve-title">Godkend rul {{ roll }}.</h2>
+    <h2 id="approve-title">Godkend {{ roll }}. rul</h2>
 
     <StatusLine v-if="approvedAt">Godkendt. Sedlerne er sendt til medarbejdernes telefoner.</StatusLine>
 

@@ -107,7 +107,7 @@ function save() {
     </ol>
 
     <p class="muted small">
-      Træk kortene for at ændre rækkefølgen. Sedlen huskes til næste gang, rul {{ roll }}. kommer igen.
+      Træk kortene for at ændre rækkefølgen. Sedlen huskes til næste gang, {{ roll }}. rul kommer igen.
     </p>
 
     <div class="buttons">

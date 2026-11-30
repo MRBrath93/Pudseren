@@ -40,7 +40,7 @@ watch([roll, period], load, { immediate: true });
 
 const crumbs = computed(() => [
   { label: monthName(period.value.month)[0].toUpperCase() + monthName(period.value.month).slice(1), to: `/rul?${periodQuery(period.value)}` },
-  { label: `Rul ${roll.value}.` },
+  { label: `${roll.value}. rul` },
 ]);
 
 function townLink(town) {
@@ -50,8 +50,8 @@ function townLink(town) {
 // Alle byer i rullet på én liste, med postnummeret med på hver by.
 const towns = computed(() =>
   data.value?.postal_codes.flatMap((p) => p.towns.map((t) => ({ ...t, postal_code: p.postal_code, city: p.city }))) ?? []);
+// Ugeoversigten for rullets første uge.
 const weekLink = computed(() => ({ path: '/uge', query: { from: mondayOf(data.value.from) } }));
-
 
 async function approve() {
   approving.value = true;
@@ -70,15 +70,14 @@ async function approve() {
 <template>
   <div class="page">
     <BreadCrumbs :items="crumbs" />
-    <h1>Rul {{ roll }}.</h1>
+    <h1>{{ roll }}. rul</h1>
 
     <p v-if="loading && !data" class="muted">Henter rullet …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
     <template v-else-if="data">
       <p class="muted sub">
-        {{ dayRange(data.from, data.to) }} · {{ count(data.customers, 'kunde', 'kunder') }} i
-        {{ count(towns.length, 'by', 'byer') }}
+        {{ dayRange(data.from, data.to) }} · {{ count(data.customers, 'kunde', 'kunder') }} i {{ count(towns.length, 'by', 'byer') }}
       </p>
 
       <div class="layout">

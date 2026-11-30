@@ -28,7 +28,7 @@ const status = computed(() => {
 <template>
   <div class="sheet">
     <RouterLink :to="to" class="name">{{ position }}. {{ sheet.name }}</RouterLink>
-    <span class="muted small">Rul {{ sheet.roll }}. · {{ sheet.customers }} kunder</span>
+    <span class="muted small">{{ sheet.roll }}. rul · {{ sheet.customers }} kunder</span>
     <span class="status" :class="status.tone">
       <PhCheck weight="duotone" v-if="status.tone === 'done'" :size="14" aria-hidden="true" />{{ status.text }}
     </span>

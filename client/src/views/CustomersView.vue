@@ -4,7 +4,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { PhPlus } from '@phosphor-icons/vue';
 import { api } from '../api.js';
-import { count } from '../lib/months.js';
+import { ROLLS, rollName } from '../lib/rolls.js';
 import { useAuth } from '../composables/useAuth.js';
 import ChipGroup from '../components/molecules/ChipGroup.vue';
 import SearchField from '../components/molecules/SearchField.vue';
@@ -23,7 +23,7 @@ const filter = ref('Alle');
 const open = ref(null); // { customer } når dialogen er åben. customer = null er en ny kunde.
 
 const MISSING = 'Mangler oplysninger';
-const filters = computed(() => ['Alle', 'Rul 1.', 'Rul 6.', 'Rul 15.', 'Rul 24.', `${MISSING} · ${missingCount.value}`]);
+const filters = computed(() => ['Alle', ...ROLLS.map(rollName), `${MISSING} · ${missingCount.value}`]);
 
 // Søgning og filter sendes til serveren. Søgningen venter lidt, så der ikke spørges ved hvert tastetryk.
 let timer = null;
@@ -31,7 +31,7 @@ async function load() {
   error.value = '';
   const params = new URLSearchParams();
   if (search.value.trim()) params.set('search', search.value.trim());
-  const roll = filter.value.match(/^Rul (\d+)\./);
+  const roll = filter.value.match(/^(\d+)\. rul$/);
   if (roll) params.set('roll', roll[1]);
   if (filter.value.startsWith(MISSING)) params.set('missing', '1');
   try {

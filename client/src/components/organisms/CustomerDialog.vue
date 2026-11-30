@@ -5,6 +5,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
+import { ROLLS, START_DAYS, rollName } from '../../lib/rolls.js';
 import AppChip from '../atoms/AppChip.vue';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 import MonthPicker from '../molecules/MonthPicker.vue';
@@ -49,12 +50,12 @@ onMounted(() => {
   dialog.value.showModal();
 });
 
-// Linjen under navnet: "Skolevej 4, 9330 Dronninglund · Rul 24. · Flauenskjold" (C7 i Figma).
+// Linjen under navnet: "Skolevej 4, 9330 Dronninglund · 4. rul · Flauenskjold" (C7 i Figma).
 const subtitle = computed(() => {
   const c = props.customer;
   if (!c) return 'Tast papkortet ind fra toppen og ned. Kortet kan gemmes halvt udfyldt.';
   const parts = [`${c.address}, ${c.postal_code} ${c.city}`];
-  if (c.roll) parts.push(`Rul ${c.roll}.`);
+  if (c.roll) parts.push(rollName(c.roll));
   if (c.district) parts.push(c.district);
   return parts.join(' · ');
 });
@@ -233,7 +234,10 @@ function close() {
           <div class="rolls" role="group" aria-labelledby="roll-label">
             <span id="roll-label" class="group-label">Rul</span>
             <div class="chips">
-              <AppChip v-for="r in [1, 6, 15, 24]" :key="r" :selected="form.roll === r" @click="pickRoll(r)">Rul {{ r }}.</AppChip>
+              <!-- Startdagen står med, fordi det er den, chefen har skrevet på papkortet (fx 24 = 4. rul). -->
+              <AppChip v-for="r in ROLLS" :key="r" :selected="form.roll === r" @click="pickRoll(r)">
+                {{ rollName(r) }} <span class="start-day">· {{ START_DAYS[r] }}.</span>
+              </AppChip>
             </div>
           </div>
 
@@ -292,7 +296,7 @@ function close() {
       <p v-if="error" class="error msg" role="alert">{{ error }}</p>
 
       <div v-if="confirmRoll" class="confirm" role="alertdialog" aria-labelledby="confirm-title">
-        <p id="confirm-title"><strong>Flyt {{ form.name }} til {{ form.roll ? `rul ${form.roll}.` : 'intet rul' }} permanent?</strong></p>
+        <p id="confirm-title"><strong>Flyt {{ form.name }} til {{ form.roll ? rollName(form.roll) : 'intet rul' }} permanent?</strong></p>
         <p>Kunden tages af sin arbejdsseddel og skal placeres på en seddel i det nye rul.</p>
         <div class="row">
           <button type="button" class="btn btn-text" @click="confirmRoll = false">Annuller</button>
@@ -440,6 +444,10 @@ fieldset {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-2);
+}
+
+.start-day {
+  opacity: 0.7;
 }
 
 .chips {

@@ -81,7 +81,7 @@ async function reorder(date, ids) {
       <ul>
         <li v-for="s in data.unassigned" :key="s.sheet_id">
           <RouterLink :to="sheetLink(s)">{{ s.name }}</RouterLink>
-          <span class="muted small">Rul {{ s.roll }}. · {{ s.customers }} kunder</span>
+          <span class="muted small">{{ s.roll }}. rul · {{ s.customers }} kunder</span>
         </li>
       </ul>
     </section>

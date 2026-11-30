@@ -1,5 +1,5 @@
 <script setup>
-// Molekyle: brødkrummesti, fx "November › Rul 24. › Flauenskjold".
+// Molekyle: brødkrummesti, fx "November › 4. rul › Flauenskjold".
 // Hvert led har samme navn som overskriften på den side, det fører til.
 defineProps({
   items: { type: Array, required: true }, // [{ label, to }]. Det sidste led er siden selv og har intet link.

@@ -9,6 +9,7 @@ import { ChevronRight } from '@lucide/vue';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
 import { count, lastDayIso, monthName, periodFrom, periodQuery } from '../lib/months.js';
+import { ROLLS, rollName } from '../lib/rolls.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import ConfirmDialog from '../components/molecules/ConfirmDialog.vue';
 import CustomerRow from '../components/molecules/CustomerRow.vue';
@@ -154,7 +155,7 @@ function unskip(c) {
 }
 
 // ════════ Flyt permanent: én kunde eller hele byen (kræver bekræftelse) ════════
-const otherRolls = computed(() => [1, 6, 15, 24].filter((r) => r !== roll.value));
+const otherRolls = computed(() => ROLLS.filter((r) => r !== roll.value));
 const moving = ref(null);
 const movingTown = ref(null);
 
@@ -189,7 +190,7 @@ const monthEnd = computed(() => lastDayIso(period.value.year, period.value.month
 
 const crumbs = computed(() => [
   { label: month.value[0].toUpperCase() + month.value.slice(1), to: `/rul?${periodQuery(period.value)}` },
-  { label: `Rul ${roll.value}.`, to: `/rul/${roll.value}?${periodQuery(period.value)}` },
+  { label: `${roll.value}. rul`, to: `/rul/${roll.value}?${periodQuery(period.value)}` },
   { label: town.value },
 ]);
 </script>
@@ -206,7 +207,7 @@ const crumbs = computed(() => [
           <MoreMenu v-if="canEdit" :label="`Handlinger for ${town}`" :groups="townMenu" />
         </div>
         <p class="muted sub">
-          Rul {{ roll }}. · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
+          {{ roll }}. rul · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
           {{ count(data.sheets.length, 'arbejdsseddel', 'arbejdssedler') }}
         </p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -317,7 +318,7 @@ const crumbs = computed(() => [
         <label for="move-roll">Nyt rul</label>
         <select id="move-roll" v-model="moving.roll" required>
           <option value="" disabled>Vælg rul</option>
-          <option v-for="r in otherRolls" :key="r" :value="r">Rul {{ r }}.</option>
+          <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
         </select>
       </div>
     </ConfirmDialog>
@@ -331,14 +332,14 @@ const crumbs = computed(() => [
       @cancel="movingTown = null"
     >
       <p class="muted">
-        Alle kunder og arbejdssedler i {{ town }} i rul {{ roll }}. flytter permanent, også kunder, der ikke skal pudses i
+        Alle kunder og arbejdssedler i {{ town }} i {{ roll }}. rul flytter permanent, også kunder, der ikke skal pudses i
         {{ month }}. Rækkefølgen på sedlerne bliver bevaret.
       </p>
       <div class="field">
         <label for="town-roll">Nyt rul</label>
         <select id="town-roll" v-model="movingTown" required>
           <option value="" disabled>Vælg rul</option>
-          <option v-for="r in otherRolls" :key="r" :value="r">Rul {{ r }}.</option>
+          <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
         </select>
       </div>
     </ConfirmDialog>
