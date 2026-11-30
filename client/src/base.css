@@ -1,6 +1,6 @@
 /* Grundstil: Minimal Material med Pudserens farver (fra pudseren.dk).
    Farverne svarer til variablerne på siden "Pudseren design" i Figma.
-   Systemskrifter i stedet for webfonte: ingen ekstra filer at hente (se docs/kodestandard.md). */
+   Skriften er Figtree som i mockups v2. Den ligger som én fil i appen (se main.js). */
 :root {
   --accent: #094b65;
   --accent-dark: #06384b;
@@ -16,7 +16,7 @@
   --danger: #b3261e;
   --danger-container: #f9dedc;
   --radius: 16px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 *,
