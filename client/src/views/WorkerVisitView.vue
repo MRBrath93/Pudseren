@@ -1,19 +1,18 @@
 <script setup>
-// Side: Kunden (M2–M5 i Figma). Én kunde ad gangen med tre knapper (VisitActions):
+// Side: Kunden (M2, M2b, M3 og M5 i Figma). Én kunde ad gangen med tre knapper (VisitActions):
 //   Pudset       stor, nederst, hvor tommelfingeren er
 //   Ikke hjemme  serveren regner selv ud, hvad det betyder ud fra ude/inde
 //   Ikke muligt  åbner et ark med grunde, så chefen ved hvorfor uden at hun skal ringe
 // Efter en registrering går siden videre til næste kunde, og en besked med "Fortryd" står i 10 sekunder.
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronLeft } from '@lucide/vue';
-import { PhCheck, PhLock, PhMapPin } from '@phosphor-icons/vue';
-import { api } from '../api.js';
+import { PhCheck, PhKey, PhLock } from '@phosphor-icons/vue';
 import { RESULT_TEXT, useToday } from '../composables/useToday.js';
 import { workLabel } from '../lib/customers.js';
 import AppTag from '../components/atoms/AppTag.vue';
+import ProgressBar from '../components/atoms/ProgressBar.vue';
 import BottomSheet from '../components/molecules/BottomSheet.vue';
-import KeyCodeReveal from '../components/molecules/KeyCodeReveal.vue';
 import UndoToast from '../components/molecules/UndoToast.vue';
 import VisitActions from '../components/organisms/VisitActions.vue';
 
@@ -30,6 +29,12 @@ const after = computed(() => {
   const index = list.findIndex((s) => s.id === stop.value?.id);
   return list.slice(index + 1).find((s) => !s.visit_result) ?? null;
 });
+// Ligger næste kunde på en anden seddel, står sedlens navn med, fx "Næste: Flauenskjold 1 · Erik Nørgaard".
+const afterText = computed(() => {
+  if (!after.value) return '';
+  const who = `${after.value.name}, ${after.value.address}`;
+  return after.value.sheet.assignment_id === stop.value.sheet.assignment_id ? who : `${after.value.sheet.name} · ${who}`;
+});
 
 const busy = ref(false);
 const error = ref('');
@@ -38,6 +43,14 @@ const error = ref('');
 // Knapperne er låst et halvt sekund efter et tryk, så et hurtigt dobbelttryk ikke også registrerer næste kunde.
 const locked = ref(false);
 const undo = ref(null); // { stop, text }
+
+// "Camilla Holst er markeret som pudset" (M5 i Figma).
+function undoText(customer, result) {
+  // Det mest sandsynlige først: pudset.
+  if (result === 'pudset') return `${customer.name} er markeret som pudset`;
+  if (result === 'delvist') return `${customer.name}: ude pudset, inde mangler`;
+  return `${customer.name} er markeret som ikke muligt`;
+}
 
 async function register(action, reason = {}) {
   if (busy.value || locked.value) return;
@@ -48,9 +61,8 @@ async function register(action, reason = {}) {
   try {
     await today.register(current, action, reason);
     const saved = today.stops.value.find((s) => s.id === current.id);
-    undo.value = { stop: current, text: `${current.name}: ${RESULT_TEXT[saved?.visit_result] ?? 'registreret'}` };
+    undo.value = { stop: current, text: undoText(current, saved?.visit_result) };
     reasonOpen.value = false;
-    code.value = null;
     const next = today.next.value;
     router.replace(next ? `/dagens-rute/kunde/${next.id}` : '/dagens-rute');
   } catch (e) {
@@ -68,38 +80,35 @@ async function undoLast() {
   router.replace(`/dagens-rute/kunde/${registered.id}`);
 }
 
-// ════════ Ikke muligt: vælg en grund ════════
+// ════════ Ikke muligt: vælg en grund (M2b) ════════
+const REASONS = [
+  { value: 'ingen_adgang', title: 'Ingen adgang', text: 'Fx låst port eller bil foran indkørslen' },
+  { value: 'andet', title: 'Andet', text: '' },
+];
 const reasonOpen = ref(false);
-const reason = ref('');
+const reason = ref('ingen_adgang');
 const reasonText = ref('');
 
 function openReason() {
-  reason.value = '';
+  reason.value = 'ingen_adgang';
   reasonText.value = '';
   reasonOpen.value = true;
 }
 
 function submitReason() {
-  register('ikke_muligt', { reason: reason.value, ...(reason.value === 'andet' ? { reason_text: reasonText.value } : {}) });
+  const text = reasonText.value.trim();
+  register('ikke_muligt', { reason: reason.value, ...(text ? { reason_text: text } : {}) });
 }
 
-// ════════ Nøglekode ════════
-// Først et ark, der fortæller, at visningen logges. Koden vises i 20 sekunder og skjules så igen.
+// ════════ Nøglekode (M3) ════════
+// Først et ark, der fortæller, at visningen logges. Så åbner koden på sin egen side (M4).
+// confirmed sendes med i historikken, så siden med koden ved, at hun har bekræftet.
 const codeConfirm = ref(false);
-const code = ref(null);
 
-async function showCode() {
+function showCode() {
   codeConfirm.value = false;
-  error.value = '';
-  try {
-    code.value = await api.get(`/route/customers/${stop.value.id}/key-code`);
-  } catch (e) {
-    error.value = e.message;
-  }
+  router.push({ path: `/dagens-rute/kunde/${stop.value.id}/noeglekode`, state: { confirmed: true } });
 }
-
-// Skjul koden, hvis hun går videre til en anden kunde.
-watch(() => route.params.id, () => (code.value = null));
 
 const mapsLink = computed(() =>
   stop.value ? `https://maps.apple.com/?q=${encodeURIComponent(`${stop.value.address}, ${stop.value.postal_code} ${stop.value.city}`)}` : '',
@@ -113,29 +122,30 @@ const mapsLink = computed(() =>
   </p>
 
   <article v-else class="visit">
+    <div class="progress">
+      <ProgressBar :value="today.done.value" :max="today.total.value" :height="6" :label="`${today.done.value} af ${today.total.value} kunder er klaret`" />
+      <p class="muted small">{{ today.done.value }} af {{ today.total.value }} klaret</p>
+    </div>
+
     <RouterLink to="/dagens-rute" class="where">
       <ChevronLeft :size="16" aria-hidden="true" /> {{ stop.sheet.name }} · stop {{ stop.stop }} af {{ stop.stops }}
     </RouterLink>
 
     <h1>{{ stop.name }}</h1>
-    <a :href="mapsLink" class="address" target="_blank" rel="noopener">
-      <PhMapPin weight="duotone" :size="18" aria-hidden="true" /> {{ stop.address }}, {{ stop.postal_code }} {{ stop.city }}
-    </a>
+    <a :href="mapsLink" class="address" target="_blank" rel="noopener">{{ stop.address }}, {{ stop.postal_code }} {{ stop.city }}</a>
 
     <div class="chips">
-      <button v-if="stop.has_key_code && !code" class="key" type="button" @click="codeConfirm = true">
-        <PhLock weight="duotone" :size="16" aria-hidden="true" /> Vis nøglekode
+      <button v-if="stop.has_key_code" class="key" type="button" @click="codeConfirm = true">
+        <PhKey weight="duotone" :size="18" aria-hidden="true" /> Vis nøglekode
       </button>
-      <AppTag size="large">{{ workLabel(stop) }}</AppTag>
+      <AppTag size="large" :tone="stop.outside && stop.inside ? 'soft' : 'grey'">{{ workLabel(stop) }}</AppTag>
       <AppTag v-if="stop.visit_result" size="large" tone="done">
-        <template #icon><PhCheck weight="duotone" :size="14" aria-hidden="true" /></template>{{ RESULT_TEXT[stop.visit_result] }}
+        <template #icon><PhCheck weight="bold" :size="14" aria-hidden="true" /></template>{{ RESULT_TEXT[stop.visit_result] }}
       </AppTag>
     </div>
 
-    <KeyCodeReveal v-if="code" dark :key-code="code.keyCode" :key-location="code.keyLocation" @hide="code = null" />
-
     <p v-if="stop.notes" class="note">{{ stop.notes }}</p>
-    <p v-if="after" class="muted next">Næste: {{ after.name }}, {{ after.address }}</p>
+    <p v-if="after" class="muted next">Næste: {{ afterText }}</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <VisitActions
@@ -150,34 +160,66 @@ const mapsLink = computed(() =>
 
   <BottomSheet v-if="reasonOpen" :title="`Hvorfor kunne ${stop?.name} ikke tages?`" @close="reasonOpen = false">
     <form class="reasons" @submit.prevent="submitReason">
-      <label class="choice"><input v-model="reason" type="radio" value="ingen_adgang" /> Ingen adgang <span class="muted">fx låst port</span></label>
-      <label class="choice"><input v-model="reason" type="radio" value="andet" /> Andet</label>
-      <div v-if="reason === 'andet'" class="field">
-        <label for="reason-text">Skriv kort, hvad der skete</label>
-        <input id="reason-text" v-model="reasonText" maxlength="300" required />
+      <p class="muted small">Chefen får besked, så kunden kan placeres på en ny seddel.</p>
+      <label v-for="r in REASONS" :key="r.value" class="choice" :class="{ chosen: reason === r.value }">
+        <input v-model="reason" type="radio" name="reason" :value="r.value" />
+        <span>
+          <strong>{{ r.title }}</strong>
+          <span v-if="r.text" class="muted small">{{ r.text }}</span>
+        </span>
+      </label>
+      <!-- Ved "Andet" skal hun skrive, hvad der skete. Ellers er noten valgfri. -->
+      <div class="field">
+        <label for="reason-text" class="visually-hidden">Note til chefen</label>
+        <input
+          id="reason-text"
+          v-model="reasonText"
+          maxlength="300"
+          :required="reason === 'andet'"
+          :placeholder="reason === 'andet' ? 'Skriv kort, hvad der skete' : 'Note til chefen (valgfri)'"
+        />
       </div>
-      <button class="btn btn-primary btn-large" type="submit" :disabled="!reason || busy">Registrér som ikke muligt</button>
+      <button class="btn btn-large danger" type="submit" :disabled="busy">Registrér som ikke muligt</button>
     </form>
   </BottomSheet>
 
-  <BottomSheet v-if="codeConfirm" :title="`Vis nøglekoden til ${stop?.name}?`" @close="codeConfirm = false">
-    <p class="muted">Koden vises i 20 sekunder. Chefen kan se, hvem der har set den og hvornår.</p>
+  <BottomSheet v-if="codeConfirm" center :title="`Vis nøglekoden til ${stop?.name}?`" @close="codeConfirm = false">
+    <template #icon>
+      <span class="lock" aria-hidden="true"><PhLock weight="duotone" :size="28" /></span>
+    </template>
+    <p class="muted">Koden vises i 20 sekunder. Visningen bliver logget, så chefen kan se, hvem der har set den og hvornår.</p>
     <button class="btn btn-primary btn-large" type="button" @click="showCode">Vis nøglekode</button>
   </BottomSheet>
 </template>
 
 <style scoped>
+/* En kolonne, der fylder skærmen, så knapperne (margin-top: auto i VisitActions) står nederst. */
 .visit {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 16px;
-  min-height: calc(100dvh - 90px);
-  align-content: start;
+  min-height: calc(100dvh - 190px);
+}
+
+.visit > .progress,
+.visit > .actions {
+  align-self: stretch;
+}
+
+.progress p {
+  margin: 6px 0 0;
+}
+
+.small {
+  font-size: 0.85rem;
 }
 
 .where {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin-top: 8px;
   color: var(--accent);
   font-size: 0.9rem;
   font-weight: 600;
@@ -186,17 +228,18 @@ const mapsLink = computed(() =>
 
 /* Navnet står stort, så det kan læses i farten. */
 h1 {
-  font-size: clamp(2.5rem, 13vw, 3.5rem);
-  line-height: 1;
+  margin-top: -8px;
+  font-size: clamp(3rem, 16vw, 4.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
+/* Adressen åbner kortet på telefonen. Understreget, så den ligner et link. */
 .address {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   color: var(--accent);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  text-underline-offset: 3px;
 }
 
 .chips {
@@ -208,12 +251,13 @@ h1 {
 .key {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 40px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
+  background: #124b64;
+  background: linear-gradient(135deg in oklch, #246582, #013346);
   color: #fff;
   font: inherit;
   font-weight: 600;
@@ -230,6 +274,7 @@ h1 {
 
 .next {
   margin: 0;
+  font-size: 0.9rem;
 }
 
 .reasons {
@@ -237,24 +282,66 @@ h1 {
   gap: 12px;
 }
 
+.reasons p {
+  margin: 0;
+}
+
 .choice {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 16px;
+  gap: 14px;
+  min-height: 60px;
+  padding: 12px 16px;
   border: 1px solid var(--outline);
-  border-radius: 12px;
-  font-weight: 600;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.choice > span {
+  display: grid;
+}
+
+.choice.chosen {
+  border-color: var(--accent);
+  background: var(--accent-container);
 }
 
 .choice input {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   accent-color: var(--accent);
 }
 
-.choice .muted {
-  font-weight: 400;
+.reasons input:not([type]) {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  font: inherit;
+}
+
+/* Rød, fordi "ikke muligt" betyder, at kunden skal flyttes til en ny seddel. */
+.danger {
+  border: 0;
+  border-radius: 16px;
+  background: #b3261e;
+  color: #fff;
+}
+
+.danger:hover {
+  background: #8c1d18;
+}
+
+.lock {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #124b64;
+  background: linear-gradient(135deg in oklch, #246582, #013346);
+  color: #fff;
 }
 </style>
