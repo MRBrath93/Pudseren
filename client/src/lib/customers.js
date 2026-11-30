@@ -23,3 +23,10 @@ export function missingText(customer) {
   const last = parts.pop();
   return `Mangler ${parts.length ? `${parts.join(', ')} og ${last}` : last}`;
 }
+
+// Ude, Inde eller Ude + inde: samme tre mærker overalt (heuristisk evaluering, fund 12).
+// outside/inside er true, når kunden har en pris for det.
+export function workLabel(customer) {
+  if (customer.outside && customer.inside) return 'Ude + inde';
+  return customer.inside ? 'Inde' : 'Ude';
+}

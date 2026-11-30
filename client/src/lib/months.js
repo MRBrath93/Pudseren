@@ -62,3 +62,14 @@ export function weekNumber(iso) {
 export function todayIso(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE').format(now);
 }
+
+// Sidste dag i måneden som ÅÅÅÅ-MM-DD, fx 2026-11-30. Dag 0 i næste måned er sidste dag i denne.
+export function lastDayIso(year, month) {
+  const last = new Date(year, month, 0).getDate();
+  return `${year}-${String(month).padStart(2, '0')}-${last}`;
+}
+
+// "november" → "November"
+export function capitalize(text) {
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
+}

@@ -55,11 +55,8 @@ export function useToday() {
   return { sheets, loaded, error, stops, total, done, next, load, register, undo };
 }
 
-// Ude, Inde eller Ude + inde: samme tre mærker overalt (heuristisk evaluering, fund 12).
-export function workLabel(customer) {
-  if (customer.outside && customer.inside) return 'Ude + inde';
-  return customer.inside ? 'Inde' : 'Ude';
-}
+// workLabel ligger i lib/customers.js og bruges både her og hos chefen.
+export { workLabel } from '../lib/customers.js';
 
 // Hvad der blev registreret, med medarbejderens egne ord.
 export const RESULT_TEXT = {
