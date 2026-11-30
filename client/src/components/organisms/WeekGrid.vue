@@ -1,6 +1,9 @@
 <script setup>
 // Organisme: ugeskemaet (C10 i Figma). Medarbejderne som rækker og dagene som kolonner, ligesom chefen
 // fordeler arbejdet i dag. I dag er fremhævet, så chefen straks kan se, hvor ugen står (fund 33).
+// En seddel kan trækkes hen på en medarbejder og en dag. Siden (WeekView) holder styr på, hvilken
+// seddel der trækkes, og gemmer, når den slippes (drop).
+import { ref } from 'vue';
 import DaySheet from '../molecules/DaySheet.vue';
 
 const props = defineProps({
@@ -11,8 +14,18 @@ const props = defineProps({
   sheetLink: { type: Function, required: true }, // seddel → adressen til byens side
   canMove: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
+  dragging: { type: Boolean, default: false }, // en seddel trækkes lige nu
 });
-const emit = defineEmits(['reorder']);
+const emit = defineEmits(['reorder', 'drag', 'drop']);
+
+// Feltet, sedlen holdes over, så det kan fremhæves.
+const over = ref(null);
+const key = (workerId, day) => `${workerId}|${day}`;
+
+function onDrop(workerId, day) {
+  over.value = null;
+  emit('drop', workerId, day);
+}
 
 // Sedlerne for en medarbejder på en dag i den rækkefølge, chefen har valgt.
 function cell(workerId, day) {
@@ -27,11 +40,11 @@ function move(list, index, step) {
   emit('reorder', list[0].work_date, ids);
 }
 
-// "2026-11-23" → "Man. 23."
+// "2026-11-23" → "Man 23."
+const WEEKDAYS = ['Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør'];
 function dayLabel(iso) {
   const d = new Date(`${iso}T12:00:00`);
-  const weekday = d.toLocaleDateString('da-DK', { weekday: 'short' });
-  return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${d.getDate()}.`;
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()}.`;
 }
 </script>
 
@@ -40,21 +53,32 @@ function dayLabel(iso) {
     <table class="grid">
       <thead>
         <tr>
-          <th scope="col"><span class="visually-hidden">Medarbejder</span></th>
-          <th v-for="day in days" :key="day" scope="col" :class="{ today: day === today }">
-            {{ dayLabel(day) }}<span v-if="day === today" class="today-tag">I dag</span>
+          <th scope="col">Medarbejder</th>
+          <th v-for="day in days" :key="day" scope="col">
+            <span :class="{ today: day === today }"><template v-if="day === today">I dag · </template>{{ dayLabel(day) }}</span>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="w in workers" :key="w.id">
           <th scope="row">{{ w.name }}</th>
-          <td v-for="day in days" :key="day" :class="{ today: day === today }">
+          <td
+            v-for="day in days"
+            :key="day"
+            :class="{ target: dragging, over: over === key(w.id, day) }"
+            @dragover.prevent="over = key(w.id, day)"
+            @dragleave="over = over === key(w.id, day) ? null : over"
+            @drop.prevent="onDrop(w.id, day)"
+          >
+            <span v-if="!cell(w.id, day).length" class="empty" aria-label="Ingen sedler">–</span>
             <DaySheet
               v-for="(sheet, i) in cell(w.id, day)"
               :key="sheet.assignment_id"
+              :draggable="canMove && !busy"
+              @dragstart="emit('drag', sheet)"
+              @dragend="emit('drag', null)"
               :sheet="sheet"
-              :position="i + 1"
+              :position="cell(w.id, day).length > 1 ? i + 1 : 0"
               :to="sheetLink(sheet)"
               :can-move="canMove && cell(w.id, day).length > 1"
               :first="i === 0"
@@ -76,7 +100,7 @@ function dayLabel(iso) {
 
 .grid {
   width: 100%;
-  min-width: 860px;
+  min-width: 960px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -84,36 +108,52 @@ function dayLabel(iso) {
 
 th,
 td {
-  padding: 10px;
+  padding: 14px 8px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   text-align: left;
 }
 
 thead th {
-  font-size: 0.85rem;
+  padding: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--ink-2);
 }
 
+thead th:first-child,
 tbody th {
-  width: 140px;
-  font-size: 0.9rem;
+  width: 200px;
 }
 
+tbody th {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* I dag er fremhævet, så chefen straks kan se, hvor ugen står (fund 33). */
 .today {
-  background: var(--accent-container);
-}
-
-thead .today {
-  border-radius: 12px 12px 0 0;
-  color: var(--accent);
-}
-
-.today-tag {
   display: block;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--accent-container);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--outline);
+}
+
+/* Mens en seddel trækkes, viser felterne, at de kan tage imod den. */
+td.target {
+  outline: 1px dashed var(--outline);
+  outline-offset: -4px;
+}
+
+td.over {
+  background: var(--accent-container);
+  outline-color: var(--accent);
 }
 </style>

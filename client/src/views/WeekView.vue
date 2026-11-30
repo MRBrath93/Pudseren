@@ -1,12 +1,14 @@
 <script setup>
 // Side: Ugeoversigt (C10 i Figma). Viser kun det, chefen selv har tildelt: systemet foreslår ikke dage.
-// Sedler uden medarbejder og dag står under "Ikke tildelt" med et link til byen, hvor de kan tildeles.
+// Sedler uden medarbejder og dag står under "Ikke tildelt". Chefen trækker dem hen på en medarbejder
+// og en dag, eller trykker på dem og tildeler dem i byen. Sedler i skemaet kan også trækkes til en anden dag.
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
-import { addDays, mondayOf, periodQuery, todayIso, weekNumber } from '../lib/months.js';
-import PeriodNav from '../components/molecules/PeriodNav.vue';
+import { addDays, capitalize, dayRange, mondayOf, monthName, periodQuery, todayIso, weekNumber } from '../lib/months.js';
+import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
+import DaySheet from '../components/molecules/DaySheet.vue';
 import WeekGrid from '../components/organisms/WeekGrid.vue';
 
 const route = useRoute();
@@ -29,6 +31,19 @@ async function load() {
 }
 watch(from, load, { immediate: true });
 
+// "23.–27. november" (mandag til fredag) og brødkrummen tilbage til rullene i ugens måned.
+// Går ugen hen over et månedsskifte, står begge måneder med: "30. november – 4. december".
+const range = computed(() => {
+  const to = addDays(from.value, 4);
+  if (from.value.slice(5, 7) === to.slice(5, 7)) return dayRange(from.value, to);
+  const day = (iso) => `${Number(iso.slice(8))}. ${monthName(Number(iso.slice(5, 7)))}`;
+  return `${day(from.value)} – ${day(to)}`;
+});
+const crumbs = computed(() => {
+  const [year, month] = from.value.split('-').map(Number);
+  return [{ label: capitalize(monthName(month)), to: `/rul?${periodQuery({ year, month })}` }, { label: 'Ugeoversigt' }];
+});
+
 function goWeek(step) {
   router.push({ path: '/uge', query: { from: addDays(from.value, step * 7) } });
 }
@@ -37,6 +52,33 @@ function goWeek(step) {
 function sheetLink(sheet) {
   const [year, month] = sheet.work_date ? sheet.work_date.split('-').map(Number) : [sheet.year, sheet.month];
   return `/rul/${sheet.roll}/${encodeURIComponent(sheet.town)}?${periodQuery({ year, month })}`;
+}
+
+// ════════ Træk en seddel hen på en medarbejder og en dag ════════
+const dragged = ref(null);
+
+async function assignTo(workerId, date) {
+  const sheet = dragged.value;
+  dragged.value = null;
+  if (!sheet || (sheet.worker_id === workerId && sheet.work_date === date)) return;
+  // Måneden, sedlen hører til: dagen, den har nu, eller den måned, den mangler dag i.
+  const [year, month] = sheet.work_date ? sheet.work_date.split('-').map(Number) : [sheet.year, sheet.month];
+  // Sedlen lægges sidst på dagen. Rækkefølgen kan rettes bagefter med pilene.
+  const dayOrder = data.value.sheets.filter((s) => s.worker_id === workerId && s.work_date === date).length + 1;
+  busy.value = true;
+  error.value = '';
+  try {
+    await api.put(`/rolls/${sheet.roll}/sheets/${sheet.sheet_id}/assignment?${periodQuery({ year, month })}`, {
+      worker_id: workerId,
+      work_date: date,
+      day_order: dayOrder,
+    });
+    await load();
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+  }
 }
 
 // Rækkefølgen på en dag er den, medarbejderen ser på telefonen.
@@ -55,11 +97,20 @@ async function reorder(date, ids) {
 
 <template>
   <div class="page">
-    <PeriodNav :label="`Uge ${weekNumber(from)}`" unit="uge" @step="goWeek" />
-    <h1>Ugeoversigt.</h1>
-    <p class="muted sub">
-      Kun det, du selv har tildelt. Systemet foreslår ikke dage. Rækkefølgen på en dag er den, medarbejderen ser på telefonen.
-    </p>
+    <!-- Blå top som på Kunder-siden (C10 i Figma). -->
+    <header class="top">
+      <div>
+        <BreadCrumbs :items="crumbs" class="crumbs" />
+        <h1>Uge {{ weekNumber(from) }}</h1>
+        <p class="sub">
+          {{ range }} · kun det, du selv har tildelt. Systemet foreslår ikke dage.
+        </p>
+      </div>
+      <nav class="weeks" aria-label="Skift uge">
+        <button type="button" @click="goWeek(-1)">‹ Uge {{ weekNumber(addDays(from, -7)) }}</button>
+        <button type="button" @click="goWeek(1)">Uge {{ weekNumber(addDays(from, 7)) }} ›</button>
+      </nav>
+    </header>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -72,16 +123,25 @@ async function reorder(date, ids) {
       :sheet-link="sheetLink"
       :can-move="!auth.isDemo.value"
       :busy="busy"
+      :dragging="Boolean(dragged)"
       @reorder="reorder"
+      @drag="(sheet) => (dragged = sheet)"
+      @drop="assignTo"
     />
 
     <section v-if="data?.unassigned.length" class="unassigned" aria-labelledby="unassigned-title">
       <h2 id="unassigned-title">Ikke tildelt · {{ data.unassigned.length }}</h2>
-      <p class="muted small">Sedler, der mangler medarbejder og dag. Tryk for at tildele dem.</p>
+      <p class="muted small">Træk en seddel over på en medarbejder og en dag. Du kan også trykke på den og tildele den i byen.</p>
       <ul>
         <li v-for="s in data.unassigned" :key="s.sheet_id">
-          <RouterLink :to="sheetLink(s)">{{ s.name }}</RouterLink>
-          <span class="muted small">{{ s.roll }}. rul · {{ s.customers }} kunder</span>
+          <DaySheet
+            :sheet="s"
+            :to="sheetLink(s)"
+            unassigned
+            :draggable="!auth.isDemo.value && !busy"
+            @dragstart="dragged = s"
+            @dragend="dragged = null"
+          />
         </li>
       </ul>
     </section>
@@ -89,9 +149,62 @@ async function reorder(date, ids) {
 </template>
 
 <style scoped>
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: -16px -24px 32px;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: #124b64;
+  background: linear-gradient(135deg in oklch, #246582, #013346);
+  color: #fff;
+}
+
+.top h1 {
+  font-size: clamp(2.5rem, 4vw, 3rem);
+  letter-spacing: -0.02em;
+}
+
+.crumbs {
+  margin-bottom: 8px;
+}
+
+.crumbs :deep(a),
+.crumbs :deep(span) {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.crumbs :deep([aria-current]) {
+  color: #fff;
+  font-weight: 600;
+}
+
 .sub {
-  margin: 8px 0 32px;
-  max-width: 640px;
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 0.8);
+}
+
+.weeks {
+  display: flex;
+  gap: 8px;
+}
+
+.weeks button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.weeks button:hover {
+  background: rgb(255 255 255 / 0.15);
 }
 
 .small {
@@ -99,35 +212,24 @@ async function reorder(date, ids) {
 }
 
 .unassigned {
-  margin-top: 32px;
-  padding: 20px;
-  border-radius: var(--radius);
-  background: #fdf0e6;
+  margin-top: 40px;
 }
 
 .unassigned h2 {
   font-size: 1.125rem;
-  color: #8a3d06;
+  font-weight: 600;
+}
+
+.unassigned p {
+  margin: 4px 0 16px;
 }
 
 .unassigned ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.unassigned li {
-  display: grid;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.unassigned a {
-  font-weight: 700;
-  color: var(--accent);
 }
 </style>
