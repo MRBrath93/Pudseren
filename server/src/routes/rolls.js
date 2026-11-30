@@ -18,13 +18,15 @@
 //   POST   /:roll/approve                    Godkend rullet. Først da kan medarbejderne se sedlerne. Send {} som JSON.
 //
 // "By" er kundens bystednavn, fx Flauenskjold, eller postbyen, hvis bystednavnet er tomt.
+// Rullene hedder 1., 2., 3. og 4. rul (:roll er nummeret). De kører i den rækkefølge hver måned,
+// og måneden deles ligeligt mellem dem (rollDays i lib/rolls.js).
 //
 // ════════ Sådan hænger det sammen ════════
 // I dag sorterer chefen papkortene i bunker efter rul og by og skriver en arbejdsseddel til hver medarbejder.
 // Systemet gør det samme i fire trin:
 //
 //   1. Hvem skal pudses? En kunde skal pudses i et rul, når kunden er aktiv, har rullet på kortet,
-//      og måneden står på kortet (fx rul 24. og november). Det står i DUE_CUSTOMERS.
+//      og måneden står på kortet (fx 4. rul og november). Det står i DUE_CUSTOMERS.
 //   2. Arbejdssedler. Chefen samler kunderne i en by på en seddel, fx "Flauenskjold 1", i den rækkefølge,
 //      de skal pudses. Sedlen huskes, så næste gang rullet kommer, ligger kunderne allerede på den,
 //      og chefen skal ikke sortere kortene igen. Det er kernen i løsningen.
@@ -41,7 +43,8 @@ import { z } from 'zod';
 import { requireRole } from '../middleware/auth.js';
 import { isoDate, lastDayOfMonth, rollDays } from '../lib/rolls.js';
 
-const rollSchema = z.coerce.number().int().min(1).max(31);
+// Rullene hedder 1., 2., 3. og 4. rul. Der er plads til flere, hvis chefen får brug for det.
+const rollSchema = z.coerce.number().int().min(1).max(9);
 const idSchema = z.coerce.number().int().positive();
 const periodSchema = z.object({
   year: z.coerce.number().int().min(2020).max(2100),
@@ -183,12 +186,16 @@ export function rollsRouter({ pool }) {
     return rows;
   }
 
-  // De rul, der er i brug lige nu. Bruges til at regne ud, hvornår et rul slutter.
-  async function rollsInUse() {
-    const { rows } = await pool.query(
-      "SELECT DISTINCT roll FROM customers WHERE status = 'aktiv' AND roll IS NOT NULL ORDER BY roll",
-    );
-    return rows.map((r) => r.roll);
+  // Hvor mange rul chefen kører: det højeste rulnummer, en kunde har. Måneden deles mellem dem.
+  async function rollCount() {
+    const { rows } = await pool.query("SELECT MAX(roll) AS count FROM customers WHERE status = 'aktiv'");
+    return rows[0].count ?? 1;
+  }
+
+  // Fra- og til-dato for rullet i måneden som tekst, fx 2026-11-23 og 2026-11-30.
+  function rollDates(roll, count, year, month) {
+    const days = rollDays(roll, count, year, month);
+    return { from: isoDate(year, month, days.from), to: isoDate(year, month, days.to) };
   }
 
   // Finder rullet i måneden. Findes det ikke endnu, oprettes det. Det sker først, når chefen ændrer noget i det.
@@ -252,7 +259,7 @@ export function rollsRouter({ pool }) {
   // Rullene i måneden, som kort på dashboardet.
   router.get('/', async (req, res) => {
     const { year, month } = periodSchema.parse(req.query);
-    const [customers, inUse] = await Promise.all([dueCustomers(year, month), rollsInUse()]);
+    const [customers, count] = await Promise.all([dueCustomers(year, month), rollCount()]);
 
     const byRoll = new Map();
     for (const c of customers) {
@@ -264,11 +271,9 @@ export function rollsRouter({ pool }) {
     for (const [roll, list] of byRoll) {
       const summary = summarize(list);
       const approvedAt = list[0].approved_at;
-      const days = rollDays(roll, inUse, year, month);
       rolls.push({
         roll,
-        from: isoDate(year, month, days.from),
-        to: isoDate(year, month, days.to),
+        ...rollDates(roll, count, year, month),
         approved_at: approvedAt,
         status: statusFor(summary, approvedAt),
         customers: summary.customers,
@@ -369,7 +374,7 @@ export function rollsRouter({ pool }) {
   router.get('/:roll', async (req, res) => {
     const roll = rollSchema.parse(req.params.roll);
     const { year, month } = periodSchema.parse(req.query);
-    const [customers, inUse] = await Promise.all([dueCustomers(year, month, roll), rollsInUse()]);
+    const [customers, count] = await Promise.all([dueCustomers(year, month, roll), rollCount()]);
     if (customers.length === 0) return res.status(404).json({ error: 'Ingen kunder i dette rul i måneden.' });
 
     // Postnummer → byer. Hver by har sine egne tal, så kortene kan vise fx "4 af 7 på arbejdssedler".
@@ -395,13 +400,11 @@ export function rollsRouter({ pool }) {
 
     const summary = summarize(customers);
     const approvedAt = customers[0].approved_at;
-    const days = rollDays(roll, inUse, year, month);
     res.json({
       roll,
       year,
       month,
-      from: isoDate(year, month, days.from),
-      to: isoDate(year, month, days.to),
+      ...rollDates(roll, count, year, month),
       approved_at: approvedAt,
       status: statusFor(summary, approvedAt),
       customers: summary.customers,

@@ -2,13 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { isoDate, lastDayOfMonth, rollDays, todayInDenmark } from '../src/lib/rolls.js';
 
 describe('rul', () => {
-  it('slutter dagen før det næste rul', () => {
-    expect(rollDays(15, [1, 6, 15, 24], 2026, 11)).toEqual({ from: 15, to: 23 });
+  it('deler november ligeligt mellem fire rul', () => {
+    expect([1, 2, 3, 4].map((r) => rollDays(r, 4, 2026, 11))).toEqual([
+      { from: 1, to: 7 },
+      { from: 8, to: 15 },
+      { from: 16, to: 22 },
+      { from: 23, to: 30 },
+    ]);
   });
 
-  it('slutter ved månedens udgang, når det er det sidste rul', () => {
-    expect(rollDays(24, [1, 6, 15, 24], 2026, 11)).toEqual({ from: 24, to: 30 });
-    expect(rollDays(24, [1, 6, 15, 24], 2026, 12)).toEqual({ from: 24, to: 31 });
+  it('starter altid den 1. og slutter altid den sidste dag i måneden', () => {
+    for (const [year, month] of [[2026, 2], [2028, 2], [2026, 12]]) {
+      expect(rollDays(1, 4, year, month).from).toBe(1);
+      expect(rollDays(4, 4, year, month).to).toBe(lastDayOfMonth(year, month));
+    }
+  });
+
+  it('giver rullene næsten lige mange dage, højst én dags forskel', () => {
+    const lengths = [1, 2, 3, 4].map((r) => {
+      const { from, to } = rollDays(r, 4, 2026, 12);
+      return to - from + 1;
+    });
+    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(1);
   });
 
   it('kender februar i skudår', () => {

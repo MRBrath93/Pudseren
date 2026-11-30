@@ -14,12 +14,13 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const today = todayInDenmark();
 const [year, month] = today.split('-').map(Number);
 const period = `year=${year}&month=${month}`;
+const monthText = today.slice(0, 7); // fx 2026-11
 
 const base = {
   address: 'Testvej 1',
   postal_code: '9330',
   city: 'Dronninglund',
-  roll: 24,
+  roll: 4,
   months: [month],
   price_outside: 300,
 };
@@ -81,7 +82,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
   // Lægger Flauenskjold-kunderne på en seddel og returnerer sedlens id.
   async function makeSheet(agent, names = ['Anne', 'Bo', 'Cecilie']) {
     const res = await agent
-      .post('/api/rolls/24/sheets')
+      .post('/api/rolls/4/sheets')
       .send({ town: 'Flauenskjold', customer_ids: names.map((n) => ids[n]) })
       .expect(201);
     return res.body.sheet_id;
@@ -91,7 +92,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     const agent = chefAgent;
     const res = await agent.get(`/api/rolls?${period}`).expect(200);
     expect(res.body.rolls).toHaveLength(1);
-    expect(res.body.rolls[0]).toMatchObject({ roll: 24, customers: 4, unplaced: 4, status: 'ikke_klar' });
+    expect(res.body.rolls[0]).toMatchObject({ roll: 4, customers: 4, unplaced: 4, status: 'ikke_klar' });
     expect(res.body.rolls[0].problems).toEqual(
       expect.arrayContaining([
         { type: 'uden_seddel', town: 'Flauenskjold', count: 3 },
@@ -102,7 +103,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
 
   it('deler rullet op i postnumre og byer', async () => {
     const agent = chefAgent;
-    const res = await agent.get(`/api/rolls/24?${period}`).expect(200);
+    const res = await agent.get(`/api/rolls/4?${period}`).expect(200);
     const towns = res.body.postal_codes[0].towns.map((t) => t.town).sort();
     expect(res.body.postal_codes[0].postal_code).toBe('9330');
     expect(towns).toEqual(['Dronninglund', 'Flauenskjold']);
@@ -111,7 +112,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
   it('opretter en seddel med nummer og rækkefølge', async () => {
     const agent = chefAgent;
     await makeSheet(agent, ['Bo', 'Anne']);
-    const res = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    const res = await agent.get(`/api/rolls/4/towns/Flauenskjold?${period}`).expect(200);
     expect(res.body.sheets[0].name).toBe('Flauenskjold 1');
     expect(res.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Bo', 'Anne']);
     expect(res.body.unplaced.map((c) => c.name)).toEqual(['Cecilie']);
@@ -129,22 +130,22 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
   it('tager kunden af sedlen, når rullet ændres', async () => {
     const agent = chefAgent;
     await makeSheet(agent, ['Anne']);
-    await agent.put(`/api/customers/${ids.Anne}`).send({ ...base, name: 'Anne', district: 'Flauenskjold', roll: 6 }).expect(200);
+    await agent.put(`/api/customers/${ids.Anne}`).send({ ...base, name: 'Anne', district: 'Flauenskjold', roll: 2 }).expect(200);
     const { rowCount } = await pool.query('SELECT 1 FROM work_sheet_customers WHERE customer_id = $1', [ids.Anne]);
     expect(rowCount).toBe(0);
   });
 
   it('springer en kunde over i måneden og kan fortryde det', async () => {
     const agent = chefAgent;
-    await agent.post(`/api/rolls/24/skips?${period}`).send({ customer_id: ids.Anne }).expect(204);
-    let town = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    await agent.post(`/api/rolls/4/skips?${period}`).send({ customer_id: ids.Anne }).expect(204);
+    let town = await agent.get(`/api/rolls/4/towns/Flauenskjold?${period}`).expect(200);
     expect(town.body.unplaced.map((c) => c.name)).not.toContain('Anne');
     expect(town.body.skipped.map((c) => c.name)).toEqual(['Anne']);
     const rolls = await agent.get(`/api/rolls?${period}`).expect(200);
     expect(rolls.body.rolls[0].customers).toBe(3);
 
-    await agent.delete(`/api/rolls/24/skips/${ids.Anne}?${period}`).expect(204);
-    town = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    await agent.delete(`/api/rolls/4/skips/${ids.Anne}?${period}`).expect(204);
+    town = await agent.get(`/api/rolls/4/towns/Flauenskjold?${period}`).expect(200);
     expect(town.body.skipped).toEqual([]);
     expect(town.body.unplaced.map((c) => c.name)).toContain('Anne');
   });
@@ -152,16 +153,16 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
   it('flytter hele byen med sedler til et andet rul', async () => {
     const agent = chefAgent;
     await makeSheet(agent, ['Anne', 'Bo']);
-    const res = await agent.post('/api/rolls/24/towns/Flauenskjold/move').send({ to_roll: 6 }).expect(200);
+    const res = await agent.post('/api/rolls/4/towns/Flauenskjold/move').send({ to_roll: 2 }).expect(200);
     expect(res.body.moved).toBe(3);
 
     const { rows } = await pool.query("SELECT roll, number FROM work_sheets WHERE district = 'Flauenskjold'");
-    expect(rows).toEqual([{ roll: 6, number: 1 }]);
-    const town = await agent.get(`/api/rolls/6/towns/Flauenskjold?${period}`).expect(200);
+    expect(rows).toEqual([{ roll: 2, number: 1 }]);
+    const town = await agent.get(`/api/rolls/2/towns/Flauenskjold?${period}`).expect(200);
     expect(town.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Anne', 'Bo']);
     expect(town.body.unplaced.map((c) => c.name)).toEqual(['Cecilie']);
     const dorte = await pool.query('SELECT roll FROM customers WHERE id = $1', [ids.Dorte]);
-    expect(dorte.rows[0].roll).toBe(24);
+    expect(dorte.rows[0].roll).toBe(4);
   });
 
   it('viser sedler uden medarbejder og dag under Ikke tildelt i ugen', async () => {
@@ -173,7 +174,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
 
   it('afviser kunder fra en anden by', async () => {
     const agent = chefAgent;
-    await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Dorte] }).expect(400);
+    await agent.post('/api/rolls/4/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Dorte] }).expect(400);
   });
 
   it('ændrer rækkefølgen', async () => {
@@ -181,23 +182,30 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     const sheetId = await makeSheet(agent);
     await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Cecilie, ids.Anne, ids.Bo] }).expect(204);
     await agent.put(`/api/rolls/sheets/${sheetId}/order`).send({ customer_ids: [ids.Anne] }).expect(400);
-    const res = await agent.get(`/api/rolls/24/towns/Flauenskjold?${period}`).expect(200);
+    const res = await agent.get(`/api/rolls/4/towns/Flauenskjold?${period}`).expect(200);
     expect(res.body.sheets[0].customer_list.map((c) => c.name)).toEqual(['Cecilie', 'Anne', 'Bo']);
   });
 
   it('kan ikke godkende, før alle kunder er på en seddel med medarbejder og dag', async () => {
     const agent = chefAgent;
     const sheetId = await makeSheet(agent);
-    const res = await agent.post(`/api/rolls/24/approve?${period}`).send({}).expect(409);
+    const res = await agent.post(`/api/rolls/4/approve?${period}`).send({}).expect(409);
     expect(res.body.problems.map((p) => p.type).sort()).toEqual(['mangler_tildeling', 'uden_seddel']);
     expect(sheetId).toBeGreaterThan(0);
+  });
+
+  it('giver rullet datoer, så måneden deles ligeligt mellem rullene', async () => {
+    // I testen er 4. rul det højeste, så det er sidste rul og slutter den sidste dag i måneden.
+    const res = await chefAgent.get(`/api/rolls?${period}`).expect(200);
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    expect(res.body.rolls[0].to).toBe(`${monthText}-${lastDay}`);
   });
 
   it('afviser en dag uden for måneden', async () => {
     const agent = chefAgent;
     const sheetId = await makeSheet(agent);
     await agent
-      .put(`/api/rolls/24/sheets/${sheetId}/assignment?${period}`)
+      .put(`/api/rolls/4/sheets/${sheetId}/assignment?${period}`)
       .send({ worker_id: lars.id, work_date: `${year + 1}-01-01` })
       .expect(400);
   });
@@ -208,14 +216,14 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     beforeEach(async () => {
       const agent = chefAgent;
       const sheetId = await makeSheet(agent);
-      const dorte = await agent.post('/api/rolls/24/sheets').send({ town: 'Dronninglund', customer_ids: [ids.Dorte] }).expect(201);
+      const dorte = await agent.post('/api/rolls/4/sheets').send({ town: 'Dronninglund', customer_ids: [ids.Dorte] }).expect(201);
       for (const id of [sheetId, dorte.body.sheet_id]) {
         await agent
-          .put(`/api/rolls/24/sheets/${id}/assignment?${period}`)
+          .put(`/api/rolls/4/sheets/${id}/assignment?${period}`)
           .send({ worker_id: lars.id, work_date: today, day_order: id === sheetId ? 1 : 2 })
           .expect(204);
       }
-      await agent.post(`/api/rolls/24/approve?${period}`).send({}).expect(204);
+      await agent.post(`/api/rolls/4/approve?${period}`).send({}).expect(204);
       const { rows } = await pool.query('SELECT id FROM sheet_assignments WHERE sheet_id = $1', [sheetId]);
       assignmentId = rows[0].id;
     });
@@ -323,7 +331,7 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
   it('medarbejderen ser intet, før rullet er godkendt', async () => {
     const agent = chefAgent;
     const sheetId = await makeSheet(agent);
-    await agent.put(`/api/rolls/24/sheets/${sheetId}/assignment?${period}`).send({ worker_id: lars.id, work_date: today }).expect(204);
+    await agent.put(`/api/rolls/4/sheets/${sheetId}/assignment?${period}`).send({ worker_id: lars.id, work_date: today }).expect(204);
     const larsAgent = await loginAs(app, lars);
     const res = await larsAgent.get('/api/route/today').expect(200);
     expect(res.body.sheets).toEqual([]);
@@ -333,6 +341,6 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     const demo = await createUser(pool, { name: 'Demo', email: 'demo@eksempel.dk', role: 'demo' });
     const agent = await loginAs(app, demo);
     await agent.get(`/api/rolls?${period}`).expect(200);
-    await agent.post('/api/rolls/24/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Anne] }).expect(403);
+    await agent.post('/api/rolls/4/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Anne] }).expect(403);
   });
 });

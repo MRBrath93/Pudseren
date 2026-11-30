@@ -1,17 +1,19 @@
-// Hjælpefunktioner til rul. Et rul hedder efter den dag i måneden, det starter, fx "rul 24.".
-// Rullet varer, til det næste rul starter, eller til måneden slutter.
+// Hjælpefunktioner til rul. Rullene hedder 1., 2., 3. og 4. rul og kører i den rækkefølge hver måned.
+// Måneden deles ligeligt mellem rullene: 1. rul starter den 1., og sidste rul slutter den sidste dag.
 
 // Sidste dag i måneden. Dag 0 i næste måned er sidste dag i denne.
 export function lastDayOfMonth(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-// Fra- og til-dag for et rul i en måned, ud fra de rul, der er i brug, fx [1, 6, 15, 24].
-// Rul 24. i november giver { from: 24, to: 30 }.
-export function rollDays(roll, rollsInUse, year, month) {
-  const later = rollsInUse.filter((r) => r > roll).sort((a, b) => a - b);
-  const to = later.length ? later[0] - 1 : lastDayOfMonth(year, month);
-  return { from: roll, to };
+// Fra- og til-dag for et rul, når måneden deles ligeligt mellem et antal rul.
+// Hvert rul starter ved sin andel af måneden (rundet ned), og slutter dagen før det næste starter.
+// November (30 dage) med 4 rul: 1.–7., 8.–15., 16.–22. og 23.–30.
+export function rollDays(roll, rollCount, year, month) {
+  const days = lastDayOfMonth(year, month);
+  const startOf = (n) => 1 + Math.floor(((n - 1) * days) / rollCount);
+  const to = roll >= rollCount ? days : startOf(roll + 1) - 1;
+  return { from: startOf(roll), to };
 }
 
 // Dato som tekst i formatet ÅÅÅÅ-MM-DD, som databasen og browseren bruger.
