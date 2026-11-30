@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)('demobruger', () => {
       address: 'Testvej 1',
       postal_code: '9330',
       city: 'Dronninglund',
-      roll: 24,
+      roll: 4,
       months: [11],
       price_outside: 300,
       key_code: '4719',

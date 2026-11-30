@@ -24,12 +24,12 @@ const LAST = ['Jensen', 'Nielsen', 'Hansen', 'Pedersen', 'Andersen', 'Christense
 
 // Område → rul, postnummer, postby, evt. bystednavn og veje. Antallet giver 80 i alt.
 const AREAS = [
-  { count: 24, roll: 24, postal: '9330', city: 'Dronninglund', roads: ['Stationsvej', 'Bytoften', 'Porsevej', 'Idskovvej', 'Otto Banners Vej', 'Voergårdsvej', 'Gl. Kirkvej'] },
-  { count: 10, roll: 24, postal: '9330', city: 'Dronninglund', district: 'Flauenskjold', roads: ['Agerstedvej', 'Thorup Hedevej', 'Flauenskjoldvej'] },
+  { count: 24, roll: 4, postal: '9330', city: 'Dronninglund', roads: ['Stationsvej', 'Bytoften', 'Porsevej', 'Idskovvej', 'Otto Banners Vej', 'Voergårdsvej', 'Gl. Kirkvej'] },
+  { count: 10, roll: 4, postal: '9330', city: 'Dronninglund', district: 'Flauenskjold', roads: ['Agerstedvej', 'Thorup Hedevej', 'Flauenskjoldvej'] },
   { count: 10, roll: 1, postal: '9330', city: 'Dronninglund', district: 'Agersted', roads: ['Agersted Byvej', 'Kærvej', 'Hedevej'] },
-  { count: 16, roll: 15, postal: '9320', city: 'Hjallerup', roads: ['Hjallerupvej', 'Lyngdrupvej', 'Brøndlundvej', 'Sæbyvej', 'Lembvej'] },
-  { count: 8, roll: 15, postal: '9320', city: 'Hjallerup', district: 'Klokkerholm', roads: ['Hollenstedvej', 'Ravnstrupvej', 'Klokkerholmvej'] },
-  { count: 12, roll: 6, postal: '9340', city: 'Asaa', roads: ['Havnegade', 'Strandvejen', 'Asaa Kirkevej', 'Vestergade'] },
+  { count: 16, roll: 3, postal: '9320', city: 'Hjallerup', roads: ['Hjallerupvej', 'Lyngdrupvej', 'Brøndlundvej', 'Sæbyvej', 'Lembvej'] },
+  { count: 8, roll: 3, postal: '9320', city: 'Hjallerup', district: 'Klokkerholm', roads: ['Hollenstedvej', 'Ravnstrupvej', 'Klokkerholmvej'] },
+  { count: 12, roll: 2, postal: '9340', city: 'Asaa', roads: ['Havnegade', 'Strandvejen', 'Asaa Kirkevej', 'Vestergade'] },
 ];
 
 // Måneder. 85 % af kunderne pudses hver måned, ligesom hos firmaet i dag.

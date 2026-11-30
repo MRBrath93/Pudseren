@@ -68,12 +68,12 @@ const CUSTOMERS = [
   { name: 'Kaj Holst', address: 'Lundgårdsvej 10', postal: '9340', city: 'Asaa', weeks: 6, dueIn: 9 },
 ];
 
-// Rul efter område, som chefen kører dem: Dronninglund i rul 24., Flauenskjold i rul 15.,
-// Hjallerup i rul 6., Klokkerholm i rul 15. og Asaa i rul 1.
+// Rul efter område, som chefen kører dem: Dronninglund i 4. rul, Flauenskjold og Klokkerholm i 3. rul,
+// Hjallerup i 2. rul og Asaa i 1. rul.
 function rollFor(c) {
   if (c.dueIn === null) return null;
-  if (c.district === 'Flauenskjold' || c.district === 'Klokkerholm') return 15;
-  return { 9330: 24, 9320: 6, 9340: 1 }[c.postal];
+  if (c.district === 'Flauenskjold' || c.district === 'Klokkerholm') return 3;
+  return { 9330: 4, 9320: 2, 9340: 1 }[c.postal];
 }
 
 // Månederne. 85 % af kunderne pudses hver måned, ligesom hos firmaet i dag.

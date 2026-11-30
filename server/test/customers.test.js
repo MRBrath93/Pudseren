@@ -14,7 +14,7 @@ const customer = {
   postal_code: '9330',
   city: 'Dronninglund',
   district: 'Flauenskjold',
-  roll: 24,
+  roll: 4,
   months: [3, 6, 11],
   price_outside: 350,
   price_inside: null,
@@ -59,7 +59,7 @@ describe.skipIf(!databaseUrl)('kunder', () => {
     expect(res.body.customer).toMatchObject({
       name: 'Testkunde',
       district: 'Flauenskjold',
-      roll: 24,
+      roll: 4,
       months: [3, 6, 11],
       price_outside: 350,
       price_inside: null,
@@ -90,9 +90,9 @@ describe.skipIf(!databaseUrl)('kunder', () => {
   it('filtrerer på rul', async () => {
     const agent = await loginAs(app, chef);
     await agent.post('/api/customers').send(customer).expect(201);
-    await agent.post('/api/customers').send({ ...customer, name: 'Rul 6', roll: 6 }).expect(201);
-    const res = await agent.get('/api/customers?roll=6').expect(200);
-    expect(res.body.customers.map((c) => c.name)).toEqual(['Rul 6']);
+    await agent.post('/api/customers').send({ ...customer, name: 'I 2. rul', roll: 2 }).expect(201);
+    const res = await agent.get('/api/customers?roll=2').expect(200);
+    expect(res.body.customers.map((c) => c.name)).toEqual(['I 2. rul']);
   });
 
   it('gemmer nøglekoden krypteret og sender den aldrig med i listen', async () => {
@@ -145,8 +145,8 @@ describe.skipIf(!databaseUrl)('kunder', () => {
     const agent = await loginAs(app, chef);
     const { body } = await agent.post('/api/customers').send(customer).expect(201);
     const { key_code, key_location, ...withoutKeyCode } = customer;
-    const res = await agent.put(`/api/customers/${body.customer.id}`).send({ ...withoutKeyCode, roll: 6 }).expect(200);
-    expect(res.body.customer.roll).toBe(6);
+    const res = await agent.put(`/api/customers/${body.customer.id}`).send({ ...withoutKeyCode, roll: 2 }).expect(200);
+    expect(res.body.customer.roll).toBe(2);
     expect(res.body.customer.name).toBe('Testkunde');
     expect(res.body.customer.has_key_code).toBe(true);
   });
