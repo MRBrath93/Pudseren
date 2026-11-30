@@ -2,51 +2,12 @@
 // Brug: npm run user:create
 import readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
+import { askHidden } from './ask-hidden.js';
 import { createPool } from '../src/db.js';
 import { hashPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../src/lib/password.js';
 
 // demo: kan se chefens sider uden to-faktor, men ikke ændre noget eller se nøglekoder.
 const ROLES = ['medarbejder', 'chef', 'demo'];
-
-// Spørger om en adgangskode uden at vise den på skærmen.
-// Terminalen sættes i "raw mode", så vi selv modtager hvert tastetryk og intet bliver vist.
-function askHidden(question) {
-  return new Promise((resolve) => {
-    stdout.write(question);
-    stdin.setRawMode(true);
-    stdin.setEncoding('utf8');
-    stdin.resume();
-
-    let value = '';
-    const stop = () => {
-      stdin.off('data', onData);
-      stdin.setRawMode(false);
-      stdin.pause();
-      stdout.write('\n');
-    };
-
-    function onData(chunk) {
-      for (const char of chunk) {
-        // Det mest sandsynlige først: et almindeligt tegn.
-        if (char >= ' ' && char !== '\u007f') {
-          value += char;
-        } else if (char === '\r' || char === '\n') {
-          stop();
-          resolve(value);
-          return;
-        } else if (char === '\u007f' || char === '\b') {
-          value = value.slice(0, -1);
-        } else if (char === '\u0003') {
-          // Ctrl+C
-          stop();
-          process.exit(130);
-        }
-      }
-    }
-
-    stdin.on('data', onData);
-  });
-}
 
 const rl = readline.createInterface({ input: stdin, output: stdout });
 let rlClosed = false;

@@ -11,6 +11,7 @@
     "db:seed": "node --env-file-if-exists=.env scripts/seed.js",
     "db:testkunder": "node --env-file-if-exists=.env scripts/test-customers.js",
     "user:create": "node --env-file-if-exists=.env scripts/create-user.js",
+    "user:password": "node --env-file-if-exists=.env scripts/set-password.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
