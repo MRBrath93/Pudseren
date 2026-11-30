@@ -2,7 +2,7 @@
 // Side: login i op til to trin, adgangskode og derefter kode fra appen, hvis brugeren har to-faktor.
 import { nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Eye, EyeOff } from '@lucide/vue';
+import { PhEye, PhEyeSlash } from '@phosphor-icons/vue';
 import { useAuth } from '../composables/useAuth.js';
 import AppButton from '../components/atoms/AppButton.vue';
 import SafeButton from '../components/atoms/SafeButton.vue';
@@ -98,8 +98,8 @@ function toggleRecovery() {
             :aria-pressed="showPassword"
             @click="showPassword = !showPassword"
           >
-            <EyeOff v-if="showPassword" :size="22" aria-hidden="true" />
-            <Eye v-else :size="22" aria-hidden="true" />
+            <PhEyeSlash weight="duotone" v-if="showPassword" :size="22" aria-hidden="true" />
+            <PhEye weight="duotone" v-else :size="22" aria-hidden="true" />
           </button>
         </template>
       </TextField>

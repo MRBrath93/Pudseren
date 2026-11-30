@@ -1,6 +1,6 @@
 <script setup>
 // Atom: valgbar chip (Chip i Figma). Viser et flueben, når den er valgt.
-import { Check } from '@lucide/vue';
+import { PhCheck } from '@phosphor-icons/vue';
 
 defineProps({
   selected: { type: Boolean, default: false },
@@ -9,7 +9,7 @@ defineProps({
 
 <template>
   <button type="button" class="chip" :aria-pressed="selected">
-    <Check v-if="selected" :size="16" aria-hidden="true" />
+    <PhCheck weight="duotone" v-if="selected" :size="16" aria-hidden="true" />
     <slot />
   </button>
 </template>

@@ -2,7 +2,7 @@
 // Skabelon: medarbejderens telefon. Overskrift øverst og siden under.
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { CalendarDays, ClipboardList, LogOut } from '@lucide/vue';
+import { PhCalendarBlank, PhClipboardText, PhSignOut } from '@phosphor-icons/vue';
 import { useAuth } from '../../composables/useAuth.js';
 
 const auth = useAuth();
@@ -29,7 +29,7 @@ async function logout() {
       <RouterLink to="/dagens-rute" class="title">I dag</RouterLink>
       <button class="avatar" type="button" :title="`Log ud (${auth.user.value?.name})`" @click="logout">
         <span aria-hidden="true">{{ initials }}</span>
-        <LogOut :size="16" aria-hidden="true" />
+        <PhSignOut weight="duotone" :size="16" aria-hidden="true" />
         <span class="visually-hidden">Log ud</span>
       </button>
     </header>
@@ -39,10 +39,10 @@ async function logout() {
     <!-- Faner i bunden, hvor tommelfingeren er. Skjult på kundesiden, hvor knapperne står nederst. -->
     <nav v-if="!$route.path.startsWith('/dagens-rute/kunde')" class="tabs" aria-label="Menu">
       <RouterLink to="/dagens-rute" class="tab" :class="{ active: !$route.path.startsWith('/dagens-rute/uge') }">
-        <ClipboardList :size="22" aria-hidden="true" /> I dag
+        <PhClipboardText weight="duotone" :size="22" aria-hidden="true" /> I dag
       </RouterLink>
       <RouterLink to="/dagens-rute/uge" class="tab" active-class="active">
-        <CalendarDays :size="22" aria-hidden="true" /> Uge
+        <PhCalendarBlank weight="duotone" :size="22" aria-hidden="true" /> Uge
       </RouterLink>
     </nav>
   </div>

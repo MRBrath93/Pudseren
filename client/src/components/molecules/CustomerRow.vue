@@ -1,7 +1,7 @@
 <script setup>
 // Molekyle: én kunde i en liste med navn, adresse, mærker og ⋯-menu.
 // selectable: med afkrydsning, så chefen kan markere kunder og samle dem på en seddel.
-import { KeyRound } from '@lucide/vue';
+import { PhKey } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import MoreMenu from './MoreMenu.vue';
 import { workLabel } from '../../lib/customers.js';
@@ -25,7 +25,7 @@ const emit = defineEmits(['toggle']);
       <span class="muted">{{ customer.address }}<template v-if="customer.postal_code">, {{ customer.postal_code }} {{ customer.city }}</template></span>
     </span>
     <span class="tags">
-      <AppTag v-if="customer.has_key_code" tone="outline"><template #icon><KeyRound :size="14" aria-hidden="true" /></template>Kode</AppTag>
+      <AppTag v-if="customer.has_key_code" tone="outline"><template #icon><PhKey weight="duotone" :size="14" aria-hidden="true" /></template>Kode</AppTag>
       <AppTag v-if="sheetName">{{ sheetName }}</AppTag>
       <AppTag v-else-if="showWork">{{ workLabel(customer) }}</AppTag>
     </span>

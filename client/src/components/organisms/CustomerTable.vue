@@ -1,7 +1,7 @@
 <script setup>
 // Organisme: kundekartoteket som tabel (C8 i Figma). Rul, måneder og priser står ens for alle kunder,
 // og kort, der mangler oplysninger, er markeret med hvad der mangler (heuristisk evaluering, fund 30).
-import { KeyRound } from '@lucide/vue';
+import { PhKey } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import { missingText, monthsText, priceText } from '../../lib/customers.js';
 
@@ -34,7 +34,7 @@ const town = (c) => (c.district ? ` (${c.district})` : '');
         <td>{{ c.roll ? `${c.roll}.` : '–' }}</td>
         <td>{{ monthsText(c.months) || '–' }}</td>
         <td class="nowrap">{{ priceText(c.price_outside) }} / {{ priceText(c.price_inside) }}</td>
-        <td><KeyRound v-if="c.has_key_code" :size="18" aria-label="Har nøglekode" /></td>
+        <td><PhKey weight="duotone" v-if="c.has_key_code" :size="18" aria-label="Har nøglekode" /></td>
       </tr>
     </tbody>
   </table>

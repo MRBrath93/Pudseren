@@ -2,7 +2,7 @@
 // Molekyle: den viste nøglekode og hvor nøglen ligger. Tæller ned og skjuler sig selv efter et antal sekunder.
 // dark: blå baggrund på medarbejderens telefon. Ellers lys, som i chefens papkort.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { KeyRound } from '@lucide/vue';
+import { PhKey } from '@phosphor-icons/vue';
 
 const props = defineProps({
   keyCode: { type: String, default: '' },
@@ -27,7 +27,7 @@ onBeforeUnmount(() => clearInterval(timer));
 
 <template>
   <section class="reveal" :class="{ dark }" aria-live="polite">
-    <p class="label"><KeyRound :size="16" aria-hidden="true" /> Nøglekode</p>
+    <p class="label"><PhKey weight="duotone" :size="16" aria-hidden="true" /> Nøglekode</p>
     <p class="code">{{ keyCode || '–' }}</p>
     <p v-if="keyLocation">Nøglen ligger: {{ keyLocation }}</p>
     <p class="hint">Skjules om {{ left }} sek. · Visningen er logget.</p>

@@ -1,6 +1,6 @@
 <script setup>
 // Molekyle: søgefelt med ikon og skjult label til skærmlæsere.
-import { Search } from '@lucide/vue';
+import { PhMagnifyingGlass } from '@phosphor-icons/vue';
 
 defineProps({
   label: { type: String, required: true },
@@ -11,7 +11,7 @@ const model = defineModel({ type: String, default: '' });
 
 <template>
   <label class="search">
-    <Search :size="20" aria-hidden="true" />
+    <PhMagnifyingGlass weight="duotone" :size="20" aria-hidden="true" />
     <span class="visually-hidden">{{ label }}</span>
     <input v-model="model" type="search" :placeholder="label" />
   </label>

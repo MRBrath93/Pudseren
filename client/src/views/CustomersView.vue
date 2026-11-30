@@ -2,7 +2,7 @@
 // Side: Kunder (C8 i Figma). Kundekartoteket: søg, filtrér på rul og find kort, der mangler
 // oplysninger, mens papkortene bliver tastet ind (heuristisk evaluering, fund 30).
 import { computed, onMounted, ref, watch } from 'vue';
-import { Plus } from '@lucide/vue';
+import { PhPlus } from '@phosphor-icons/vue';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
 import ChipGroup from '../components/molecules/ChipGroup.vue';
@@ -72,7 +72,7 @@ async function saved(options = {}) {
     <div class="top">
       <h1>Kunder.</h1>
       <button v-if="!auth.isDemo.value" class="btn btn-primary" type="button" @click="open = { customer: null }">
-        <Plus :size="20" aria-hidden="true" /> Ny kunde
+        <PhPlus weight="duotone" :size="20" aria-hidden="true" /> Ny kunde
       </button>
     </div>
 

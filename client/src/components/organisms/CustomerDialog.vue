@@ -3,7 +3,7 @@
 // Felterne står i samme rækkefølge som på papkortet, så chefen kan taste et kort ind fra toppen og ned
 // (heuristisk evaluering, fund 9). Kortet kan gemmes halvt udfyldt. Så står kunden under "Mangler oplysninger".
 import { computed, onMounted, ref, watch } from 'vue';
-import { KeyRound, X } from '@lucide/vue';
+import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 import MonthPicker from '../molecules/MonthPicker.vue';
@@ -158,7 +158,7 @@ function close() {
     <form class="form" @submit.prevent="save">
       <header class="head">
         <h2 id="customer-title">{{ isNew ? 'Ny kunde' : form.name }}</h2>
-        <button type="button" class="close" aria-label="Luk" @click="close"><X :size="20" aria-hidden="true" /></button>
+        <button type="button" class="close" aria-label="Luk" @click="close"><PhX weight="duotone" :size="20" aria-hidden="true" /></button>
       </header>
 
       <div class="scroll">
@@ -236,7 +236,7 @@ function close() {
 
         <!-- Kunde, der findes: koden vises for sig og logges. -->
         <section v-if="!isNew" class="keybox">
-          <p v-if="!code" class="label"><KeyRound :size="16" aria-hidden="true" /> Nøglekode</p>
+          <p v-if="!code" class="label"><PhKey weight="duotone" :size="16" aria-hidden="true" /> Nøglekode</p>
           <KeyCodeReveal v-if="code" :key-code="code.keyCode" :key-location="code.keyLocation" @hide="code = null" />
           <template v-else-if="editingCode">
             <div class="grid">

@@ -4,16 +4,16 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
-import { BookUser, CalendarDays, ClipboardList, LogOut } from '@lucide/vue';
+import { PhAddressBook, PhCalendarBlank, PhClipboardText, PhSignOut } from '@phosphor-icons/vue';
 import AppLogo from '../atoms/AppLogo.vue';
 
 const auth = useAuth();
 const router = useRouter();
 
 const links = [
-  { to: '/rul', label: 'Rul', icon: ClipboardList },
-  { to: '/uge', label: 'Uge', icon: CalendarDays },
-  { to: '/kunder', label: 'Kunder', icon: BookUser },
+  { to: '/rul', label: 'Rul', icon: PhClipboardText },
+  { to: '/uge', label: 'Uge', icon: PhCalendarBlank },
+  { to: '/kunder', label: 'Kunder', icon: PhAddressBook },
 ];
 
 // Forbogstaver til den runde knap nederst, fx "Henrik Sørensen" -> "HS".
@@ -36,13 +36,13 @@ async function logout() {
   <nav class="rail" aria-label="Hovedmenu">
     <RouterLink to="/rul" class="logo"><AppLogo :height="20" /></RouterLink>
     <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="item">
-      <span class="pill"><component :is="link.icon" :size="22" aria-hidden="true" /></span>
+      <span class="pill"><component :is="link.icon" :size="22" weight="duotone" aria-hidden="true" /></span>
       <span class="label">{{ link.label }}</span>
     </RouterLink>
     <div class="account">
       <span class="avatar" :title="auth.user.value?.name">{{ initials }}</span>
       <button class="item logout" type="button" @click="logout">
-        <span class="pill"><LogOut :size="22" aria-hidden="true" /></span>
+        <span class="pill"><PhSignOut weight="duotone" :size="22" aria-hidden="true" /></span>
         <span class="label">Log ud</span>
       </button>
     </div>

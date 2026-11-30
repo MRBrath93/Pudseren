@@ -2,7 +2,7 @@
 // Organisme: medarbejderens tre knapper (M2 i Figma), nederst hvor tommelfingeren er.
 // "Pudset" er stor og står alene, så den er let at ramme. "Ikke muligt" er rød, så den ikke trykkes ved en fejl.
 // Slot'en over knapperne bruges til fortryd-beskeden.
-import { Check } from '@lucide/vue';
+import { PhCheck } from '@phosphor-icons/vue';
 
 defineProps({
   disabled: { type: Boolean, default: false },
@@ -14,7 +14,7 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
   <div class="actions">
     <slot />
     <button class="btn btn-primary btn-large done" type="button" :disabled="disabled" @click="emit('done')">
-      <Check :size="22" aria-hidden="true" /> Pudset
+      <PhCheck weight="duotone" :size="22" aria-hidden="true" /> Pudset
     </button>
     <div class="two">
       <button class="btn btn-large" type="button" :disabled="disabled" @click="emit('not-home')">Ikke hjemme</button>

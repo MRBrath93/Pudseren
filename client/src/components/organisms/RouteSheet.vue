@@ -1,7 +1,7 @@
 <script setup>
 // Organisme: én arbejdsseddel på medarbejderens dagens rute (M1 i Figma).
 // Kunderne i chefens rækkefølge med mærke for ude/inde, nøgle og hvad der er registreret.
-import { Check, KeyRound, X } from '@lucide/vue';
+import { PhCheck, PhKey, PhX } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import { RESULT_TEXT } from '../../composables/useToday.js';
 import { workLabel } from '../../lib/customers.js';
@@ -28,8 +28,8 @@ const keyCount = () => props.sheet.customers.filter((c) => c.has_key_code).lengt
     <ol class="customers">
       <li v-for="c in sheet.customers" :key="c.id" :class="{ done: c.visit_result }">
         <span class="mark" :class="c.visit_result" aria-hidden="true">
-          <X v-if="c.visit_result === 'ikke_muligt'" :size="18" />
-          <Check v-else-if="c.visit_result" :size="18" />
+          <PhX weight="duotone" v-if="c.visit_result === 'ikke_muligt'" :size="18" />
+          <PhCheck weight="duotone" v-else-if="c.visit_result" :size="18" />
         </span>
         <RouterLink :to="`/dagens-rute/kunde/${c.id}`" class="who">
           <strong>{{ c.name }}</strong>
@@ -37,7 +37,7 @@ const keyCount = () => props.sheet.customers.filter((c) => c.has_key_code).lengt
           <span v-if="c.visit_result" class="result">{{ RESULT_TEXT[c.visit_result] }}</span>
         </RouterLink>
         <span class="tags">
-          <KeyRound v-if="c.has_key_code" :size="16" aria-label="Har nøglekode" />
+          <PhKey weight="duotone" v-if="c.has_key_code" :size="16" aria-label="Har nøglekode" />
           <AppTag>{{ workLabel(c) }}</AppTag>
         </span>
       </li>

@@ -6,7 +6,8 @@
 // Efter en registrering går siden videre til næste kunde, og en besked med "Fortryd" står i 10 sekunder.
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Check, ChevronLeft, Lock, MapPin } from '@lucide/vue';
+import { ChevronLeft } from '@lucide/vue';
+import { PhCheck, PhLock, PhMapPin } from '@phosphor-icons/vue';
 import { api } from '../api.js';
 import { RESULT_TEXT, useToday } from '../composables/useToday.js';
 import { workLabel } from '../lib/customers.js';
@@ -118,16 +119,16 @@ const mapsLink = computed(() =>
 
     <h1>{{ stop.name }}</h1>
     <a :href="mapsLink" class="address" target="_blank" rel="noopener">
-      <MapPin :size="18" aria-hidden="true" /> {{ stop.address }}, {{ stop.postal_code }} {{ stop.city }}
+      <PhMapPin weight="duotone" :size="18" aria-hidden="true" /> {{ stop.address }}, {{ stop.postal_code }} {{ stop.city }}
     </a>
 
     <div class="chips">
       <button v-if="stop.has_key_code && !code" class="key" type="button" @click="codeConfirm = true">
-        <Lock :size="16" aria-hidden="true" /> Vis nøglekode
+        <PhLock weight="duotone" :size="16" aria-hidden="true" /> Vis nøglekode
       </button>
       <AppTag size="large">{{ workLabel(stop) }}</AppTag>
       <AppTag v-if="stop.visit_result" size="large" tone="done">
-        <template #icon><Check :size="14" aria-hidden="true" /></template>{{ RESULT_TEXT[stop.visit_result] }}
+        <template #icon><PhCheck weight="duotone" :size="14" aria-hidden="true" /></template>{{ RESULT_TEXT[stop.visit_result] }}
       </AppTag>
     </div>
 

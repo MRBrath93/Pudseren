@@ -2,7 +2,7 @@
 // Organisme: én arbejdsseddel (C4 i Figma). Kunderne i rækkefølge, medarbejder og dag, og status.
 // Rækkefølgen kan ændres med pilene (virker også med tastaturet) eller ved at trække en kunde.
 import { ref, watch } from 'vue';
-import { ArrowDown, ArrowUp, GripVertical } from '@lucide/vue';
+import { PhArrowDown, PhArrowUp, PhDotsSixVertical } from '@phosphor-icons/vue';
 import IconButton from '../atoms/IconButton.vue';
 import MoreMenu from '../molecules/MoreMenu.vue';
 import StatusLine from '../molecules/StatusLine.vue';
@@ -103,15 +103,15 @@ const workerName = (id) => props.workers.find((w) => w.id === Number(id))?.name 
         @drop.prevent="onDrop(i)"
         @dragend="onDragEnd"
       >
-        <GripVertical v-if="canEdit" :size="16" class="grip" aria-hidden="true" />
+        <PhDotsSixVertical weight="duotone" v-if="canEdit" :size="16" class="grip" aria-hidden="true" />
         <span class="pos">{{ i + 1 }}</span>
         <span class="who"><strong>{{ c.name }}</strong><span class="muted">{{ c.address }}</span></span>
         <span v-if="canEdit" class="tools">
           <IconButton :label="`Flyt ${c.name} op`" :disabled="busy || i === 0" @click="move(i, -1)">
-            <ArrowUp :size="16" aria-hidden="true" />
+            <PhArrowUp weight="duotone" :size="16" aria-hidden="true" />
           </IconButton>
           <IconButton :label="`Flyt ${c.name} ned`" :disabled="busy || i === sheet.customer_list.length - 1" @click="move(i, 1)">
-            <ArrowDown :size="16" aria-hidden="true" />
+            <PhArrowDown weight="duotone" :size="16" aria-hidden="true" />
           </IconButton>
           <MoreMenu :label="`Handlinger for ${c.name}`" :groups="menuFor(c, sheet)" />
         </span>

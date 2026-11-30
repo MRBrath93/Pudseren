@@ -2,7 +2,7 @@
 // Molekyle: én seddel i ugeoversigten med navn, antal kunder og status.
 // Status står som tekst (og flueben, når den er pudset), så farven ikke er det eneste tegn (fund 32).
 import { computed } from 'vue';
-import { ArrowDown, ArrowUp, Check } from '@lucide/vue';
+import { PhArrowDown, PhArrowUp, PhCheck } from '@phosphor-icons/vue';
 import IconButton from '../atoms/IconButton.vue';
 
 const props = defineProps({
@@ -30,14 +30,14 @@ const status = computed(() => {
     <RouterLink :to="to" class="name">{{ position }}. {{ sheet.name }}</RouterLink>
     <span class="muted small">Rul {{ sheet.roll }}. · {{ sheet.customers }} kunder</span>
     <span class="status" :class="status.tone">
-      <Check v-if="status.tone === 'done'" :size="14" aria-hidden="true" />{{ status.text }}
+      <PhCheck weight="duotone" v-if="status.tone === 'done'" :size="14" aria-hidden="true" />{{ status.text }}
     </span>
     <span v-if="canMove" class="order">
       <IconButton :label="`Flyt ${sheet.name} op`" :size="28" bordered :disabled="busy || first" @click="emit('move', -1)">
-        <ArrowUp :size="14" aria-hidden="true" />
+        <PhArrowUp weight="duotone" :size="14" aria-hidden="true" />
       </IconButton>
       <IconButton :label="`Flyt ${sheet.name} ned`" :size="28" bordered :disabled="busy || last" @click="emit('move', 1)">
-        <ArrowDown :size="14" aria-hidden="true" />
+        <PhArrowDown weight="duotone" :size="14" aria-hidden="true" />
       </IconButton>
     </span>
   </div>
