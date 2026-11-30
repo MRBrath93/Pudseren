@@ -1,0 +1,57 @@
+<script setup>
+// Atom: mærke med kort tekst, fx "Ude + inde", "Kode" eller "Pudset".
+// tone bestemmer farven. Farven er aldrig det eneste tegn: teksten siger altid det samme.
+defineProps({
+  tone: { type: String, default: 'soft' }, // soft | outline | done | warn
+  size: { type: String, default: 'small' }, // small | large (på telefonen)
+});
+</script>
+
+<template>
+  <span class="tag" :class="[tone, size]">
+    <slot name="icon" />
+    <slot />
+  </span>
+</template>
+
+<style scoped>
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.small {
+  padding: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.large {
+  min-height: 40px;
+  padding: 0 14px;
+  font-weight: 600;
+}
+
+.soft {
+  background: var(--accent-container);
+  color: var(--accent);
+}
+
+.outline {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.done {
+  background: #e6f4ea;
+  color: #1e6b34;
+}
+
+.warn {
+  background: #fdf0e6;
+  color: #8a3d06;
+  font-weight: 600;
+}
+</style>
