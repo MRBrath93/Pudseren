@@ -7,14 +7,15 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronLeft } from '@lucide/vue';
-import { PhCheck, PhKey, PhLock } from '@phosphor-icons/vue';
+import { PhCheck, PhKey } from '@phosphor-icons/vue';
 import { RESULT_TEXT, useToday } from '../composables/useToday.js';
 import { workLabel } from '../lib/customers.js';
 import AppTag from '../components/atoms/AppTag.vue';
 import ProgressBar from '../components/atoms/ProgressBar.vue';
-import BottomSheet from '../components/molecules/BottomSheet.vue';
 import UndoToast from '../components/molecules/UndoToast.vue';
 import VisitActions from '../components/organisms/VisitActions.vue';
+import NotPossibleSheet from '../components/organisms/NotPossibleSheet.vue';
+import KeyCodeConfirmSheet from '../components/organisms/KeyCodeConfirmSheet.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -80,24 +81,11 @@ async function undoLast() {
   router.replace(`/dagens-rute/kunde/${registered.id}`);
 }
 
-// ════════ Ikke muligt: vælg en grund (M2b) ════════
-const REASONS = [
-  { value: 'ingen_adgang', title: 'Ingen adgang', text: 'Fx låst port eller bil foran indkørslen' },
-  { value: 'andet', title: 'Andet', text: '' },
-];
+// ════════ Ikke muligt: grunden vælges i arket (NotPossibleSheet, M2b) ════════
 const reasonOpen = ref(false);
-const reason = ref('ingen_adgang');
-const reasonText = ref('');
 
 function openReason() {
-  reason.value = 'ingen_adgang';
-  reasonText.value = '';
   reasonOpen.value = true;
-}
-
-function submitReason() {
-  const text = reasonText.value.trim();
-  register('ikke_muligt', { reason: reason.value, ...(text ? { reason_text: text } : {}) });
 }
 
 // ════════ Nøglekode (M3) ════════
@@ -158,38 +146,8 @@ const mapsLink = computed(() =>
     </VisitActions>
   </article>
 
-  <BottomSheet v-if="reasonOpen" :title="`Hvorfor kunne ${stop?.name} ikke tages?`" @close="reasonOpen = false">
-    <form class="reasons" @submit.prevent="submitReason">
-      <p class="muted small">Chefen får besked, så kunden kan placeres på en ny seddel.</p>
-      <label v-for="r in REASONS" :key="r.value" class="choice" :class="{ chosen: reason === r.value }">
-        <input v-model="reason" type="radio" name="reason" :value="r.value" />
-        <span>
-          <strong>{{ r.title }}</strong>
-          <span v-if="r.text" class="muted small">{{ r.text }}</span>
-        </span>
-      </label>
-      <!-- Ved "Andet" skal hun skrive, hvad der skete. Ellers er noten valgfri. -->
-      <div class="field">
-        <label for="reason-text" class="visually-hidden">Note til chefen</label>
-        <input
-          id="reason-text"
-          v-model="reasonText"
-          maxlength="300"
-          :required="reason === 'andet'"
-          :placeholder="reason === 'andet' ? 'Skriv kort, hvad der skete' : 'Note til chefen (valgfri)'"
-        />
-      </div>
-      <button class="btn btn-large danger" type="submit" :disabled="busy">Registrér som ikke muligt</button>
-    </form>
-  </BottomSheet>
-
-  <BottomSheet v-if="codeConfirm" center :title="`Vis nøglekoden til ${stop?.name}?`" @close="codeConfirm = false">
-    <template #icon>
-      <span class="lock" aria-hidden="true"><PhLock weight="duotone" :size="28" /></span>
-    </template>
-    <p class="muted">Koden vises i 20 sekunder. Visningen bliver logget, så chefen kan se, hvem der har set den og hvornår.</p>
-    <button class="btn btn-primary btn-large" type="button" @click="showCode">Vis nøglekode</button>
-  </BottomSheet>
+  <NotPossibleSheet v-if="reasonOpen" :name="stop?.name ?? ''" :busy="busy" @submit="(r) => register('ikke_muligt', r)" @close="reasonOpen = false" />
+  <KeyCodeConfirmSheet v-if="codeConfirm" :name="stop?.name ?? ''" @confirm="showCode" @close="codeConfirm = false" />
 </template>
 
 <style scoped>
@@ -275,73 +233,5 @@ h1 {
 .next {
   margin: 0;
   font-size: 0.9rem;
-}
-
-.reasons {
-  display: grid;
-  gap: 12px;
-}
-
-.reasons p {
-  margin: 0;
-}
-
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  padding: 12px 16px;
-  border: 1px solid var(--outline);
-  border-radius: 14px;
-  cursor: pointer;
-}
-
-.choice > span {
-  display: grid;
-}
-
-.choice.chosen {
-  border-color: var(--accent);
-  background: var(--accent-container);
-}
-
-.choice input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--accent);
-}
-
-.reasons input:not([type]) {
-  width: 100%;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--soft);
-  font: inherit;
-}
-
-/* Rød, fordi "ikke muligt" betyder, at kunden skal flyttes til en ny seddel. */
-.danger {
-  border: 0;
-  border-radius: 16px;
-  background: #b3261e;
-  color: #fff;
-}
-
-.danger:hover {
-  background: #8c1d18;
-}
-
-.lock {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
 }
 </style>
