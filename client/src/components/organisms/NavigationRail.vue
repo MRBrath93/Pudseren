@@ -35,7 +35,14 @@ async function logout() {
 <template>
   <nav class="rail" aria-label="Hovedmenu">
     <RouterLink to="/rul" class="logo"><AppLogo :height="20" /></RouterLink>
-    <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="item">
+    <!-- Markeret, når adressen starter med linket, så "Rul" også er markeret inde i et rul og en by. -->
+    <RouterLink
+      v-for="link in links"
+      :key="link.to"
+      :to="link.to"
+      class="item"
+      :class="{ active: $route.path.startsWith(link.to) }"
+    >
       <span class="pill"><component :is="link.icon" :size="22" weight="duotone" aria-hidden="true" /></span>
       <span class="label">{{ link.label }}</span>
     </RouterLink>
@@ -100,11 +107,11 @@ async function logout() {
   background: var(--soft);
 }
 
-.item.router-link-active {
+.item.active {
   color: var(--ink);
 }
 
-.item.router-link-active .pill {
+.item.active .pill {
   background: var(--accent-container);
   color: var(--accent);
 }
