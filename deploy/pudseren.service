@@ -1,0 +1,23 @@
+# systemd-tjeneste: starter API'et, når serveren starter, og genstarter det, hvis det går ned.
+# Kopieres til /etc/systemd/system/pudseren.service (se docs/server-opsaetning.md, trin 9).
+[Unit]
+Description=Pudseren API
+After=network.target postgresql.service
+
+[Service]
+User=pudseren
+WorkingDirectory=/srv/pudseren/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=.env src/index.js
+Restart=on-failure
+RestartSec=5
+
+# Begræns, hvad tjenesten kan, hvis den skulle blive kompromitteret.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/pudseren
+
+[Install]
+WantedBy=multi-user.target
