@@ -44,9 +44,9 @@ i database, netværk og klient (nedenfor).
 ## Klient (Vue)
 
 - Sider indlæses først, når de bruges (lazy loading i routeren).
-- Systemskrifter i stedet for webfonte. Ikoner som SVG.
+- Én skrift (Figtree) som en lokal fil i appen, ikke hentet fra Google. Ikoner fra Phosphor (duotone) som SVG, kun dem der bruges.
 - Få og små billeder.
-- Service workeren cacher appens filer, så de ikke hentes igen hver dag.
+- Byggede filer har hash i navnet og caches længe af Nginx, så de ikke hentes igen hver dag.
 - Respektér `prefers-reduced-motion`. Animation kun når den viser en tilstand.
 
 ## Sikkerhed
