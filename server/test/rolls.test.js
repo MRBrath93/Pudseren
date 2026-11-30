@@ -284,8 +284,12 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
       await agent.post('/api/route/visits').send({ assignment_id: assignmentId, customer_id: ids.Cecilie, action: 'ikke_muligt' }).expect(400);
       await agent
         .post('/api/route/visits')
-        .send({ assignment_id: assignmentId, customer_id: ids.Cecilie, action: 'ikke_muligt', reason: 'ingen_adgang' })
+        .send({ assignment_id: assignmentId, customer_id: ids.Cecilie, action: 'ikke_muligt', reason: 'ingen_adgang', reason_text: 'Låst port' })
         .expect(201);
+
+      // Noten til chefen gemmes også ved "ingen adgang", hvor den er valgfri.
+      const { rows } = await pool.query('SELECT reason, reason_text FROM visits WHERE customer_id = $1', [ids.Cecilie]);
+      expect(rows[0]).toEqual({ reason: 'ingen_adgang', reason_text: 'Låst port' });
 
       const res = await agent.get('/api/route/today').expect(200);
       expect(res.body.done).toBe(3);

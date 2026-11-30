@@ -98,6 +98,7 @@ export function routeRouter({ pool, encryption }) {
         city: c.city,
         district: c.district,
         notes: c.notes,
+        phone: c.phone, // så hun kan ringe, hvis kunden ikke er hjemme
         outside: c.outside,
         inside: c.inside,
         has_key_code: c.has_key_code,
@@ -208,7 +209,8 @@ export function routeRouter({ pool, encryption }) {
          recorded_by = EXCLUDED.recorded_by, recorded_at = now()`,
       [
         body.assignment_id, body.customer_id, outcome.result, outcome.outside_done, outcome.inside_done,
-        reason, body.reason === 'andet' ? body.reason_text : null, req.session.user.id,
+        // Noten til chefen gemmes ved "ikke muligt". Ved "andet" er den krævet, ellers valgfri.
+        reason, body.action === 'ikke_muligt' ? body.reason_text || null : null, req.session.user.id,
       ],
     );
     res.status(201).json({ visit: { ...outcome, reason } });

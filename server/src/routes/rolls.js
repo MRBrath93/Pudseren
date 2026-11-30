@@ -61,7 +61,7 @@ const customerIdsSchema = z.object({ customer_ids: z.array(idSchema).min(1).max(
 export const DUE_CUSTOMERS = `
   SELECT c.id, c.name, c.address, c.postal_code, c.city, c.district,
          COALESCE(c.district, c.city) AS town,         -- byen: bystednavnet, ellers postbyen
-         c.roll, c.notes,
+         c.roll, c.notes, c.phone,
          c.price_outside IS NOT NULL AS outside,       -- skal have udvendig
          c.price_inside IS NOT NULL AS inside,         -- skal have indvendig
          c.key_code_enc IS NOT NULL AS has_key_code,
