@@ -1,13 +1,15 @@
 <script setup>
-// Organisme: papkortet som formular (C6/C7 i Figma).
+// Organisme: papkortet i en dialog. En kunde, der findes, åbner til at læse (C6 i Figma, CustomerFacts).
+// "Rediger" skifter til formularen (C7). En ny kunde åbner direkte i formularen.
 // Felterne står i samme rækkefølge som på papkortet, så chefen kan taste et kort ind fra toppen og ned
 // (heuristisk evaluering, fund 9). Kortet kan gemmes halvt udfyldt. Så står kunden under "Mangler oplysninger".
 import { computed, onMounted, ref, watch } from 'vue';
-import { PhKey, PhX } from '@phosphor-icons/vue';
+import { PhKey, PhPencilSimple, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
 import { ROLLS, START_DAYS, rollName } from '../../lib/rolls.js';
 import AppChip from '../atoms/AppChip.vue';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
+import CustomerFacts from './CustomerFacts.vue';
 import MonthPicker from '../molecules/MonthPicker.vue';
 
 const props = defineProps({
@@ -18,6 +20,8 @@ const emit = defineEmits(['close', 'saved']);
 
 const dialog = ref(null);
 const isNew = computed(() => !props.customer);
+// Læs eller rediger. Demobrugeren kan kun læse.
+const editing = ref(!props.customer);
 
 // Formularen arbejder på en kopi, så listen ikke ændrer sig, før der er gemt.
 function emptyForm() {
@@ -164,6 +168,24 @@ async function remove() {
   }
 }
 
+function startEditing() {
+  code.value = null;
+  editing.value = true;
+}
+
+// Annuller i formularen: en ny kunde lukker dialogen. En kunde, der findes, går tilbage til at læse,
+// og det, der er tastet, glemmes.
+function cancel() {
+  if (isNew.value) return close();
+  fill(props.customer);
+  confirmRoll.value = false;
+  confirmDelete.value = false;
+  editingCode.value = false;
+  error.value = '';
+  fieldErrors.value = {};
+  editing.value = false;
+}
+
 function close() {
   code.value = null;
   emit('close');
@@ -178,10 +200,19 @@ function close() {
           <h2 id="customer-title">{{ isNew ? 'Ny kunde' : customer.name }}</h2>
           <p class="muted sub">{{ subtitle }}</p>
         </div>
-        <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
+        <div class="head-tools">
+          <button v-if="!editing && !readOnly" type="button" class="btn edit" @click="startEditing">
+            <PhPencilSimple :size="18" aria-hidden="true" /> Rediger
+          </button>
+          <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
+        </div>
       </header>
 
-      <div class="scroll">
+      <div v-if="!editing" class="scroll">
+        <CustomerFacts :customer="customer" :code="code" :can-show-code="!readOnly" @show-code="showCode" @hide-code="code = null" />
+      </div>
+
+      <div v-else class="scroll">
         <fieldset :disabled="readOnly">
           <legend class="visually-hidden">Papkortet</legend>
           <!-- Felterne har teksten oppe i kanten (Material "outlined"), som i C7 i Figma. -->
@@ -304,7 +335,8 @@ function close() {
         </div>
       </div>
 
-      <footer v-if="!readOnly" class="foot">
+      <footer v-if="readOnly" class="foot"><span class="muted">Demobrugeren kan kun se.</span></footer>
+      <footer v-else-if="editing" class="foot">
         <template v-if="confirmDelete">
           <span class="warn">Slet {{ form.name }}? Det kan ikke fortrydes.</span>
           <button type="button" class="btn btn-text" @click="confirmDelete = false">Annuller</button>
@@ -312,12 +344,11 @@ function close() {
         </template>
         <template v-else>
           <button type="submit" class="btn btn-primary btn-large" :disabled="saving">{{ saving ? 'Gemmer …' : isNew ? 'Opret kunde' : 'Gem ændringer' }}</button>
-          <button type="button" class="btn btn-text" @click="close">Annuller</button>
+          <button type="button" class="btn btn-text" @click="cancel">Annuller</button>
           <span class="spacer"></span>
           <button v-if="!isNew" type="button" class="btn btn-text danger" @click="confirmDelete = true">Slet kunde</button>
         </template>
       </footer>
-      <footer v-else class="foot"><span class="muted">Demobrugeren kan kun se.</span></footer>
     </form>
   </dialog>
 </template>
@@ -358,6 +389,17 @@ function close() {
 
 .sub {
   margin: 6px 0 0;
+}
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.edit {
+  border-width: 2px;
+  border-color: var(--accent);
 }
 
 .close {

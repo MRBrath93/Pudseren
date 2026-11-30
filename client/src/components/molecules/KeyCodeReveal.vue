@@ -10,6 +10,7 @@ const props = defineProps({
   keyLocation: { type: String, default: '' },
   seconds: { type: Number, default: 20 },
   dark: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false }, // mindre kode, når boksen står i chefens kundedialog
 });
 const emit = defineEmits(['hide']);
 
@@ -30,7 +31,7 @@ onBeforeUnmount(() => clearInterval(timer));
 </script>
 
 <template>
-  <section class="reveal" :class="{ dark }" aria-live="polite">
+  <section class="reveal" :class="{ dark, compact }" aria-live="polite">
     <div class="top">
       <p class="label"><PhKey weight="duotone" :size="18" aria-hidden="true" /> Nøglekode</p>
       <button class="hide" type="button" @click="emit('hide')">
@@ -113,6 +114,10 @@ onBeforeUnmount(() => clearInterval(timer));
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.compact .code {
+  font-size: 2.75rem;
 }
 
 .timer {
