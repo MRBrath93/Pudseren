@@ -10,7 +10,7 @@ defineProps({
 </script>
 
 <template>
-  <span class="count">
+  <span class="count-progress">
     <span><span class="big">{{ total }}</span> kunder</span>
     <ProgressBar :value="placed" :max="total" tone="warn" :label="`${placed} af ${total} på arbejdssedler`" class="bar" />
     <span class="muted small">{{ placed }} af {{ total }} på arbejdssedler</span>
@@ -18,7 +18,7 @@ defineProps({
 </template>
 
 <style scoped>
-.count {
+.count-progress {
   display: grid;
 }
 
