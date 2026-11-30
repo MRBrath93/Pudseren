@@ -5,6 +5,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
+import AppChip from '../atoms/AppChip.vue';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 import MonthPicker from '../molecules/MonthPicker.vue';
 
@@ -47,6 +48,21 @@ onMounted(() => {
   fill(props.customer);
   dialog.value.showModal();
 });
+
+// Linjen under navnet: "Skolevej 4, 9330 Dronninglund · Rul 24. · Flauenskjold" (C7 i Figma).
+const subtitle = computed(() => {
+  const c = props.customer;
+  if (!c) return 'Tast papkortet ind fra toppen og ned. Kortet kan gemmes halvt udfyldt.';
+  const parts = [`${c.address}, ${c.postal_code} ${c.city}`];
+  if (c.roll) parts.push(`Rul ${c.roll}.`);
+  if (c.district) parts.push(c.district);
+  return parts.join(' · ');
+});
+
+// Rul vælges med chips. Tryk på det valgte rul igen for at fjerne det.
+function pickRoll(r) {
+  form.value.roll = form.value.roll === r ? '' : r;
+}
 
 // ════════ Postby ud fra postnummeret ════════
 const cityHint = ref('');
@@ -157,68 +173,71 @@ function close() {
   <dialog ref="dialog" class="dialog" aria-labelledby="customer-title" @cancel.prevent="close">
     <form class="form" @submit.prevent="save">
       <header class="head">
-        <h2 id="customer-title">{{ isNew ? 'Ny kunde' : form.name }}</h2>
-        <button type="button" class="close" aria-label="Luk" @click="close"><PhX weight="duotone" :size="20" aria-hidden="true" /></button>
+        <div>
+          <h2 id="customer-title">{{ isNew ? 'Ny kunde' : customer.name }}</h2>
+          <p class="muted sub">{{ subtitle }}</p>
+        </div>
+        <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
       </header>
 
       <div class="scroll">
         <fieldset :disabled="readOnly">
           <legend class="visually-hidden">Papkortet</legend>
+          <!-- Felterne har teksten oppe i kanten (Material "outlined"), som i C7 i Figma. -->
           <div class="grid">
-            <div class="field wide">
+            <div class="field">
               <label for="c-name">Navn</label>
               <input id="c-name" v-model="form.name" required maxlength="200" autocomplete="off" />
-            </div>
-            <div class="field wide">
-              <label for="c-address">Adresse</label>
-              <input id="c-address" v-model="form.address" required maxlength="200" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="c-out">Udvendig pris (kr.)</label>
-              <input id="c-out" v-model="form.price_outside" type="number" min="0" inputmode="numeric" />
-            </div>
-            <div class="field">
-              <label for="c-in">Indvendig pris (kr.)</label>
-              <input id="c-in" v-model="form.price_inside" type="number" min="0" inputmode="numeric" />
-            </div>
-            <p class="hint wide">Lad et prisfelt stå tomt, hvis det ikke skal udføres – ligesom på papkortet.</p>
-            <div class="field">
-              <label for="c-postal">Postnummer</label>
-              <input id="c-postal" v-model="form.postal_code" required inputmode="numeric" maxlength="4" pattern="\d{4}" />
-            </div>
-            <div class="field">
-              <label for="c-city">Postby <span class="muted">(udfyldes automatisk)</span></label>
-              <input id="c-city" v-model="form.city" required maxlength="100" />
-              <span v-if="cityHint" class="hint">{{ cityHint }}</span>
-            </div>
-            <div class="field wide">
-              <label for="c-district">Bystednavn <span class="muted">(fx Flauenskjold, hvis det ikke er postbyen)</span></label>
-              <input id="c-district" v-model="form.district" maxlength="100" />
             </div>
             <div class="field">
               <label for="c-phone">Telefon</label>
               <input id="c-phone" v-model="form.phone" type="tel" maxlength="30" />
             </div>
             <div class="field">
+              <label for="c-address">Adresse</label>
+              <input id="c-address" v-model="form.address" required maxlength="200" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="c-district">Bystednavn</label>
+              <input id="c-district" v-model="form.district" maxlength="100" placeholder="Fx Flauenskjold, hvis det ikke er postbyen" />
+            </div>
+            <div class="field">
+              <label for="c-out">Udvendig pris</label>
+              <input id="c-out" v-model="form.price_outside" type="number" min="0" inputmode="numeric" placeholder="kr." />
+            </div>
+            <div class="field">
+              <label for="c-in">Indvendig pris</label>
+              <input id="c-in" v-model="form.price_inside" type="number" min="0" inputmode="numeric" placeholder="kr." />
+            </div>
+            <p class="hint wide">Mindst ét prisfelt skal udfyldes. Lad et felt stå tomt, hvis det ikke skal udføres – ligesom på papkortet.</p>
+            <div class="field">
+              <label for="c-postal">Postnummer</label>
+              <input id="c-postal" v-model="form.postal_code" required inputmode="numeric" maxlength="4" pattern="\d{4}" />
+            </div>
+            <div class="field">
+              <label for="c-city">Postby (udfyldes automatisk)</label>
+              <input id="c-city" v-model="form.city" class="auto" required maxlength="100" />
+              <span v-if="cityHint" class="hint">{{ cityHint }}</span>
+            </div>
+            <div class="field wide">
+              <label for="c-notes">Note</label>
+              <textarea id="c-notes" v-model="form.notes" rows="1" maxlength="2000" placeholder="Til medarbejderen, fx hvor der skal ringes på"></textarea>
+            </div>
+            <div class="field">
               <label for="c-email">E-mail</label>
               <input id="c-email" v-model="form.email" type="email" maxlength="200" />
               <span v-if="fieldErrors.email" class="error">{{ fieldErrors.email }}</span>
             </div>
-            <div class="field">
-              <label for="c-roll">Rul</label>
-              <select id="c-roll" v-model="form.roll">
-                <option value="">Ikke valgt</option>
-                <option v-for="r in [1, 6, 15, 24]" :key="r" :value="r">Rul {{ r }}.</option>
-              </select>
+          </div>
+
+          <div class="rolls" role="group" aria-labelledby="roll-label">
+            <span id="roll-label" class="group-label">Rul</span>
+            <div class="chips">
+              <AppChip v-for="r in [1, 6, 15, 24]" :key="r" :selected="form.roll === r" @click="pickRoll(r)">Rul {{ r }}.</AppChip>
             </div>
           </div>
 
           <MonthPicker v-model="form.months" :disabled="readOnly" />
-
-          <div class="field">
-            <label for="c-notes">Note til medarbejderen</label>
-            <textarea id="c-notes" v-model="form.notes" rows="2" maxlength="2000"></textarea>
-          </div>
 
           <!-- Ny kunde: nøglekoden kan skrives med det samme. -->
           <div v-if="isNew" class="grid keybox">
@@ -288,10 +307,10 @@ function close() {
           <button type="button" class="btn danger-filled" @click="remove">Slet kunde</button>
         </template>
         <template v-else>
-          <button v-if="!isNew" type="button" class="btn btn-text danger" @click="confirmDelete = true">Slet kunde</button>
+          <button type="submit" class="btn btn-primary btn-large" :disabled="saving">{{ saving ? 'Gemmer …' : isNew ? 'Opret kunde' : 'Gem ændringer' }}</button>
+          <button type="button" class="btn btn-text" @click="close">Annuller</button>
           <span class="spacer"></span>
-          <button type="button" class="btn" @click="close">Annuller</button>
-          <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? 'Gemmer …' : isNew ? 'Opret kunde' : 'Gem ændringer' }}</button>
+          <button v-if="!isNew" type="button" class="btn btn-text danger" @click="confirmDelete = true">Slet kunde</button>
         </template>
       </footer>
       <footer v-else class="foot"><span class="muted">Demobrugeren kan kun se.</span></footer>
@@ -301,7 +320,7 @@ function close() {
 
 <style scoped>
 .dialog {
-  width: min(720px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   padding: 0;
   border: 0;
@@ -322,33 +341,42 @@ function close() {
 .head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  background: #124b64;
-  background: linear-gradient(135deg in oklch, #246582, #013346);
-  color: #fff;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 32px 32px 8px;
 }
 
 .head h2 {
-  font-size: 1.375rem;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin: 6px 0 0;
 }
 
 .close {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.15);
-  color: #fff;
+  background: none;
+  color: var(--ink-2);
   cursor: pointer;
+}
+
+.close:hover {
+  background: var(--soft);
 }
 
 /* Indholdet kan scrolles, og knapperne står fast nederst (fund 58). */
 .scroll {
   overflow-y: auto;
-  padding: 24px;
+  padding: 24px 32px;
   display: grid;
   gap: 20px;
 }
@@ -366,22 +394,62 @@ fieldset {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start;
-  gap: 16px;
+  gap: 20px 12px;
 }
 
 .wide {
   grid-column: 1 / -1;
 }
 
+/* Teksten ligger i feltets kant, som i Material og mockuppen. */
+.field {
+  position: relative;
+}
+
+.field > label {
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  z-index: 1;
+  padding: 0 4px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .field input,
 .field select,
 .field textarea {
-  min-height: 48px;
-  padding: 10px 14px;
+  min-height: 56px;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+/* Postbyen udfyldes af appen. Den grå baggrund viser det, men feltet kan stadig rettes. */
+.field .auto {
+  background: var(--soft);
+}
+
+.group-label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .hint {
-  margin: -8px 0 0;
+  margin: -6px 0 0;
   font-size: 0.8rem;
   color: var(--ink-2);
 }
@@ -426,7 +494,7 @@ fieldset {
 }
 
 .confirm {
-  margin: 0 24px 12px;
+  margin: 0 32px 12px;
   padding: 16px;
   border-radius: 12px;
   background: #fdf0e6;
@@ -437,14 +505,15 @@ fieldset {
 }
 
 .msg {
-  padding: 0 24px 12px;
+  padding: 0 32px 12px;
 }
 
 .foot {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 16px 24px;
+  margin: 0 32px;
+  padding: 20px 0 28px;
   border-top: 1px solid var(--line);
 }
 
