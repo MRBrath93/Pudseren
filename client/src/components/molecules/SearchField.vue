@@ -1,6 +1,7 @@
 <script setup>
 // Molekyle: søgefelt med ikon og skjult label til skærmlæsere.
-import { PhMagnifyingGlass } from '@phosphor-icons/vue';
+// Når der står noget i feltet, kommer et kryds, der tømmer det (brugertest, chefen).
+import { PhMagnifyingGlass, PhX } from '@phosphor-icons/vue';
 
 defineProps({
   label: { type: String, required: true },
@@ -14,6 +15,9 @@ const model = defineModel({ type: String, default: '' });
     <PhMagnifyingGlass weight="duotone" :size="20" aria-hidden="true" />
     <span class="visually-hidden">{{ label }}</span>
     <input v-model="model" type="search" :placeholder="label" />
+    <button v-if="model" type="button" class="clear" aria-label="Ryd søgning" @click.prevent="model = ''">
+      <PhX :size="18" aria-hidden="true" />
+    </button>
   </label>
 </template>
 
@@ -40,6 +44,29 @@ const model = defineModel({ type: String, default: '' });
 
 .search input:focus {
   outline: none;
+}
+
+/* Browserens eget lille kryds skjules, så der kun er ét. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: calc(var(--space-2) * -1);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--line);
+  color: var(--ink);
 }
 
 .search:focus-within {
