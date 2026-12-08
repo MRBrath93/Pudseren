@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
 import { PhAddressBook, PhCalendarBlank, PhClipboardText, PhSignOut } from '@phosphor-icons/vue';
+import AppAvatar from '../atoms/AppAvatar.vue';
 import AppLogo from '../atoms/AppLogo.vue';
 
 const auth = useAuth();
@@ -21,15 +22,6 @@ const route = useRoute();
 const hasActive = computed(() => links.some((link) => route.path.startsWith(link.to)));
 
 // Forbogstaver til den runde knap nederst, fx "Henrik Sørensen" -> "HS".
-const initials = computed(() => {
-  let result = '';
-  for (const part of (auth.user.value?.name ?? '').split(' ')) {
-    if (part) result += part[0].toUpperCase();
-    if (result.length === 2) break;
-  }
-  return result;
-});
-
 async function logout() {
   await auth.logout();
   router.replace('/login');
@@ -52,7 +44,7 @@ async function logout() {
     </RouterLink>
     <span v-if="hasActive" class="indicator" aria-hidden="true"></span>
     <div class="account">
-      <span class="avatar" :title="auth.user.value?.name">{{ initials }}</span>
+      <AppAvatar class="avatar" :name="auth.user.value?.name ?? ''" />
       <button class="item logout" type="button" @click="logout">
         <span class="pill"><PhSignOut weight="duotone" :size="22" aria-hidden="true" /></span>
         <span class="label">Log ud</span>
@@ -128,18 +120,6 @@ async function logout() {
   gap: var(--space-4);
   width: 100%;
 }
-
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--soft);
-  font-size: var(--text-md);
-  font-weight: 700;
-}
-
 
 /* ════════ Pillen, der glider ════════
    Der er kun én farvet pille. Den hænger fast på det aktive punkt med CSS anchor positioning

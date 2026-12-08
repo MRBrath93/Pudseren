@@ -6,20 +6,13 @@ import { useRoute } from 'vue-router';
 import { PhCalendarBlank, PhPath, PhUser } from '@phosphor-icons/vue';
 import { useAuth } from '../../composables/useAuth.js';
 import { useToday } from '../../composables/useToday.js';
+import AppAvatar from '../atoms/AppAvatar.vue';
 
 const auth = useAuth();
 const route = useRoute();
 const today = useToday();
 
 const firstName = computed(() => (auth.user.value?.name ?? '').split(' ')[0]);
-const initials = computed(() =>
-  (auth.user.value?.name ?? '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-);
 
 // Godmorgen før kl. 10, goddag til kl. 18 og godaften efter.
 function greeting(hour = new Date().getHours()) {
@@ -52,9 +45,7 @@ function isActive(tab) {
   <div class="phone" :class="{ bare: $route.meta.bare }">
     <header v-if="!$route.meta.bare" class="bar">
       <h1 class="title">{{ title }}</h1>
-      <RouterLink to="/dagens-rute/konto" class="avatar" :aria-label="`Konto (${auth.user.value?.name})`">
-        {{ initials }}
-      </RouterLink>
+      <AppAvatar to="/dagens-rute/konto" :name="auth.user.value?.name ?? ''" :size="44" />
     </header>
     <main class="main">
       <RouterView />
@@ -93,20 +84,6 @@ function isActive(tab) {
   font-size: 1.375rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--soft);
-  font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: none;
 }
 
 .main {
