@@ -83,9 +83,10 @@ import PapkortIllustration from '../atoms/PapkortIllustration.vue';
     grid-template-rows: auto 1fr;
   }
 
+  /* Lav nok til, at felterne kan ses uden at scrolle på en telefon (brugertest, medarbejderen). */
   .brand {
-    height: 400px;
-    padding: 30px var(--space-6);
+    height: 200px;
+    padding: var(--space-6);
     border-radius: 0 0 28px 28px;
   }
 
