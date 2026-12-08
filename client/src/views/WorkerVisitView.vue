@@ -48,10 +48,15 @@ const undo = ref(null); // { stop, text }
 
 // "Camilla Holst er markeret som pudset" (M5 i Figma).
 function undoText(customer, result) {
-  // Det mest sandsynlige først: pudset.
-  if (result === 'pudset') return `${customer.name} er markeret som pudset`;
-  if (result === 'delvist') return `${customer.name}: ude pudset, inde mangler`;
-  return `${customer.name} er markeret som ikke muligt`;
+  switch (result) {
+    // Det mest sandsynlige først: pudset.
+    case 'pudset':
+      return `${customer.name} er markeret som pudset`;
+    case 'delvist':
+      return `${customer.name}: ude pudset, inde mangler`;
+    default: // ikke_muligt
+      return `${customer.name} er markeret som ikke muligt`;
+  }
 }
 
 async function register(action, reason = {}) {

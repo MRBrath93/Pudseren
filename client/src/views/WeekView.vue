@@ -6,7 +6,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
-import { addDays, capitalize, dayRange, mondayOf, monthName, periodQuery, todayIso, weekNumber } from '../lib/months.js';
+import { addDays, capitalize, dateParts, dayRange, mondayOf, monthName, periodQuery, todayIso, weekNumber } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import DaySheet from '../components/molecules/DaySheet.vue';
 import PageBanner from '../components/organisms/PageBanner.vue';
@@ -41,7 +41,7 @@ const range = computed(() => {
   return `${day(from.value)} – ${day(to)}`;
 });
 const crumbs = computed(() => {
-  const [year, month] = from.value.split('-').map(Number);
+  const { year, month } = dateParts(from.value);
   return [{ label: capitalize(monthName(month)), to: `/rul?${periodQuery({ year, month })}` }, { label: 'Ugeoversigt' }];
 });
 
@@ -49,9 +49,14 @@ function goWeek(step) {
   router.push({ path: '/uge', query: { from: addDays(from.value, step * 7) } });
 }
 
+// Måneden, sedlen hører til: dagen, den har nu, eller den måned, den mangler dag i.
+function sheetMonth(sheet) {
+  return sheet.work_date ? dateParts(sheet.work_date) : { year: sheet.year, month: sheet.month };
+}
+
 // Byens side i den måned, sedlen hører til.
 function sheetLink(sheet) {
-  const [year, month] = sheet.work_date ? sheet.work_date.split('-').map(Number) : [sheet.year, sheet.month];
+  const { year, month } = sheetMonth(sheet);
   return `/rul/${sheet.roll}/${encodeURIComponent(sheet.town)}?${periodQuery({ year, month })}`;
 }
 
@@ -67,10 +72,12 @@ async function assignTo(workerId, date) {
   const sheet = dragged.value;
   dragged.value = null;
   if (!sheet || (sheet.worker_id === workerId && sheet.work_date === date)) return;
-  // Måneden, sedlen hører til: dagen, den har nu, eller den måned, den mangler dag i.
-  const [year, month] = sheet.work_date ? sheet.work_date.split('-').map(Number) : [sheet.year, sheet.month];
+  const { year, month } = sheetMonth(sheet);
   // Sedlen lægges sidst på dagen. Rækkefølgen kan rettes bagefter med pilene.
-  const dayOrder = data.value.sheets.filter((s) => s.worker_id === workerId && s.work_date === date).length + 1;
+  let dayOrder = 1;
+  for (const s of data.value.sheets) {
+    if (s.worker_id === workerId && s.work_date === date) dayOrder += 1;
+  }
   busy.value = true;
   error.value = '';
   try {

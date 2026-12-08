@@ -24,7 +24,12 @@ const filter = ref('Alle');
 const open = ref(null); // { customer } når dialogen er åben. customer = null er en ny kunde.
 
 const MISSING = 'Mangler oplysninger';
-const filters = computed(() => ['Alle', ...ROLLS.map(rollName), `${MISSING} · ${missingCount.value}`]);
+const filters = computed(() => {
+  const result = ['Alle'];
+  for (const r of ROLLS) result.push(rollName(r));
+  result.push(`${MISSING} · ${missingCount.value}`);
+  return result;
+});
 
 // Søgning og filter sendes til serveren. Søgningen venter lidt, så der ikke spørges ved hvert tastetryk.
 let timer = null;

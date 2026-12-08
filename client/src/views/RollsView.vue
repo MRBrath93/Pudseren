@@ -49,7 +49,11 @@ async function load() {
 }
 watch(period, load, { immediate: true });
 
-const total = computed(() => rolls.value.reduce((sum, r) => sum + r.customers, 0));
+const total = computed(() => {
+  let sum = 0;
+  for (const r of rolls.value) sum += r.customers;
+  return sum;
+});
 const current = computed(() => rolls.value.find((r) => r.phase === 'nu') ?? null);
 // Den gule boks handler om det næste rul, så længe det ikke er godkendt.
 const next = computed(() => [...rolls.value, ...nextMonthRolls.value]
@@ -81,10 +85,17 @@ function goMonth(step) {
 // ════════ Teksterne på bunkerne ════════
 // Først hvor rullet er. Efter start tælles pudsede kunder, før start kunder på arbejdssedler.
 function label(roll) {
-  if (roll.phase === 'faerdig') return roll.visited === roll.customers ? 'Færdig' : 'Slut';
-  if (roll.phase === 'nu') return `I gang · slutter ${dayWord(roll.to, today)}`;
-  if (roll.phase === 'naeste') return 'Næste';
-  return 'Senere';
+  // Det mest sandsynlige først: et rul, der er færdigt. Hen over måneden er de fleste rul det.
+  switch (roll.phase) {
+    case 'faerdig':
+      return roll.visited === roll.customers ? 'Færdig' : 'Slut';
+    case 'nu':
+      return `I gang · slutter ${dayWord(roll.to, today)}`;
+    case 'naeste':
+      return 'Næste';
+    default: // senere
+      return 'Senere';
+  }
 }
 
 function started(roll) {

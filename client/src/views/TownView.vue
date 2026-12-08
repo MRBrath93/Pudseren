@@ -79,15 +79,37 @@ function toggle(id) {
 // "Vælg alle" markerer alle kunder uden seddel på én gang (brugertest, chefen).
 const allSelected = computed(() => data.value?.unplaced.length > 0 && selected.value.size === data.value.unplaced.length);
 function toggleAll() {
-  selected.value = allSelected.value ? new Set() : new Set(data.value.unplaced.map((c) => c.id));
+  const next = new Set();
+  if (!allSelected.value) {
+    for (const c of data.value.unplaced) next.add(c.id);
+  }
+  selected.value = next;
 }
 
-const selectedCustomers = computed(() =>
-  [...selected.value].map((id) => data.value?.unplaced.find((c) => c.id === id)).filter(Boolean));
-const selectedIds = computed(() => selectedCustomers.value.map((c) => c.id));
-const placedCount = computed(() => data.value?.sheets.reduce((sum, s) => sum + s.customer_list.length, 0) ?? 0);
+const selectedCustomers = computed(() => {
+  const result = [];
+  for (const id of selected.value) {
+    const c = data.value?.unplaced.find((u) => u.id === id);
+    if (c) result.push(c);
+  }
+  return result;
+});
+const selectedIds = computed(() => {
+  const ids = [];
+  for (const c of selectedCustomers.value) ids.push(c.id);
+  return ids;
+});
+const placedCount = computed(() => {
+  let sum = 0;
+  for (const s of data.value?.sheets ?? []) sum += s.customer_list.length;
+  return sum;
+});
 // Den nye seddel får næste nummer i byen, fx Flauenskjold 2. Serveren giver det samme nummer.
-const nextSheetName = computed(() => `${town.value} ${Math.max(0, ...data.value.sheets.map((s) => s.number)) + 1}`);
+const nextSheetName = computed(() => {
+  let highest = 0;
+  for (const s of data.value.sheets) highest = Math.max(highest, s.number);
+  return `${town.value} ${highest + 1}`;
+});
 
 // Ny seddel: først sedlen med kunderne, så dag og medarbejder, hvis chefen har valgt dem.
 const createSheet = ({ customer_ids, worker_id, work_date }) =>
@@ -111,13 +133,15 @@ const firstName = (c) => c.name.split(' ')[0];
 
 function menuFor(c, sheet = null) {
   const who = firstName(c);
-  const sheetGroup = data.value.sheets
-    .filter((other) => other.id !== sheet?.id)
-    .map((other) => ({
+  const sheetGroup = [];
+  for (const other of data.value.sheets) {
+    if (other.id === sheet?.id) continue;
+    sheetGroup.push({
       title: sheet ? `Flyt til ${other.name}` : `Tilføj til ${other.name}`,
       text: sheet ? `${who} flyttes fra ${sheet.name} til ${other.name}.` : `${who} sættes sidst på sedlen.`,
       action: () => addToSheet(other.id, [c.id]),
-    }));
+    });
+  }
   if (sheet) {
     sheetGroup.push({
       title: 'Fjern fra arbejdsseddel',
@@ -163,7 +187,13 @@ function unskip(c) {
 }
 
 // ════════ Flyt permanent: én kunde eller hele byen (kræver bekræftelse) ════════
-const otherRolls = computed(() => ROLLS.filter((r) => r !== roll.value));
+const otherRolls = computed(() => {
+  const result = [];
+  for (const r of ROLLS) {
+    if (r !== roll.value) result.push(r);
+  }
+  return result;
+});
 const moving = ref(null);
 const movingTown = ref(null);
 

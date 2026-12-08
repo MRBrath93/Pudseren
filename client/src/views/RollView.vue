@@ -48,8 +48,18 @@ function townLink(town) {
 }
 
 // Alle byer i rullet på én liste, med postnummeret med på hver by.
-const towns = computed(() =>
-  data.value?.postal_codes.flatMap((p) => p.towns.map((t) => ({ ...t, postal_code: p.postal_code, city: p.city }))) ?? []);
+const towns = computed(() => {
+  const result = [];
+  for (const p of data.value?.postal_codes ?? []) {
+    for (const t of p.towns) result.push({ ...t, postal_code: p.postal_code, city: p.city });
+  }
+  return result;
+});
+const townNames = computed(() => {
+  const names = [];
+  for (const t of towns.value) names.push(t.town);
+  return names;
+});
 // Ugeoversigten for rullets første uge.
 const weekLink = computed(() => ({ path: '/uge', query: { from: mondayOf(data.value.from) } }));
 
@@ -106,7 +116,7 @@ async function approve() {
         <ApprovePanel
           :roll="roll"
           :problems="data.problems"
-          :towns="towns.map((t) => t.town)"
+          :towns="townNames"
           :week-link="weekLink"
           :approved-at="data.approved_at"
           :town-link="townLink"
