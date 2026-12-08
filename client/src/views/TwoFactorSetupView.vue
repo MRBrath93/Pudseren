@@ -1,9 +1,11 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import AppHeader from '../components/organisms/AppHeader.vue';
 import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
+import AppButton from '../components/atoms/AppButton.vue';
+import CodeInput from '../components/molecules/CodeInput.vue';
+import AppHeader from '../components/organisms/AppHeader.vue';
 
 const auth = useAuth();
 const router = useRouter();
@@ -100,14 +102,12 @@ function finish() {
           </details>
         </li>
         <li>
-          <form class="field" novalidate @submit.prevent="enable">
-            <label for="code">Skriv den 6-cifrede kode, appen viser</label>
-            <div class="row">
-              <input id="code" v-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
-              <button class="btn btn-primary" type="submit" :disabled="busy || code.length !== 6">
-                {{ busy ? 'Tjekker …' : 'Slå til' }}
-              </button>
-            </div>
+          <form class="code-form" novalidate @submit.prevent="enable">
+            <p>Skriv den 6-cifrede kode, appen viser</p>
+            <CodeInput v-model="code" label="Koden fra appen" class="code" />
+            <AppButton type="submit" :disabled="busy || code.length !== 6">
+              {{ busy ? 'Tjekker …' : 'Slå til' }}
+            </AppButton>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
           </form>
         </li>
@@ -125,18 +125,18 @@ function finish() {
         <ul class="codes">
           <li v-for="recoveryCode in recoveryCodes" :key="recoveryCode"><code>{{ recoveryCode }}</code></li>
         </ul>
-        <button class="btn" type="button" @click="downloadCodes">Download som tekstfil</button>
+        <AppButton variant="outlined" @click="downloadCodes">Download som tekstfil</AppButton>
         <label class="check">
           <input v-model="saved" type="checkbox" />
           Jeg har gemt mine gendannelseskoder
         </label>
-        <button class="btn btn-primary" type="button" :disabled="!saved" @click="finish">Fortsæt</button>
+        <AppButton :disabled="!saved" @click="finish">Fortsæt</AppButton>
       </div>
     </template>
 
     <template v-else-if="step === 'already'">
       <p>To-faktor er allerede slået til for din konto.</p>
-      <button class="btn btn-primary" type="button" @click="finish">Fortsæt</button>
+      <AppButton @click="finish">Fortsæt</AppButton>
     </template>
 
     <p v-else class="error" role="alert">{{ error }}</p>
@@ -170,16 +170,20 @@ function finish() {
   word-break: break-all;
 }
 
-.row {
-  display: flex;
-  gap: var(--space-2);
+.code-form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
 }
 
-.row input {
-  width: 9ch;
-  font-size: var(--text-xl);
-  letter-spacing: 0.15em;
-  font-variant-numeric: tabular-nums;
+.code-form p {
+  margin: 0;
+}
+
+/* Koden får samme seks felter som ved log ind (CodeInput), men holdes smal på en bred skærm. */
+.code {
+  width: 100%;
+  max-width: 360px;
 }
 
 .card {

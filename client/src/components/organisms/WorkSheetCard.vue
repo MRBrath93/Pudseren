@@ -5,9 +5,12 @@
 import { computed, ref, watch } from 'vue';
 import { ChevronRight } from '@lucide/vue';
 import { PhArrowDown, PhArrowUp, PhCheck, PhDotsSixVertical } from '@phosphor-icons/vue';
+import AppButton from '../atoms/AppButton.vue';
 import AppTag from '../atoms/AppTag.vue';
 import IconButton from '../atoms/IconButton.vue';
 import MoreMenu from '../molecules/MoreMenu.vue';
+import SelectField from '../molecules/SelectField.vue';
+import TextField from '../molecules/TextField.vue';
 import { count, shortDate } from '../../lib/months.js';
 
 const props = defineProps({
@@ -158,25 +161,14 @@ const phoneText = computed(() => {
       </ol>
 
       <form v-if="canEdit" class="assign" @submit.prevent="save">
-        <div class="field">
-          <label :for="`date-${sheet.id}`">Dag</label>
-          <input :id="`date-${sheet.id}`" v-model="form.work_date" type="date" :min="minDate" :max="maxDate" />
-        </div>
-        <div class="field">
-          <label :for="`worker-${sheet.id}`">
-            Medarbejder
-            <span v-if="suggested" class="suggested">· foreslået</span>
-          </label>
-          <select :id="`worker-${sheet.id}`" v-model="form.worker_id">
-            <option value="">Vælg medarbejder</option>
-            <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label :for="`order-${sheet.id}`">Nr. på dagen</label>
-          <input :id="`order-${sheet.id}`" v-model="form.day_order" type="number" min="1" max="20" />
-        </div>
-        <button class="btn btn-primary" type="submit" :disabled="busy">Gem dag og medarbejder</button>
+        <TextField :id="`date-${sheet.id}`" v-model="form.work_date" label="Dag" type="date" :min="minDate" :max="maxDate" />
+        <SelectField :id="`worker-${sheet.id}`" v-model="form.worker_id">
+          <template #label>Medarbejder<span v-if="suggested" class="suggested">· foreslået</span></template>
+          <option value="">Vælg medarbejder</option>
+          <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
+        </SelectField>
+        <TextField :id="`order-${sheet.id}`" v-model="form.day_order" label="Nr. på dagen" type="number" min="1" max="20" />
+        <AppButton type="submit" :disabled="busy">Gem dag og medarbejder</AppButton>
       </form>
     </div>
   </article>

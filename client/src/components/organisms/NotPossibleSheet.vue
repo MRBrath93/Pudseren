@@ -2,7 +2,9 @@
 // Organisme: arket "Ikke muligt" (M2b i mockup v2). Medarbejderen vælger en grund, så chefen ved hvorfor
 // uden at hun skal ringe. Ved "Andet" skal hun skrive, hvad der skete. Ellers er noten valgfri.
 import { ref } from 'vue';
+import AppButton from '../atoms/AppButton.vue';
 import BottomSheet from '../molecules/BottomSheet.vue';
+import TextField from '../molecules/TextField.vue';
 
 defineProps({
   name: { type: String, required: true }, // kundens navn til overskriften
@@ -35,17 +37,17 @@ function submit() {
           <span v-if="r.text" class="muted small">{{ r.text }}</span>
         </span>
       </label>
-      <div class="field">
-        <label for="reason-text" class="visually-hidden">Note til chefen</label>
-        <input
-          id="reason-text"
-          v-model="reasonText"
-          maxlength="300"
-          :required="reason === 'andet'"
-          :placeholder="reason === 'andet' ? 'Skriv kort, hvad der skete' : 'Note til chefen (valgfri)'"
-        />
-      </div>
-      <button class="btn btn-large danger" type="submit" :disabled="busy">Registrér som ikke muligt</button>
+      <TextField
+        id="reason-text"
+        v-model="reasonText"
+        label="Note til chefen"
+        hide-label
+        filled
+        maxlength="300"
+        :required="reason === 'andet'"
+        :placeholder="reason === 'andet' ? 'Skriv kort, hvad der skete' : 'Note til chefen (valgfri)'"
+      />
+      <AppButton variant="outlined" size="large" type="submit" class="danger" :disabled="busy">Registrér som ikke muligt</AppButton>
     </form>
   </BottomSheet>
 </template>
@@ -88,16 +90,6 @@ function submit() {
   width: 22px;
   height: 22px;
   accent-color: var(--accent);
-}
-
-.reasons input:not([type]) {
-  width: 100%;
-  min-height: 52px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--soft);
-  font: inherit;
 }
 
 /* Rød, fordi "ikke muligt" betyder, at kunden skal flyttes til en ny seddel. */

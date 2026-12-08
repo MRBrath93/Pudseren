@@ -4,7 +4,10 @@
 // Chefen kan trække dem i den rigtige rækkefølge, vælge dag og medarbejder og gemme det hele på én gang.
 import { ref, watch } from 'vue';
 import { PhArrowDown, PhArrowUp, PhDotsSixVertical } from '@phosphor-icons/vue';
+import AppButton from '../atoms/AppButton.vue';
 import IconButton from '../atoms/IconButton.vue';
+import SelectField from '../molecules/SelectField.vue';
+import TextField from '../molecules/TextField.vue';
 
 const props = defineProps({
   name: { type: String, required: true }, // fx "Flauenskjold 2"
@@ -65,17 +68,11 @@ function save() {
     <h3 id="draft-title">Ny arbejdsseddel · {{ name }}</h3>
 
     <div class="fields">
-      <div class="outlined">
-        <label for="draft-date">Dag</label>
-        <input id="draft-date" v-model="workDate" type="date" :min="minDate" :max="maxDate" />
-      </div>
-      <div class="outlined">
-        <label for="draft-worker">Medarbejder</label>
-        <select id="draft-worker" v-model="workerId">
-          <option value="">Vælg medarbejder</option>
-          <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
-      </div>
+      <TextField id="draft-date" v-model="workDate" label="Dag" type="date" :min="minDate" :max="maxDate" />
+      <SelectField id="draft-worker" v-model="workerId" label="Medarbejder">
+        <option value="">Vælg medarbejder</option>
+        <option v-for="w in workers" :key="w.id" :value="w.id">{{ w.name }}</option>
+      </SelectField>
     </div>
 
     <ol class="order">
@@ -111,8 +108,8 @@ function save() {
     </p>
 
     <div class="buttons">
-      <button class="btn btn-primary btn-large" type="submit" :disabled="busy || !order.length">Gem arbejdsseddel</button>
-      <button class="btn btn-text" type="button" @click="emit('cancel')">Annuller</button>
+      <AppButton size="large" type="submit" :disabled="busy || !order.length">Gem arbejdsseddel</AppButton>
+      <AppButton variant="text" @click="emit('cancel')">Annuller</AppButton>
     </div>
     <slot />
   </form>
@@ -138,40 +135,6 @@ h3 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
-}
-
-/* Feltet med teksten oppe i kanten, som i Material og mockuppen. */
-.outlined {
-  position: relative;
-}
-
-.outlined label {
-  position: absolute;
-  top: -8px;
-  left: 12px;
-  padding: 0 var(--space-1);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  color: var(--ink-2);
-}
-
-.outlined input,
-.outlined select {
-  width: 100%;
-  min-height: 56px;
-  padding: 14px var(--space-4);
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.outlined input:focus,
-.outlined select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .order {

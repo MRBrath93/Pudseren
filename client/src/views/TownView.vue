@@ -10,10 +10,12 @@ import { api } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
 import { count, lastDayIso, monthName, periodFrom, periodQuery } from '../lib/months.js';
 import { ROLLS, rollName } from '../lib/rolls.js';
+import AppButton from '../components/atoms/AppButton.vue';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import ConfirmDialog from '../components/molecules/ConfirmDialog.vue';
 import CustomerRow from '../components/molecules/CustomerRow.vue';
 import MoreMenu from '../components/molecules/MoreMenu.vue';
+import SelectField from '../components/molecules/SelectField.vue';
 import UndoToast from '../components/molecules/UndoToast.vue';
 import CustomerDialog from '../components/organisms/CustomerDialog.vue';
 import SheetDraft from '../components/organisms/SheetDraft.vue';
@@ -250,7 +252,7 @@ const crumbs = computed(() => [
           </summary>
           <div v-for="c in data.skipped" :key="c.id" class="skipped">
             <CustomerRow :customer="c" :show-work="false" />
-            <button v-if="canEdit" class="btn btn-text" type="button" :disabled="busy" @click="unskip(c)">Fortryd</button>
+            <AppButton v-if="canEdit" variant="text" :disabled="busy" @click="unskip(c)">Fortryd</AppButton>
           </div>
         </details>
       </section>
@@ -291,9 +293,15 @@ const crumbs = computed(() => [
         >
           <p v-if="data.sheets.length" class="add">
             Eller tilføj til
-            <button v-for="s in data.sheets" :key="s.id" class="btn btn-text" type="button" :disabled="busy" @click="addToSheet(s.id)">
+            <AppButton
+              v-for="s in data.sheets"
+              :key="s.id"
+              variant="text"
+              :disabled="busy"
+              @click="addToSheet(s.id)"
+            >
               {{ s.name }}
-            </button>
+            </AppButton>
           </p>
         </SheetDraft>
       </section>
@@ -319,13 +327,10 @@ const crumbs = computed(() => [
       <p class="muted">
         {{ firstName(moving.customer) }} tages af sin arbejdsseddel og hører fremover til det nye rul. Kunden skal placeres på en seddel der.
       </p>
-      <div class="field">
-        <label for="move-roll">Nyt rul</label>
-        <select id="move-roll" v-model="moving.roll" required>
-          <option value="" disabled>Vælg rul</option>
-          <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
-        </select>
-      </div>
+      <SelectField id="move-roll" v-model="moving.roll" label="Nyt rul" required>
+        <option value="" disabled>Vælg rul</option>
+        <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
+      </SelectField>
     </ConfirmDialog>
 
     <ConfirmDialog
@@ -340,13 +345,10 @@ const crumbs = computed(() => [
         Alle kunder og arbejdssedler i {{ town }} i {{ roll }}. rul flytter permanent, også kunder, der ikke skal pudses i
         {{ month }}. Rækkefølgen på sedlerne bliver bevaret.
       </p>
-      <div class="field">
-        <label for="town-roll">Nyt rul</label>
-        <select id="town-roll" v-model="movingTown" required>
-          <option value="" disabled>Vælg rul</option>
-          <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
-        </select>
-      </div>
+      <SelectField id="town-roll" v-model="movingTown" label="Nyt rul" required>
+        <option value="" disabled>Vælg rul</option>
+        <option v-for="r in otherRolls" :key="r" :value="r">{{ rollName(r) }}</option>
+      </SelectField>
     </ConfirmDialog>
 
     <CustomerDialog v-if="shownCustomer" :customer="shownCustomer" :read-only="!canEdit" @close="shownCustomer = null" @saved="shownCustomer = null; load()" />

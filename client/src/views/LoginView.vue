@@ -86,6 +86,7 @@ function toggleRecovery() {
         type="email"
         autocomplete="username"
         inputmode="email"
+        required
       />
       <TextField
         id="password"
@@ -93,6 +94,7 @@ function toggleRecovery() {
         label="Adgangskode"
         :type="showPassword ? 'text' : 'password'"
         autocomplete="current-password"
+        required
       >
         <template #trailing>
           <button
@@ -137,12 +139,13 @@ function toggleRecovery() {
         ref="codeField"
         label="Gendannelseskode"
         :maxlength="20"
+        required
       />
       <CodeInput v-else v-model="code" ref="codeField" />
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <AppButton type="submit" size="large" :disabled="busy || (useRecoveryCode ? !code : code.length < 6)">
+      <AppButton size="large" type="submit" :disabled="busy || (useRecoveryCode ? !code : code.length < 6)">
         {{ busy ? 'Tjekker …' : 'Bekræft' }}
       </AppButton>
 

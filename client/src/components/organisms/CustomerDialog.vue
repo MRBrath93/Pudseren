@@ -7,8 +7,10 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
 import { ROLLS, START_DAYS, rollName } from '../../lib/rolls.js';
+import AppButton from '../atoms/AppButton.vue';
 import AppChip from '../atoms/AppChip.vue';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
+import TextField from '../molecules/TextField.vue';
 import CustomerFacts from './CustomerFacts.vue';
 import MonthPicker from '../molecules/MonthPicker.vue';
 
@@ -201,7 +203,7 @@ function close() {
           <p class="muted sub">{{ subtitle }}</p>
         </div>
         <div class="head-tools">
-          <button v-if="!editing && !readOnly" type="button" class="btn edit" @click="startEditing">Rediger</button>
+          <AppButton v-if="!editing && !readOnly" variant="outlined" class="edit" @click="startEditing">Rediger</AppButton>
           <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
         </div>
       </header>
@@ -215,49 +217,69 @@ function close() {
           <legend class="visually-hidden">Papkortet</legend>
           <!-- Felterne har teksten oppe i kanten (Material "outlined"), som i C7 i Figma. -->
           <div class="grid">
-            <div class="field">
-              <label for="c-name">Navn</label>
-              <input id="c-name" v-model="form.name" required maxlength="200" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="c-phone">Telefon</label>
-              <input id="c-phone" v-model="form.phone" type="tel" maxlength="30" />
-            </div>
-            <div class="field">
-              <label for="c-address">Adresse</label>
-              <input id="c-address" v-model="form.address" required maxlength="200" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="c-district">Bystednavn</label>
-              <input id="c-district" v-model="form.district" maxlength="100" placeholder="Fx Flauenskjold, hvis det ikke er postbyen" />
-            </div>
-            <div class="field">
-              <label for="c-out">Udvendig pris</label>
-              <input id="c-out" v-model="form.price_outside" type="number" min="0" inputmode="numeric" placeholder="kr." />
-            </div>
-            <div class="field">
-              <label for="c-in">Indvendig pris</label>
-              <input id="c-in" v-model="form.price_inside" type="number" min="0" inputmode="numeric" placeholder="kr." />
-            </div>
+            <TextField id="c-name" v-model="form.name" label="Navn" required maxlength="200" :error="fieldErrors.name" />
+            <TextField id="c-phone" v-model="form.phone" label="Telefon" type="tel" maxlength="30" :error="fieldErrors.phone" />
+            <TextField id="c-address" v-model="form.address" label="Adresse" required maxlength="200" :error="fieldErrors.address" />
+            <TextField
+              id="c-district"
+              v-model="form.district"
+              label="Bystednavn"
+              maxlength="100"
+              placeholder="Fx Flauenskjold, hvis det ikke er postbyen"
+              :error="fieldErrors.district"
+            />
+            <TextField
+              id="c-out"
+              v-model="form.price_outside"
+              label="Udvendig pris"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="kr."
+              :error="fieldErrors.price_outside"
+            />
+            <TextField
+              id="c-in"
+              v-model="form.price_inside"
+              label="Indvendig pris"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="kr."
+              :error="fieldErrors.price_inside"
+            />
             <p class="hint wide">Mindst ét prisfelt skal udfyldes. Lad et felt stå tomt, hvis det ikke skal udføres – ligesom på papkortet.</p>
-            <div class="field">
-              <label for="c-postal">Postnummer</label>
-              <input id="c-postal" v-model="form.postal_code" required inputmode="numeric" maxlength="4" pattern="\d{4}" />
-            </div>
-            <div class="field">
-              <label for="c-city">Postby (udfyldes automatisk)</label>
-              <input id="c-city" v-model="form.city" class="auto" required maxlength="100" />
-              <span v-if="cityHint" class="hint">{{ cityHint }}</span>
-            </div>
-            <div class="field wide">
-              <label for="c-notes">Note</label>
-              <textarea id="c-notes" v-model="form.notes" rows="1" maxlength="2000" placeholder="Til medarbejderen, fx hvor der skal ringes på"></textarea>
-            </div>
-            <div class="field">
-              <label for="c-email">E-mail</label>
-              <input id="c-email" v-model="form.email" type="email" maxlength="200" />
-              <span v-if="fieldErrors.email" class="error">{{ fieldErrors.email }}</span>
-            </div>
+            <TextField
+              id="c-postal"
+              v-model="form.postal_code"
+              label="Postnummer"
+              required
+              inputmode="numeric"
+              maxlength="4"
+              pattern="\d{4}"
+              :error="fieldErrors.postal_code"
+            />
+            <TextField
+              id="c-city"
+              v-model="form.city"
+              label="Postby (udfyldes automatisk)"
+              required
+              maxlength="100"
+              muted
+              :hint="cityHint"
+              :error="fieldErrors.city"
+            />
+            <TextField
+              id="c-notes"
+              v-model="form.notes"
+              label="Note"
+              maxlength="2000"
+              placeholder="Til medarbejderen, fx hvor der skal ringes på"
+              multiline
+              class="wide"
+              :error="fieldErrors.notes"
+            />
+            <TextField id="c-email" v-model="form.email" label="E-mail" type="email" maxlength="200" :error="fieldErrors.email" />
           </div>
 
           <div class="rolls" role="group" aria-labelledby="roll-label">
@@ -274,14 +296,8 @@ function close() {
 
           <!-- Ny kunde: nøglekoden kan skrives med det samme. -->
           <div v-if="isNew" class="grid keybox">
-            <div class="field">
-              <label for="c-key">Nøglekode</label>
-              <input id="c-key" v-model="form.key_code" maxlength="100" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="c-keyloc">Nøglen ligger</label>
-              <input id="c-keyloc" v-model="form.key_location" maxlength="200" autocomplete="off" />
-            </div>
+            <TextField id="c-key" v-model="form.key_code" label="Nøglekode" maxlength="100" />
+            <TextField id="c-keyloc" v-model="form.key_location" label="Nøglen ligger" maxlength="200" />
             <p class="hint wide">Gemmes krypteret. Hver visning bliver logget.</p>
           </div>
         </fieldset>
@@ -292,19 +308,13 @@ function close() {
           <KeyCodeReveal v-if="code" :key-code="code.keyCode" :key-location="code.keyLocation" @hide="code = null" />
           <template v-else-if="editingCode">
             <div class="grid">
-              <div class="field">
-                <label for="n-key">Ny nøglekode</label>
-                <input id="n-key" v-model="newCode.key_code" maxlength="100" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="n-keyloc">Nøglen ligger</label>
-                <input id="n-keyloc" v-model="newCode.key_location" maxlength="200" autocomplete="off" />
-              </div>
+              <TextField id="n-key" v-model="newCode.key_code" label="Ny nøglekode" maxlength="100" />
+              <TextField id="n-keyloc" v-model="newCode.key_location" label="Nøglen ligger" maxlength="200" />
             </div>
             <p class="hint">Tomme felter fjerner koden.</p>
             <div class="row">
-              <button type="button" class="btn btn-primary" @click="saveCode">Gem nøglekode</button>
-              <button type="button" class="btn btn-text" @click="editingCode = false">Annuller</button>
+              <AppButton @click="saveCode">Gem nøglekode</AppButton>
+              <AppButton variant="text" @click="editingCode = false">Annuller</AppButton>
             </div>
           </template>
           <template v-else>
@@ -312,10 +322,10 @@ function close() {
             <p v-if="customer.has_key_code" class="dots" aria-label="Skjult">••••••</p>
             <p v-else class="muted">Ingen nøglekode.</p>
             <div v-if="!readOnly" class="row">
-              <button v-if="customer.has_key_code" type="button" class="btn" @click="showCode">Vis i 20 sek.</button>
-              <button type="button" class="btn btn-text" @click="editingCode = true; newCode = { key_code: '', key_location: '' }">
+              <AppButton v-if="customer.has_key_code" variant="outlined" @click="showCode">Vis i 20 sek.</AppButton>
+              <AppButton variant="text" @click="editingCode = true; newCode = { key_code: '', key_location: '' }">
                 {{ customer.has_key_code ? 'Skift' : 'Tilføj nøglekode' }}
-              </button>
+              </AppButton>
             </div>
             <p class="hint">Gemt krypteret. Hver visning bliver logget.</p>
           </template>
@@ -328,8 +338,8 @@ function close() {
         <p id="confirm-title"><strong>Flyt {{ form.name }} til {{ form.roll ? rollName(form.roll) : 'intet rul' }} permanent?</strong></p>
         <p>Kunden tages af sin arbejdsseddel og skal placeres på en seddel i det nye rul.</p>
         <div class="row">
-          <button type="button" class="btn btn-text" @click="confirmRoll = false">Annuller</button>
-          <button type="submit" class="btn btn-primary">Flyt permanent</button>
+          <AppButton variant="text" @click="confirmRoll = false">Annuller</AppButton>
+          <AppButton type="submit">Flyt permanent</AppButton>
         </div>
       </div>
 
@@ -337,14 +347,14 @@ function close() {
       <footer v-else-if="editing" class="foot">
         <template v-if="confirmDelete">
           <span class="warn">Slet {{ form.name }}? Det kan ikke fortrydes.</span>
-          <button type="button" class="btn btn-text" @click="confirmDelete = false">Annuller</button>
-          <button type="button" class="btn danger-filled" @click="remove">Slet kunde</button>
+          <AppButton variant="text" @click="confirmDelete = false">Annuller</AppButton>
+          <AppButton variant="outlined" class="danger-filled" @click="remove">Slet kunde</AppButton>
         </template>
         <template v-else>
-          <button type="submit" class="btn btn-primary btn-large" :disabled="saving">{{ saving ? 'Gemmer …' : isNew ? 'Opret kunde' : 'Gem ændringer' }}</button>
-          <button type="button" class="btn btn-text" @click="cancel">Annuller</button>
+          <AppButton size="large" type="submit" :disabled="saving">{{ saving ? 'Gemmer …' : isNew ? 'Opret kunde' : 'Gem ændringer' }}</AppButton>
+          <AppButton variant="text" @click="cancel">Annuller</AppButton>
           <span class="spacer"></span>
-          <button v-if="!isNew" type="button" class="btn btn-text danger" @click="confirmDelete = true">Slet kunde</button>
+          <AppButton v-if="!isNew" variant="text" class="danger" @click="confirmDelete = true">Slet kunde</AppButton>
         </template>
       </footer>
     </form>
@@ -450,37 +460,6 @@ fieldset {
 }
 
 /* Teksten ligger i feltets kant, som i Material og mockuppen. */
-.field {
-  position: relative;
-}
-
-.field > label {
-  position: absolute;
-  top: -9px;
-  left: 12px;
-  z-index: 1;
-  padding: 0 var(--space-1);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.field input,
-.field select,
-.field textarea {
-  min-height: 56px;
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
-}
-
-.field textarea {
-  resize: vertical;
-}
-
-/* Postbyen udfyldes af appen. Den grå baggrund viser det, men feltet kan stadig rettes. */
-.field .auto {
-  background: var(--soft);
-}
 
 .group-label {
   display: block;
