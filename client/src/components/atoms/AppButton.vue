@@ -16,9 +16,16 @@ const props = defineProps({
 
 const classes = computed(() => {
   const result = ['btn'];
-  // Det mest almindelige først: den fyldte knap til den primære handling.
-  if (props.variant === 'filled') result.push('btn-primary');
-  else if (props.variant === 'text') result.push('btn-text');
+  switch (props.variant) {
+    // Det mest almindelige først: den fyldte knap til den primære handling.
+    case 'filled':
+      result.push('btn-primary');
+      break;
+    case 'text':
+      result.push('btn-text');
+      break;
+    // outlined: kun .btn, som har kanten.
+  }
   if (props.size === 'large') result.push('btn-large');
   return result;
 });

@@ -37,12 +37,16 @@ const audio = new Audio(`${import.meta.env.BASE_URL}kodelaas.mp3`);
 audio.preload = 'auto';
 audio.volume = 1;
 
+// 128 → [8, 2, 1]: enerne først, så hjulene står fast fra højre, når tallet får flere cifre.
 function digitsOf(value) {
-  return String(Math.max(0, Math.round(value))).split('').reverse().map(Number);
+  const text = String(Math.max(0, Math.round(value)));
+  const digits = [];
+  for (let i = text.length - 1; i >= 0; i--) digits.push(Number(text[i]));
+  return digits;
 }
 
 function clearTimers() {
-  timers.forEach(clearTimeout);
+  for (const timer of timers) clearTimeout(timer);
   timers = [];
 }
 
@@ -53,7 +57,7 @@ function rollIn(value) {
     wheels.value = target;
     return;
   }
-  wheels.value = target.map(() => 0);
+  wheels.value = new Array(target.length).fill(0);
   afterPaint(() => {
     wheels.value = target;
     audio.currentTime = 0;

@@ -2,11 +2,20 @@
 // Molekyle: ⋯-menu (C5 i Figma). Hver handling har en forklarende undertekst, så chefen kan se,
 // hvad der sker, før han trykker. Grupperne er adskilt med en streg (heuristisk evaluering, fund 46).
 // Lukker ved klik udenfor og ved Escape.
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
-defineProps({
+const props = defineProps({
   label: { type: String, required: true }, // fx "Handlinger for Erik Nørgaard"
   groups: { type: Array, required: true }, // [[{ title, text, action }], …]
+});
+
+// Tomme grupper vises ikke, så der ikke står to streger lige efter hinanden.
+const visibleGroups = computed(() => {
+  const result = [];
+  for (const group of props.groups) {
+    if (group.length) result.push(group);
+  }
+  return result;
 });
 
 const open = ref(false);
@@ -48,7 +57,7 @@ onBeforeUnmount(close);
   <span ref="root" class="more">
     <button type="button" class="dots" :aria-label="label" :aria-expanded="open" @click.stop="toggle">⋯</button>
     <div v-if="open" class="menu" role="menu">
-      <template v-for="(group, g) in groups.filter((x) => x.length)" :key="g">
+      <template v-for="(group, g) in visibleGroups" :key="g">
         <hr v-if="g > 0" />
         <button v-for="item in group" :key="item.title" type="button" role="menuitem" class="item" @click="choose(item)">
           <strong>{{ item.title }}</strong>

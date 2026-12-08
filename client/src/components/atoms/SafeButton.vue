@@ -30,7 +30,7 @@ let run = 0; // tæller op ved hver nulstilling, så gamle timere og løfter ikk
 const at = (seconds, fn) => timers.push(setTimeout(fn, seconds * 1000));
 
 function clearTimers() {
-  timers.forEach(clearTimeout);
+  for (const timer of timers) clearTimeout(timer);
   timers = [];
 }
 
@@ -82,7 +82,7 @@ function play(onDone, ready = Promise.resolve()) {
   startSound(0, () => {
     if (id !== run) return;
     busy.value = true;
-    TICKS.forEach(([t, a]) => at(t, () => { angle.value = a; }));
+    for (const [t, a] of TICKS) at(t, () => { angle.value = a; });
     at(HOLD, () => {
       if (loggedIn) return;
       // Login er ikke færdigt: stop i det stille sted og vis prikker, til svaret kommer.

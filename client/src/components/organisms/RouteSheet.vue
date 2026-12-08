@@ -18,9 +18,19 @@ const props = defineProps({
 });
 const emit = defineEmits(['toggle']);
 
-const both = computed(() => props.sheet.customers.filter((c) => c.outside && c.inside).length);
-const keys = computed(() => props.sheet.customers.filter((c) => c.has_key_code).length);
-const done = computed(() => props.sheet.customers.filter((c) => c.visit_result).length);
+// Tre tal om sedlen, talt i ét gennemløb: ude + inde, nøglekoder og klarede kunder.
+const counts = computed(() => {
+  const result = { both: 0, keys: 0, done: 0 };
+  for (const c of props.sheet.customers) {
+    if (c.outside && c.inside) result.both += 1;
+    if (c.has_key_code) result.keys += 1;
+    if (c.visit_result) result.done += 1;
+  }
+  return result;
+});
+const both = computed(() => counts.value.both);
+const keys = computed(() => counts.value.keys);
+const done = computed(() => counts.value.done);
 
 const subtitle = computed(() => {
   const text = count(props.sheet.customers.length, 'kunde', 'kunder');

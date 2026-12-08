@@ -24,9 +24,20 @@ const emit = defineEmits(['save', 'cancel']);
 // order er kundernes id'er. Nye markeringer kommer sidst, fjernede tages ud. Resten bliver, hvor chefen satte dem.
 const order = ref([]);
 watch(
-  () => props.customers.map((c) => c.id),
-  (ids) => {
-    order.value = [...order.value.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.value.includes(id))];
+  () => props.customers,
+  (customers) => {
+    const marked = new Set();
+    for (const c of customers) marked.add(c.id);
+    // Først de kunder, der stadig er markeret, i chefens rækkefølge. Så de nye bagest.
+    const next = [];
+    for (const id of order.value) {
+      if (marked.has(id)) next.push(id);
+    }
+    const kept = new Set(next);
+    for (const c of customers) {
+      if (!kept.has(c.id)) next.push(c.id);
+    }
+    order.value = next;
   },
   { immediate: true },
 );

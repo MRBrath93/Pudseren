@@ -16,11 +16,22 @@ const allMonths = computed(() => model.value.length === 12);
 
 // Er alle valgt, fjerner knappen dem igen, så chefen kan starte forfra.
 function toggleAll() {
-  model.value = allMonths.value ? [] : MONTHS.map((_, i) => i + 1);
+  model.value = allMonths.value ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 }
 
+// Slår én måned til eller fra. Listen holdes i månedernes rækkefølge.
 function toggle(month) {
-  model.value = model.value.includes(month) ? model.value.filter((m) => m !== month) : [...model.value, month].sort((a, b) => a - b);
+  const next = [];
+  let found = false;
+  for (const m of model.value) {
+    if (m === month) found = true;
+    else next.push(m);
+  }
+  if (!found) {
+    next.push(month);
+    next.sort((a, b) => a - b);
+  }
+  model.value = next;
 }
 </script>
 

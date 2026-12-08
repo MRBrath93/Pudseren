@@ -30,19 +30,33 @@ function list(names) {
   return `${names.slice(0, -1).join(', ')} og ${names.at(-1)}`;
 }
 
-// Kunder uden seddel: én linje pr. by.
-const unplaced = computed(() => props.problems.filter((p) => p.type === 'uden_seddel'));
-
-// Sedler uden medarbejder og dag, lagt sammen pr. by: "2 sedler i Dronninglund mangler".
-const unassigned = computed(() => {
+// Problemerne delt i to i ét gennemløb: kunder uden seddel (én linje pr. by) og sedler uden
+// medarbejder og dag, lagt sammen pr. by: "2 arbejdssedler i Dronninglund".
+const split = computed(() => {
+  const unplaced = [];
   const byTown = new Map();
-  for (const p of props.problems.filter((p) => p.type === 'mangler_tildeling')) {
-    byTown.set(p.town, (byTown.get(p.town) ?? 0) + 1);
+  for (const p of props.problems) {
+    // Det mest sandsynlige først: kunder uden seddel.
+    if (p.type === 'uden_seddel') unplaced.push(p);
+    else byTown.set(p.town, (byTown.get(p.town) ?? 0) + 1);
   }
-  return [...byTown].map(([town, sheets]) => ({ town, sheets }));
+  const unassigned = [];
+  for (const [town, sheets] of byTown) unassigned.push({ town, sheets });
+  return { unplaced, unassigned };
 });
+const unplaced = computed(() => split.value.unplaced);
+const unassigned = computed(() => split.value.unassigned);
 
-const readyTowns = computed(() => props.towns.filter((t) => !props.problems.some((p) => p.town === t)));
+// Byer uden problemer.
+const readyTowns = computed(() => {
+  const withProblems = new Set();
+  for (const p of props.problems) withProblems.add(p.town);
+  const result = [];
+  for (const t of props.towns) {
+    if (!withProblems.has(t)) result.push(t);
+  }
+  return result;
+});
 // Antal krav, der ikke er opfyldt. Det er det, chefen skal gøre noget ved.
 const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.value.length ? 1 : 0));
 </script>

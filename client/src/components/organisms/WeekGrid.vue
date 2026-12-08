@@ -30,12 +30,17 @@ function onDrop(workerId, day) {
 
 // Sedlerne for en medarbejder på en dag i den rækkefølge, chefen har valgt.
 function cell(workerId, day) {
-  return props.sheets.filter((s) => s.worker_id === workerId && s.work_date === day);
+  const result = [];
+  for (const s of props.sheets) {
+    if (s.worker_id === workerId && s.work_date === day) result.push(s);
+  }
+  return result;
 }
 
 // Flyt en seddel én plads op eller ned på dagen og send den nye rækkefølge op.
 function move(list, index, step) {
-  const ids = list.map((s) => s.assignment_id);
+  const ids = [];
+  for (const s of list) ids.push(s.assignment_id);
   const [id] = ids.splice(index, 1);
   ids.splice(index + step, 0, id);
   emit('reorder', list[0].work_date, ids);

@@ -51,7 +51,8 @@ function save() {
 
 // ════════ Rækkefølge ════════
 function idsWithMove(from, to) {
-  const ids = props.sheet.customer_list.map((c) => c.id);
+  const ids = [];
+  for (const c of props.sheet.customer_list) ids.push(c.id);
   const [id] = ids.splice(from, 1);
   ids.splice(to, 0, id);
   return ids;

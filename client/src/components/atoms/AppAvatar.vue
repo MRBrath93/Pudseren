@@ -10,14 +10,15 @@ const props = defineProps({
 });
 
 // Højst to forbogstaver: det første og det andet ord i navnet.
-const initials = computed(() =>
-  props.name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-);
+const initials = computed(() => {
+  let result = '';
+  for (const part of props.name.split(' ')) {
+    if (!part) continue;
+    result += part[0].toUpperCase();
+    if (result.length === 2) break;
+  }
+  return result;
+});
 </script>
 
 <template>
