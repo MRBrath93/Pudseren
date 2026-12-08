@@ -19,7 +19,7 @@ const emit = defineEmits(['done', 'not-home', 'not-possible']);
 // Skal kunden kun have ude, er der ingen knap: det er ligegyldigt, om nogen er hjemme, så "Pudset" er nok.
 const notHome = computed(() => {
   // Det mest sandsynlige først: ude og inde, og der er ingen hjemme til at lukke op.
-  if (props.outside && props.inside) return { label: 'Kun ude', hint: 'Ingen hjemme' };
+  if (props.outside && props.inside) return { label: 'Kun pudset ude', hint: 'Ingen hjemme' };
   if (props.inside) return { label: 'Ikke hjemme', hint: 'Intet pudset' };
   return null;
 });
