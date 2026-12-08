@@ -50,7 +50,7 @@ const NOTES = [
   'Hund i haven. Luk lågen efter dig.',
   'Ring på ved bagdøren.',
   'Pas på blomsterkasserne under vinduerne.',
-  'Vinterhaven på bagsiden skal med.',
+  'Udestuen på bagsiden skal også pudses.',
   'Stigen kan stå ved garagen.',
 ];
 

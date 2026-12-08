@@ -18,7 +18,7 @@ const CUSTOMERS = [
   { name: 'Peter Damgaard', address: 'Idskovvej 5', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 0 },
   { name: 'Lone Sørensen', address: 'Otto Banners Vej 11', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: 2, notes: 'Kun udvendigt.' },
   { name: 'Mads Kirkegaard', address: 'Voergårdsvej 31', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 4 },
-  { name: 'Birthe Thomsen', district: 'Flauenskjold', address: 'Agerstedvej 18', postal: '9330', city: 'Dronninglund', weeks: 12, dueIn: 6, notes: 'Vinterhaven på bagsiden skal med.' },
+  { name: 'Birthe Thomsen', district: 'Flauenskjold', address: 'Agerstedvej 18', postal: '9330', city: 'Dronninglund', weeks: 12, dueIn: 6, notes: 'Udestuen på bagsiden skal også pudses.' },
   { name: 'Jørgen Lauridsen', address: 'Præstbrogårdvej 3', postal: '9330', city: 'Dronninglund', weeks: 8, dueIn: 11, keyCode: '2580#' },
   { name: 'Susanne Holm', district: 'Flauenskjold', address: 'Thorup Hedevej 9', postal: '9330', city: 'Dronninglund', weeks: 4, dueIn: 18 },
   { name: 'Niels Bach', address: 'Gl. Kirkvej 26', postal: '9330', city: 'Dronninglund', weeks: 6, dueIn: 25 },
