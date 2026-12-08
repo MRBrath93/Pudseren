@@ -197,6 +197,14 @@ sudo ufw allow 'Nginx Full'                  # åbner 80 og 443
 sudo certbot --nginx -d pudseren.mikkelbrath.dk --redirect
 ```
 
+Certbot sætter HTTPS op med HTTP/1.1. HTTP/2 slås til bagefter, så browseren kan hente alle filerne over én forbindelse i stedet for flere i kø (Lighthouse-målingen af dagens rute viste en mulig besparelse på ca. 1 sekund på mobil):
+
+```bash
+sudo sed -i -E 's/(listen [^;]*443 ssl)/\1 http2/' /etc/nginx/sites-available/pudseren
+sudo nginx -t && sudo systemctl reload nginx
+curl -sI --http2 https://pudseren.mikkelbrath.dk | head -1   # skal vise HTTP/2 200
+```
+
 Nginx viser den byggede Vue-app og sender `/api` videre til Express.
 Certbot henter certifikatet, sætter HTTPS op og sender al trafik på http videre til https (`--redirect`).
 Certifikatet fornyes automatisk. Test fornyelsen med `sudo certbot renew --dry-run`.
