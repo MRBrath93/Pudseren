@@ -61,7 +61,8 @@ const missing = computed(() => (props.current ? props.current.customers - props.
 }
 
 .text {
-  margin-top: var(--space-8);
+  /* Tæt på tallet, så tal og tekst læses som én sætning (brugertest, chefen). */
+  margin-top: var(--space-3);
   font-size: clamp(1.5rem, 2.2vw, 1.875rem);
   font-weight: 500;
   letter-spacing: -0.01em;
