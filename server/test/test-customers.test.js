@@ -61,5 +61,6 @@ describe.skipIf(!databaseUrl)('testkunder i databasen', () => {
     expect(left.rows[0].n).toBe(0);
     const { rows } = await pool.query('SELECT name FROM customers');
     expect(rows).toEqual([{ name: 'Rigtig' }]);
-  });
+    // 80 kunder med krypterede nøglekoder tager et par sekunder, så testen får mere end standardens 5 sekunder.
+  }, 20000);
 });
