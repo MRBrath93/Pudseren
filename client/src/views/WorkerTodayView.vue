@@ -53,7 +53,8 @@ function modeFor(sheet) {
 
     <p v-if="!started" class="muted line">
       {{ dateText }} · {{ count(today.sheets.value.length, 'arbejdsseddel', 'arbejdssedler') }} ·
-      {{ count(today.total.value, 'kunde', 'kunder') }}
+      <!-- Antallet med fed, så det ikke overses (brugertest, medarbejderen). -->
+      <strong class="total">{{ count(today.total.value, 'kunde', 'kunder') }}</strong>
     </p>
     <template v-else>
       <ProgressBar :value="today.done.value" :max="today.total.value" :height="6" :label="`${today.done.value} af ${today.total.value} kunder er klaret`" />
@@ -141,5 +142,9 @@ function modeFor(sheet) {
   color: var(--done-strong);
   font-weight: 600;
   text-align: center;
+}
+.total {
+  font-weight: 700;
+  color: var(--ink);
 }
 </style>
