@@ -41,7 +41,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../middleware/auth.js';
-import { isoDate, lastDayOfMonth, rollDays } from '../lib/rolls.js';
+import { isoDate, lastDayOfMonth, monthOf, monthsBetween, rollDays } from '../lib/rolls.js';
 
 // Rullene hedder 1., 2., 3. og 4. rul.
 const rollSchema = z.coerce.number().int().min(1).max(4);
@@ -129,7 +129,10 @@ function summarize(customers) {
   }
 
   const sheetList = [...sheets.values()];
-  const unassigned = sheetList.filter((s) => !s.worker_id || !s.work_date);
+  const unassigned = [];
+  for (const s of sheetList) {
+    if (!s.worker_id || !s.work_date) unassigned.push(s);
+  }
 
   // Det, der skal være i orden, før rullet kan godkendes. Hvert problem har en by eller en seddel,
   // så brugerfladen kan lave en knap, der fører direkte derhen.
@@ -294,10 +297,10 @@ export function rollsRouter({ pool }) {
     const to = days[4];
 
     // Ugen kan gå hen over et månedsskifte, så kunderne hentes for begge måneder.
-    const months = [...new Set([from, to].map((d) => d.slice(0, 7)))];
+    const months = monthsBetween(from, to);
     const customers = [];
     for (const ym of months) {
-      const [year, month] = ym.split('-').map(Number);
+      const { year, month } = monthOf(ym);
       customers.push(...(await dueCustomers(year, month)));
     }
 
@@ -329,8 +332,11 @@ export function rollsRouter({ pool }) {
     // Sedler uden medarbejder eller dag i ugens måned(er). Dem skal chefen fordele.
     const unassigned = [];
     for (const ym of months) {
-      const [year, month] = ym.split('-').map(Number);
-      const monthCustomers = customers.filter((c) => c.work_date?.startsWith(ym) || !c.work_date);
+      const { year, month } = monthOf(ym);
+      const monthCustomers = [];
+      for (const c of customers) {
+        if (!c.work_date || c.work_date.startsWith(ym)) monthCustomers.push(c);
+      }
       for (const sheet of summarize(monthCustomers).sheets) {
         if (sheet.worker_id && sheet.work_date) continue;
         const roll = monthCustomers.find((c) => c.sheet_id === sheet.id)?.roll;
@@ -418,7 +424,21 @@ export function rollsRouter({ pool }) {
     const roll = rollSchema.parse(req.params.roll);
     const town = z.string().trim().min(1).max(100).parse(req.params.town);
     const { year, month } = periodSchema.parse(req.query);
-    const customers = (await dueCustomers(year, month, roll)).filter((c) => c.town === town);
+    // Byens kunder, delt i dem uden seddel og dem på hver seddel, i ét gennemløb.
+    const customers = [];
+    const unplaced = [];
+    const bySheet = new Map();
+    for (const c of await dueCustomers(year, month, roll)) {
+      if (c.town !== town) continue;
+      customers.push(c);
+      // Det mest sandsynlige først: kunden står på en seddel.
+      if (c.sheet_id) {
+        if (!bySheet.has(c.sheet_id)) bySheet.set(c.sheet_id, []);
+        bySheet.get(c.sheet_id).push(publicCustomer(c));
+      } else {
+        unplaced.push(publicCustomer(c));
+      }
+    }
 
     // Alle sedler i byen tages med, også dem uden kunder denne måned, så chefen kan tilføje til dem.
     const { rows: sheetRows } = await pool.query(
@@ -431,7 +451,7 @@ export function rollsRouter({ pool }) {
       const info = summary.sheets.find((s) => s.id === row.id);
       sheets.push({
         ...(info ?? { id: row.id, name: `${town} ${row.number}`, town, number: row.number, customers: 0 }),
-        customer_list: customers.filter((c) => c.sheet_id === row.id).map(publicCustomer),
+        customer_list: bySheet.get(row.id) ?? [],
       });
     }
 
@@ -449,7 +469,7 @@ export function rollsRouter({ pool }) {
       roll,
       town,
       approved_at: customers[0]?.approved_at ?? null,
-      unplaced: customers.filter((c) => !c.sheet_id).map(publicCustomer),
+      unplaced,
       sheets,
       skipped,
     });
@@ -520,13 +540,19 @@ export function rollsRouter({ pool }) {
         [id],
       );
       if (rows.length === 0) return 'not_found';
-      const onSheet = new Set(rows.map((r) => r.customer_id));
-      const unique = new Set(customer_ids).size === customer_ids.length;
-      if (!unique || !customer_ids.every((c) => onSheet.has(c))) return 'mismatch';
+      const onSheet = new Set();
+      for (const r of rows) onSheet.add(r.customer_id);
+      const listed = new Set(customer_ids);
+      if (listed.size !== customer_ids.length) return 'mismatch'; // samme kunde to gange
+      for (const c of customer_ids) {
+        if (!onSheet.has(c)) return 'mismatch';
+      }
 
       // De pladser, de viste kunder står på nu, fx 1, 2, 4, 5 hvis nr. 3 ikke skal pudses i måneden.
-      const listed = new Set(customer_ids);
-      const slots = rows.filter((r) => listed.has(r.customer_id)).map((r) => r.position);
+      const slots = [];
+      for (const r of rows) {
+        if (listed.has(r.customer_id)) slots.push(r.position);
+      }
       for (let i = 0; i < customer_ids.length; i++) {
         await client.query(
           'UPDATE work_sheet_customers SET position = $1 WHERE sheet_id = $2 AND customer_id = $3',

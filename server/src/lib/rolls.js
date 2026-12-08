@@ -20,6 +20,19 @@ export function isoDate(year, month, day) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+// År og måned fra en dato eller måned som tekst: "2026-11-24" og "2026-11" giver { year: 2026, month: 11 }.
+export function monthOf(iso) {
+  return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) };
+}
+
+// De måneder, et tidsrum rører, fx ["2026-11", "2026-12"] for en uge hen over et månedsskifte.
+// Tidsrummet er højst et par uger, så der er altid én eller to måneder.
+export function monthsBetween(from, to) {
+  const first = from.slice(0, 7);
+  const last = to.slice(0, 7);
+  return first === last ? [first] : [first, last];
+}
+
 // Dagens dato i Danmark. Serveren kører i UTC, så mellem midnat og kl. 1 (2 om sommeren)
 // ville toISOString() ellers give gårsdagens dato.
 export function todayInDenmark(now = new Date()) {

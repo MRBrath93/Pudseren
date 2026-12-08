@@ -27,7 +27,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../middleware/auth.js';
 import { DUE_CUSTOMERS } from './rolls.js';
-import { todayInDenmark } from '../lib/rolls.js';
+import { monthOf, monthsBetween, todayInDenmark } from '../lib/rolls.js';
 
 const idSchema = z.coerce.number().int().positive();
 
@@ -46,19 +46,21 @@ const visitSchema = z.object({
 //   Ikke hjemme + ude og inde → delvist: ude er pudset, inde mangler
 //   Ikke hjemme + kun inde   → ikke muligt, grund: ikke hjemme
 export function visitOutcome(action, customer) {
-  if (action === 'pudset') {
-    return { result: 'pudset', outside_done: customer.outside, inside_done: customer.inside, reason: null };
+  switch (action) {
+    // Det mest sandsynlige først: kunden er pudset.
+    case 'pudset':
+      return { result: 'pudset', outside_done: customer.outside, inside_done: customer.inside, reason: null };
+    case 'ikke_hjemme':
+      if (customer.outside && customer.inside) {
+        return { result: 'delvist', outside_done: true, inside_done: false, reason: 'ikke_hjemme' };
+      }
+      if (customer.outside) {
+        return { result: 'pudset', outside_done: true, inside_done: false, reason: 'ikke_hjemme' };
+      }
+      return { result: 'ikke_muligt', outside_done: false, inside_done: false, reason: 'ikke_hjemme' };
+    default: // ikke_muligt
+      return { result: 'ikke_muligt', outside_done: false, inside_done: false, reason: null };
   }
-  if (action === 'ikke_hjemme') {
-    if (customer.outside && customer.inside) {
-      return { result: 'delvist', outside_done: true, inside_done: false, reason: 'ikke_hjemme' };
-    }
-    if (customer.outside) {
-      return { result: 'pudset', outside_done: true, inside_done: false, reason: 'ikke_hjemme' };
-    }
-    return { result: 'ikke_muligt', outside_done: false, inside_done: false, reason: 'ikke_hjemme' };
-  }
-  return { result: 'ikke_muligt', outside_done: false, inside_done: false, reason: null };
 }
 
 export function routeRouter({ pool, encryption }) {
@@ -67,14 +69,13 @@ export function routeRouter({ pool, encryption }) {
 
   // Medarbejderens godkendte sedler på en dag med kunderne i rækkefølge.
   async function sheetsFor(workerId, date) {
-    const [year, month] = date.split('-').map(Number);
+    const { year, month } = monthOf(date);
     const { rows } = await pool.query(DUE_CUSTOMERS, [year, month, null]);
-    const mine = rows.filter(
-      (c) => c.assignment_id && c.approved_at && c.worker_id === workerId && c.work_date === date,
-    );
 
+    // Kun kunder på hendes egne, godkendte sedler på dagen.
     const sheets = new Map();
-    for (const c of mine) {
+    for (const c of rows) {
+      if (!c.assignment_id || !c.approved_at || c.worker_id !== workerId || c.work_date !== date) continue;
       if (!sheets.has(c.assignment_id)) {
         sheets.set(c.assignment_id, {
           assignment_id: c.assignment_id,
@@ -90,20 +91,25 @@ export function routeRouter({ pool, encryption }) {
     const result = [...sheets.values()].sort((a, b) => a.day_order - b.day_order || a.name.localeCompare(b.name, 'da'));
     for (const sheet of result) {
       sheet.customers.sort((a, b) => a.position - b.position);
-      sheet.customers = sheet.customers.map((c) => ({
-        id: c.id,
-        name: c.name,
-        address: c.address,
-        postal_code: c.postal_code,
-        city: c.city,
-        district: c.district,
-        notes: c.notes,
-        phone: c.phone, // så hun kan ringe, hvis kunden ikke er hjemme
-        outside: c.outside,
-        inside: c.inside,
-        has_key_code: c.has_key_code,
-        visit_result: c.visit_result,
-      }));
+      // Kun de felter, telefonen skal bruge. Priser og nøglekode sendes ikke med.
+      const list = [];
+      for (const c of sheet.customers) {
+        list.push({
+          id: c.id,
+          name: c.name,
+          address: c.address,
+          postal_code: c.postal_code,
+          city: c.city,
+          district: c.district,
+          notes: c.notes,
+          phone: c.phone, // så hun kan ringe, hvis kunden ikke er hjemme
+          outside: c.outside,
+          inside: c.inside,
+          has_key_code: c.has_key_code,
+          visit_result: c.visit_result,
+        });
+      }
+      sheet.customers = list;
     }
     return result;
   }
@@ -114,8 +120,10 @@ export function routeRouter({ pool, encryption }) {
     let total = 0;
     let done = 0;
     for (const sheet of sheets) {
-      total += sheet.customers.length;
-      done += sheet.customers.filter((c) => c.visit_result).length;
+      for (const c of sheet.customers) {
+        total += 1;
+        if (c.visit_result) done += 1;
+      }
     }
     res.json({ date, sheets, total, done });
   });
@@ -127,10 +135,9 @@ export function routeRouter({ pool, encryption }) {
     end.setUTCDate(end.getUTCDate() + 13);
     const to = end.toISOString().slice(0, 10);
 
-    const months = [...new Set([from, to].map((d) => d.slice(0, 7)))];
     const days = new Map();
-    for (const ym of months) {
-      const [year, month] = ym.split('-').map(Number);
+    for (const ym of monthsBetween(from, to)) {
+      const { year, month } = monthOf(ym);
       const { rows } = await pool.query(DUE_CUSTOMERS, [year, month, null]);
       for (const c of rows) {
         if (!c.approved_at || c.worker_id !== req.session.user.id || !c.work_date) continue;
@@ -146,9 +153,11 @@ export function routeRouter({ pool, encryption }) {
       }
     }
 
-    const result = [...days.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, sheets]) => ({ date, sheets: [...sheets.values()].sort((a, b) => a.day_order - b.day_order) }));
+    const result = [];
+    for (const date of [...days.keys()].sort()) {
+      const sheets = [...days.get(date).values()].sort((a, b) => a.day_order - b.day_order);
+      result.push({ date, sheets });
+    }
     res.json({ from, to, days: result });
   });
 
