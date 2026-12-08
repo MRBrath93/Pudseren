@@ -6,6 +6,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
+import { phoneText } from '../../lib/customers.js';
 import { ROLLS, START_DAYS, rollName } from '../../lib/rolls.js';
 import AppButton from '../atoms/AppButton.vue';
 import AppChip from '../atoms/AppChip.vue';
@@ -114,7 +115,7 @@ async function save() {
   const f = form.value;
   const body = {
     name: f.name, address: f.address, postal_code: f.postal_code, city: f.city, district: f.district,
-    phone: f.phone, email: f.email, roll: toNumber(f.roll), months: f.months, notes: f.notes,
+    phone: phoneText(f.phone), email: f.email, roll: toNumber(f.roll), months: f.months, notes: f.notes,
     price_outside: toNumber(f.price_outside), price_inside: toNumber(f.price_inside),
   };
   try {

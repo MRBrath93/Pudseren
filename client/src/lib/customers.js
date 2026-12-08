@@ -30,3 +30,11 @@ export function workLabel(customer) {
   if (customer.outside && customer.inside) return 'Ude + inde';
   return customer.inside ? 'Inde' : 'Ude';
 }
+
+// Telefonnummeret står altid som "10 11 22 33", uanset hvordan det er tastet (brugertest, chefen).
+// Kun danske numre på 8 cifre (evt. med +45 foran) bliver lavet om. Alt andet gemmes, som det er skrevet.
+export function phoneText(phone) {
+  const digits = (phone ?? '').replace(/\D/g, '').replace(/^45(?=\d{8}$)/, '');
+  if (digits.length !== 8) return (phone ?? '').trim();
+  return digits.match(/\d{2}/g).join(' ');
+}
