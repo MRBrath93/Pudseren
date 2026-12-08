@@ -3,7 +3,10 @@
 // med det, der mangler, by for by og en knap, der fører derhen (heuristisk evaluering, fund 2 og 24).
 // Til sidst står de byer, der er klar, så chefen kan se, at de ikke er glemt.
 // Når rullet godkendes, sendes sedlerne til medarbejdernes telefoner.
+// Mangler der noget, får panelet orange kant, en gul advarsel øverst og et ikon ved hver mangel, så det
+// er det, øjet falder på. Chefen ville have manglerne tydeligere med farve og ikon (brugertest, opgave 5).
 import { computed } from 'vue';
+import { PhCheckCircle, PhWarning, PhWarningCircle } from '@phosphor-icons/vue';
 import AppButton from '../atoms/AppButton.vue';
 import StatusLine from '../molecules/StatusLine.vue';
 import { count } from '../../lib/months.js';
@@ -45,8 +48,17 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
 </script>
 
 <template>
-  <aside class="panel" aria-labelledby="approve-title">
+  <aside class="panel" :class="{ todo: !approvedAt && missing, ready: !approvedAt && !missing }" aria-labelledby="approve-title">
     <h2 id="approve-title">Godkend {{ roll }}. rul</h2>
+
+    <p v-if="!approvedAt && missing" class="alert" role="status">
+      <PhWarning weight="fill" :size="22" aria-hidden="true" />
+      Mangler {{ count(missing, 'ting', 'ting') }}, før rullet kan godkendes
+    </p>
+    <p v-else-if="!approvedAt" class="alert ok" role="status">
+      <PhCheckCircle weight="fill" :size="22" aria-hidden="true" />
+      Klar til at blive godkendt
+    </p>
 
     <StatusLine v-if="approvedAt">Godkendt. Sedlerne er sendt til medarbejdernes telefoner.</StatusLine>
 
@@ -59,16 +71,21 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
       <ol class="checklist">
         <li>
           <StatusLine :tone="unplaced.length ? 'warn' : 'ok'"><strong>Alle kunder på en arbejdsseddel</strong></StatusLine>
-          <div v-for="p in unplaced" :key="p.town" class="detail">
-            <span class="warn-text">{{ count(p.count, 'kunde', 'kunder') }} i {{ p.town }} mangler</span>
+          <div v-for="p in unplaced" :key="p.town" class="issue">
+            <PhWarningCircle weight="fill" :size="20" class="icon" aria-hidden="true" />
+            <span class="warn-text">{{ count(p.count, 'kunde', 'kunder') }} i {{ p.town }} mangler en arbejdsseddel</span>
             <RouterLink :to="townLink(p.town)">Gå til {{ p.town }}</RouterLink>
           </div>
         </li>
         <li>
-          <StatusLine :tone="unassigned.length ? 'warn' : 'ok'"><strong>Alle sedler har medarbejder og dag</strong></StatusLine>
-          <div v-if="unassigned.length" class="detail">
-            <span v-for="u in unassigned" :key="u.town" class="warn-text">
-              {{ count(u.sheets, 'seddel', 'sedler') }} i {{ u.town }} mangler
+          <StatusLine :tone="unassigned.length ? 'warn' : 'ok'"><strong>Alle arbejdssedler har medarbejder og dag</strong></StatusLine>
+          <div v-if="unassigned.length" class="issue">
+            <PhWarningCircle weight="fill" :size="20" class="icon" aria-hidden="true" />
+            <span class="warn-text">
+              <template v-for="(u, i) in unassigned" :key="u.town">
+                {{ i ? ' · ' : '' }}{{ count(u.sheets, 'arbejdsseddel', 'arbejdssedler') }} i {{ u.town }}
+              </template>
+              mangler medarbejder og dag
             </span>
             <RouterLink :to="weekLink">Fordel i ugeoversigten</RouterLink>
           </div>
@@ -85,7 +102,6 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
       <AppButton v-else size="large" class="approve" :disabled="problems.length > 0 || approving" @click="emit('approve')">
         {{ approving ? 'Godkender …' : 'Godkend og send sedler' }}
       </AppButton>
-      <p v-if="missing" class="muted small center">Mangler {{ count(missing, 'ting', 'ting') }}, før rullet kan godkendes.</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </template>
   </aside>
@@ -101,6 +117,34 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* Mangler noget: orange kant og skygge, så panelet vejer mere end bunkerne. */
+.panel.todo {
+  border: 2px solid var(--warn-bright);
+  box-shadow: var(--shadow-menu);
+}
+
+/* Alt er klar: grøn kant, så det er tydeligt, at næste skridt er at godkende. */
+.panel.ready {
+  border: 2px solid var(--done);
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--alert-container);
+  color: var(--warn-strong);
+  font-weight: 700;
+}
+
+.alert.ok {
+  background: var(--done-container);
+  color: var(--done-strong);
 }
 
 h2 {
@@ -128,6 +172,30 @@ h2 {
   border-top: 1px solid var(--line);
 }
 
+.issue {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-container);
+  font-size: var(--text-md);
+}
+
+.issue .icon {
+  grid-row: span 2;
+  color: var(--warn-bright);
+}
+
+.issue a {
+  justify-self: start;
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
 .detail {
   display: grid;
   gap: 2px;
@@ -136,7 +204,8 @@ h2 {
 }
 
 .warn-text {
-  color: var(--warn);
+  color: var(--warn-strong);
+  font-weight: 600;
 }
 
 .detail a {

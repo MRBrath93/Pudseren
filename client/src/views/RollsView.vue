@@ -101,7 +101,7 @@ function lines(roll) {
     const summary = problemSummary(roll.problems);
     const result = [];
     if (summary.unplaced) result.push({ tone: 'warn', text: `${summary.unplaced} ${summary.unplaced === 1 ? 'kunde' : 'kunder'} mangler arbejdsseddel` });
-    if (summary.unassigned) result.push({ tone: 'warn', text: `${summary.unassigned} ${summary.unassigned === 1 ? 'seddel' : 'sedler'} mangler medarbejder og dag` });
+    if (summary.unassigned) result.push({ tone: 'warn', text: `${summary.unassigned} ${summary.unassigned === 1 ? 'arbejdsseddel' : 'arbejdssedler'} mangler medarbejder og dag` });
     return result;
   }
   if (missing === 0) return [{ tone: 'ok', text: 'Alle pudset' }];

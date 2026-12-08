@@ -93,7 +93,7 @@ async function approve() {
                 <template #status>
                   <StatusLine v-if="t.unplaced" tone="warn">{{ count(t.unplaced, 'kunde', 'kunder') }} mangler arbejdsseddel</StatusLine>
                   <StatusLine v-if="t.unassigned_sheets" tone="warn">
-                    {{ count(t.unassigned_sheets, 'seddel', 'sedler') }} mangler medarbejder og dag
+                    {{ count(t.unassigned_sheets, 'arbejdsseddel', 'arbejdssedler') }} mangler medarbejder og dag
                   </StatusLine>
                   <StatusLine v-if="!t.unplaced && !t.unassigned_sheets">Alle kunder på arbejdssedler</StatusLine>
                 </template>
