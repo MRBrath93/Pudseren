@@ -24,15 +24,21 @@ async function load() {
 const stops = computed(() => {
   const result = [];
   for (const sheet of sheets.value) {
-    sheet.customers.forEach((customer, index) => {
-      result.push({ ...customer, sheet, stop: index + 1, stops: sheet.customers.length });
-    });
+    for (let i = 0; i < sheet.customers.length; i++) {
+      result.push({ ...sheet.customers[i], sheet, stop: i + 1, stops: sheet.customers.length });
+    }
   }
   return result;
 });
 
 const total = computed(() => stops.value.length);
-const done = computed(() => stops.value.filter((s) => s.visit_result).length);
+const done = computed(() => {
+  let count = 0;
+  for (const s of stops.value) {
+    if (s.visit_result) count += 1;
+  }
+  return count;
+});
 // Den næste kunde er den første, der ikke er registreret endnu.
 const next = computed(() => stops.value.find((s) => !s.visit_result) ?? null);
 

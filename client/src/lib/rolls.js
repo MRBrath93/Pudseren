@@ -23,7 +23,8 @@ export function rollSpan(roll, year, month) {
 // Rullene kommer i nummerorden fra serveren, og de kører i den rækkefølge.
 export function withPhases(rolls, today) {
   let nextFound = false;
-  return rolls.map((roll) => {
+  const result = [];
+  for (const roll of rolls) {
     let phase;
     // Det mest sandsynlige først: rul, der ikke er startet endnu.
     if (roll.from > today) {
@@ -34,6 +35,7 @@ export function withPhases(rolls, today) {
     } else {
       phase = 'nu';
     }
-    return { ...roll, phase };
-  });
+    result.push({ ...roll, phase });
+  }
+  return result;
 }

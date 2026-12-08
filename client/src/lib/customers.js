@@ -5,7 +5,12 @@ import { MONTHS } from './months.js';
 export function monthsText(months) {
   if (!months?.length) return '';
   if (months.length === 12) return 'Hver måned';
-  return months.map((m) => MONTHS[m - 1].slice(0, 3).replace(/^./, (c) => c.toUpperCase())).join(' · ');
+  const names = [];
+  for (const m of months) {
+    const name = MONTHS[m - 1];
+    names.push(name[0].toUpperCase() + name.slice(1, 3));
+  }
+  return names.join(' · ');
 }
 
 // Altid "350 kr." eller "–", så priserne står ens (heuristisk evaluering, fund 41).

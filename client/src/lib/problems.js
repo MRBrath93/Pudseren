@@ -17,10 +17,17 @@ export function problemAction(problem) {
 // Problemerne lagt sammen til bunkens bund: "3 kunder mangler arbejdsseddel" og
 // "2 sedler mangler medarbejder og dag". towns er til knapperne "Gå til Flauenskjold".
 export function problemSummary(problems) {
-  const towns = problems.filter((p) => p.type === 'uden_seddel');
-  return {
-    towns,
-    unplaced: towns.reduce((sum, p) => sum + p.count, 0),
-    unassigned: problems.filter((p) => p.type === 'mangler_tildeling').length,
-  };
+  const towns = [];
+  let unplaced = 0;
+  let unassigned = 0;
+  for (const p of problems) {
+    // Det mest sandsynlige først: kunder uden seddel. Ellers er det en seddel uden medarbejder og dag.
+    if (p.type === 'uden_seddel') {
+      towns.push(p);
+      unplaced += p.count;
+    } else {
+      unassigned += 1;
+    }
+  }
+  return { towns, unplaced, unassigned };
 }

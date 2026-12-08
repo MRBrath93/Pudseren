@@ -17,11 +17,16 @@ export function monthName(month) {
   return MONTHS[month - 1];
 }
 
+// Tallene i en dato som tekst: "2026-11-24" → { year: 2026, month: 11, day: 24 }.
+// "2026-11" giver også år og måned (day bliver 0).
+export function dateParts(iso) {
+  return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)) };
+}
+
 // "2026-11-24" og "2026-11-30" → "24.–30. november"
 export function dayRange(from, to) {
-  const [, month, fromDay] = from.split('-').map(Number);
-  const toDay = Number(to.split('-')[2]);
-  return `${fromDay}.–${toDay}. ${monthName(month)}`;
+  const { month, day } = dateParts(from);
+  return `${day}.–${dateParts(to).day}. ${monthName(month)}`;
 }
 
 // "2026-11-24" → "tirsdag 24. nov."
@@ -42,7 +47,7 @@ export function longDate(iso) {
 export function dayWord(iso, today) {
   // Det mest sandsynlige først: en dag længere ude.
   if (iso !== today && iso !== addDays(today, 1)) {
-    const [, month, day] = iso.split('-').map(Number);
+    const { month, day } = dateParts(iso);
     return `${day}. ${monthName(month)}`;
   }
   return iso === today ? 'i dag' : 'i morgen';
