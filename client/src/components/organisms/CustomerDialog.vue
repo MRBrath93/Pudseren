@@ -4,7 +4,7 @@
 // Felterne står i samme rækkefølge som på papkortet, så chefen kan taste et kort ind fra toppen og ned
 // (heuristisk evaluering, fund 9). Kortet kan gemmes halvt udfyldt. Så står kunden under "Mangler oplysninger".
 import { computed, onMounted, ref, watch } from 'vue';
-import { PhKey, PhPencilSimple, PhX } from '@phosphor-icons/vue';
+import { PhKey, PhX } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
 import { ROLLS, START_DAYS, rollName } from '../../lib/rolls.js';
 import AppChip from '../atoms/AppChip.vue';
@@ -201,9 +201,7 @@ function close() {
           <p class="muted sub">{{ subtitle }}</p>
         </div>
         <div class="head-tools">
-          <button v-if="!editing && !readOnly" type="button" class="btn edit" @click="startEditing">
-            <PhPencilSimple :size="18" aria-hidden="true" /> Rediger
-          </button>
+          <button v-if="!editing && !readOnly" type="button" class="btn edit" @click="startEditing">Rediger</button>
           <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
         </div>
       </header>
@@ -397,9 +395,13 @@ function close() {
   gap: var(--space-2);
 }
 
+/* Lille knap med kant som i C6. */
 .edit {
-  border-width: 2px;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-width: 1.5px;
   border-color: var(--accent);
+  font-size: var(--text-md);
 }
 
 .close {

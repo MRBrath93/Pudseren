@@ -4,7 +4,7 @@
 // Selve visningen af koden (og loggen) styres af CustomerDialog. Her sendes kun "show-code".
 import { computed } from 'vue';
 import { PhLock } from '@phosphor-icons/vue';
-import { START_DAYS, rollName } from '../../lib/rolls.js';
+import { rollName, rollSpan } from '../../lib/rolls.js';
 import { monthsText, priceText } from '../../lib/customers.js';
 import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 
@@ -15,13 +15,15 @@ const props = defineProps({
 });
 const emit = defineEmits(['show-code', 'hide-code']);
 
-// Startdagen står med, fordi det er den, chefen har skrevet på papkortet (fx 24 = 4. rul).
+// "4. rul (24.–31.)": rullets dage i den måned, vi er i nu, som chefen kender dem fra papkortet.
 const rollText = computed(() => {
   const r = props.customer.roll;
-  return r ? `${rollName(r)} · fra d. ${START_DAYS[r]}.` : '–';
+  if (!r) return '–';
+  const now = new Date();
+  return `${rollName(r)} (${rollSpan(r, now.getFullYear(), now.getMonth() + 1)})`;
 });
 
-// Fire små felter øverst i samme rækkefølge som i Figma. Tomme felter vises som "–".
+// Fire felter på én linje i samme rækkefølge som i Figma. Tomme felter vises som "–".
 const facts = computed(() => [
   { label: 'Telefon', value: props.customer.phone || '–' },
   { label: 'Udvendig', value: priceText(props.customer.price_outside) },
@@ -39,14 +41,10 @@ const facts = computed(() => [
           <dd>{{ f.value }}</dd>
         </div>
       </dl>
-      <dl>
+      <dl class="paper">
         <div>
           <dt>Pudses i</dt>
-          <dd>{{ monthsText(customer.months) || 'Ingen måneder valgt' }}</dd>
-        </div>
-        <div v-if="customer.email">
-          <dt>E-mail</dt>
-          <dd>{{ customer.email }}</dd>
+          <dd class="months">{{ monthsText(customer.months) || 'Ingen måneder valgt' }}</dd>
         </div>
         <div>
           <dt>Note</dt>
@@ -57,15 +55,14 @@ const facts = computed(() => [
 
     <!-- Når koden er vist, tager den boksens plads og skjuler sig selv efter 20 sekunder. -->
     <KeyCodeReveal v-if="code" dark compact :key-code="code.keyCode" :key-location="code.keyLocation" @hide="emit('hide-code')" />
-    <!-- Uden kode er boksen lys, så den ikke fanger blikket for ingenting. -->
-    <section v-else class="key" :class="{ empty: !customer.has_key_code }" aria-labelledby="key-title">
-      <PhLock weight="duotone" :size="18" aria-hidden="true" />
+    <section v-else class="key" aria-labelledby="key-title">
+      <PhLock weight="duotone" :size="17" aria-hidden="true" />
       <h3 id="key-title">Nøglekode</h3>
       <template v-if="customer.has_key_code">
-        <!-- Fast antal prikker, så kodens længde ikke afsløres. -->
-        <p class="dots" aria-label="Skjult">
-          <span v-for="n in 6" :key="n"></span>
-        </p>
+        <!-- Fast antal prikker og en sløret linje, så hverken koden eller stedet afslører sin længde. -->
+        <p class="dots" aria-label="Skjult">●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●</p>
+        <p class="hint">Nøglen ligger</p>
+        <p class="blurred" aria-hidden="true">Xxxxx xxxxxxx xxx xxxxxxx</p>
         <button v-if="canShowCode" class="show" type="button" @click="emit('show-code')">Vis i 20 sek.</button>
         <p class="hint">Kode og sted er gemt krypteret. Hver visning bliver logget.</p>
       </template>
@@ -77,35 +74,36 @@ const facts = computed(() => [
 <style scoped>
 .facts {
   display: grid;
-  grid-template-columns: 1fr 260px;
-  gap: var(--space-6);
+  grid-template-columns: 1fr 240px;
+  gap: var(--space-8);
   align-items: start;
 }
 
 .paper {
   display: grid;
-  gap: var(--space-5);
-}
-
-dl {
-  display: grid;
-  gap: var(--space-4);
+  gap: 18px;
   margin: 0;
 }
 
 .row {
-  grid-template-columns: repeat(4, auto);
-  justify-content: start;
-  column-gap: var(--space-8);
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
 }
 
 dt {
-  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--ink-2);
 }
 
 dd {
   margin: 0;
+}
+
+.months {
   font-weight: 500;
 }
 
@@ -113,52 +111,52 @@ dd {
   white-space: pre-line;
 }
 
+/* Den blå boks med nøglekoden (C6 i Figma). */
 .key {
   display: grid;
-  gap: var(--space-2);
+  gap: 10px;
   justify-items: start;
   padding: var(--space-5);
-  border-radius: var(--radius-lg);
+  border-radius: 14px;
   background: var(--accent-flat);
   background: var(--accent-gradient);
+  box-shadow: 0 10px 24px -8px rgb(9 75 101 / 0.2);
   color: var(--on-accent);
-}
-
-.key.empty {
-  background: var(--soft);
-  color: var(--ink-2);
-}
-
-.key.empty .hint {
-  color: var(--ink-2);
 }
 
 .key h3 {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.key p {
+  margin: 0;
 }
 
 .dots {
-  display: flex;
-  gap: var(--space-2);
-  margin: var(--space-1) 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.dots span {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--on-accent);
+.blurred {
+  font-size: var(--text-md);
+  font-weight: 500;
+  opacity: 0.7;
+  filter: blur(2.5px);
+  user-select: none;
 }
 
 .show {
-  min-height: 40px;
-  padding: 0 var(--space-4);
+  min-height: 36px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 18px;
   background: var(--surface);
   color: var(--accent);
   font: inherit;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -168,19 +166,14 @@ dd {
 }
 
 .hint {
-  margin: 0;
   font-size: var(--text-xs);
   color: var(--on-accent-muted);
 }
 
-/* Smal skærm: nøglekoden under papkortet, og de fire felter i to kolonner. */
+/* Smal skærm: nøglekoden under papkortet. */
 @media (max-width: 720px) {
   .facts {
     grid-template-columns: 1fr;
-  }
-
-  .row {
-    grid-template-columns: repeat(2, auto);
   }
 }
 </style>

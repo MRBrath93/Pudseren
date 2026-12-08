@@ -8,6 +8,13 @@ export function rollName(roll) {
   return `${roll}. rul`;
 }
 
+// Rullets dage i en måned, fx "24.–31." for 4. rul i december. Et rul slutter dagen før det næste
+// starter. 4. rul slutter den sidste dag i måneden, så det er det eneste, der skifter længde.
+export function rollSpan(roll, year, month) {
+  const last = roll === 4 ? new Date(year, month, 0).getDate() : START_DAYS[roll + 1] - 1;
+  return `${START_DAYS[roll]}.–${last}.`;
+}
+
 // Hvor et rul er i forhold til i dag. Bruges på siden Rul (C1) til bunkerne og det store tal.
 //   faerdig: rullets sidste dag er gået
 //   nu:      i dag ligger i rullet
