@@ -76,6 +76,12 @@ function toggle(id) {
 }
 
 // De markerede kunder i den rækkefølge, de blev markeret. Den nye seddel starter i den rækkefølge.
+// "Vælg alle" markerer alle kunder uden seddel på én gang (brugertest, chefen).
+const allSelected = computed(() => data.value?.unplaced.length > 0 && selected.value.size === data.value.unplaced.length);
+function toggleAll() {
+  selected.value = allSelected.value ? new Set() : new Set(data.value.unplaced.map((c) => c.id));
+}
+
 const selectedCustomers = computed(() =>
   [...selected.value].map((id) => data.value?.unplaced.find((c) => c.id === id)).filter(Boolean));
 const selectedIds = computed(() => selectedCustomers.value.map((c) => c.id));
@@ -218,7 +224,12 @@ const crumbs = computed(() => [
           Uden arbejdsseddel · {{ data.unplaced.length }}
         </h2>
         <p v-if="!data.unplaced.length" class="muted">Alle kunder i {{ town }} står på en arbejdsseddel.</p>
-        <p v-else-if="canEdit && !selectedIds.length" class="muted small">Markér kunderne, der skal på samme arbejdsseddel.</p>
+        <div v-else-if="canEdit" class="select-row">
+          <p class="muted small">Markér kunderne, der skal på samme arbejdsseddel.</p>
+          <AppButton v-if="data.unplaced.length > 1" variant="text" @click="toggleAll">
+            {{ allSelected ? 'Fravælg alle' : 'Vælg alle' }}
+          </AppButton>
+        </div>
 
         <CustomerRow
           v-for="c in data.unplaced"
@@ -448,6 +459,17 @@ const crumbs = computed(() => [
   margin: 0;
   font-size: var(--text-md);
   color: var(--ink-2);
+}
+
+.select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.select-row p {
+  margin: 0;
 }
 
 .skipped-list {
