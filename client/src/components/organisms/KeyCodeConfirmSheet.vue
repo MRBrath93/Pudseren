@@ -2,6 +2,7 @@
 // Organisme: arket før nøglekoden vises (M3 i mockup v2). Fortæller, at visningen logges.
 // Appen tjekker ikke ansigt eller fingeraftryk, så teksten lover det heller ikke.
 import { PhLock } from '@phosphor-icons/vue';
+import AppButton from '../atoms/AppButton.vue';
 import BottomSheet from '../molecules/BottomSheet.vue';
 
 defineProps({
@@ -16,7 +17,7 @@ const emit = defineEmits(['confirm', 'close']);
       <span class="lock" aria-hidden="true"><PhLock weight="duotone" :size="28" /></span>
     </template>
     <p class="muted">Koden vises i 20 sekunder. Visningen bliver logget, så chefen kan se, hvem der har set den og hvornår.</p>
-    <button class="btn btn-primary btn-large" type="button" @click="emit('confirm')">Vis nøglekode</button>
+    <AppButton size="large" @click="emit('confirm')">Vis nøglekode</AppButton>
   </BottomSheet>
 </template>
 

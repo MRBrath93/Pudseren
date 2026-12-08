@@ -4,6 +4,7 @@
 import { useRouter } from 'vue-router';
 import { PhSignOut } from '@phosphor-icons/vue';
 import { useAuth } from '../composables/useAuth.js';
+import AppButton from '../components/atoms/AppButton.vue';
 import InstallHint from '../components/molecules/InstallHint.vue';
 
 const auth = useAuth();
@@ -22,9 +23,9 @@ async function logout() {
       <span class="muted">{{ auth.user.value?.email }}</span>
     </div>
     <InstallHint />
-    <button class="btn btn-large logout" type="button" @click="logout">
+    <AppButton variant="outlined" size="large" class="logout" @click="logout">
       <PhSignOut weight="duotone" :size="20" aria-hidden="true" /> Log ud
-    </button>
+    </AppButton>
   </section>
 </template>
 

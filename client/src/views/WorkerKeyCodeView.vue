@@ -8,6 +8,7 @@ import { ChevronLeft } from '@lucide/vue';
 import { PhNote, PhPhone } from '@phosphor-icons/vue';
 import { api } from '../api.js';
 import { useToday } from '../composables/useToday.js';
+import AppButton from '../components/atoms/AppButton.vue';
 import KeyCodeReveal from '../components/molecules/KeyCodeReveal.vue';
 
 const route = useRoute();
@@ -61,7 +62,7 @@ onMounted(async () => {
       </li>
     </ul>
 
-    <button class="btn btn-primary btn-large done" type="button" @click="back">Tilbage til ruten</button>
+    <AppButton size="large" class="done" @click="back">Tilbage til ruten</AppButton>
   </article>
 </template>
 

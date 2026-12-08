@@ -8,6 +8,7 @@ import { useAuth } from '../composables/useAuth.js';
 import { capitalize, dayRange, dayWord, longDate, mondayOf, monthName, periodFrom, periodQuery, todayIso } from '../lib/months.js';
 import { problemSummary } from '../lib/problems.js';
 import { rollName, withPhases } from '../lib/rolls.js';
+import AppButton from '../components/atoms/AppButton.vue';
 import PileCard from '../components/organisms/PileCard.vue';
 import RollFocus from '../components/organisms/RollFocus.vue';
 import NextRollAlert from '../components/organisms/NextRollAlert.vue';
@@ -114,7 +115,7 @@ function lines(roll) {
   <div class="page">
     <header class="top">
       <p class="muted">{{ longDate(today) }}</p>
-      <RouterLink class="btn" :to="{ path: '/uge', query: { from: mondayOf(today) } }">Se ugeoversigt</RouterLink>
+      <AppButton variant="outlined" :to="{ path: '/uge', query: { from: mondayOf(today) } }">Se ugeoversigt</AppButton>
     </header>
 
     <p v-if="loading" class="muted">Henter rul …</p>

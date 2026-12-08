@@ -1,4 +1,5 @@
 <script setup>
+import AppButton from '../atoms/AppButton.vue';
 // Molekyle: bekræftelse før en handling, der er svær at fortryde, fx "Flyt permanent" (fund 10).
 // Knappen siger, hvad den gør, ikke bare "OK". Indholdet (forklaring og evt. felter) sættes ind i slot'en.
 defineProps({
@@ -15,8 +16,8 @@ const emit = defineEmits(['confirm', 'cancel']);
       <h2>{{ title }}</h2>
       <slot />
       <div class="actions">
-        <button type="button" class="btn btn-text" @click="emit('cancel')">Annuller</button>
-        <button type="submit" class="btn btn-primary" :disabled="disabled">{{ confirmLabel }}</button>
+        <AppButton variant="text" @click="emit('cancel')">Annuller</AppButton>
+        <AppButton type="submit" :disabled="disabled">{{ confirmLabel }}</AppButton>
       </div>
     </form>
   </div>

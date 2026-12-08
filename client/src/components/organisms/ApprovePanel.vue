@@ -4,6 +4,7 @@
 // Til sidst står de byer, der er klar, så chefen kan se, at de ikke er glemt.
 // Når rullet godkendes, sendes sedlerne til medarbejdernes telefoner.
 import { computed } from 'vue';
+import AppButton from '../atoms/AppButton.vue';
 import StatusLine from '../molecules/StatusLine.vue';
 import { count } from '../../lib/months.js';
 
@@ -81,15 +82,9 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
       </ol>
 
       <p v-if="!canApprove" class="muted small">Demobrugeren kan ikke godkende rul.</p>
-      <button
-        v-else
-        class="btn btn-primary btn-large approve"
-        type="button"
-        :disabled="problems.length > 0 || approving"
-        @click="emit('approve')"
-      >
+      <AppButton v-else size="large" class="approve" :disabled="problems.length > 0 || approving" @click="emit('approve')">
         {{ approving ? 'Godkender …' : 'Godkend og send sedler' }}
-      </button>
+      </AppButton>
       <p v-if="missing" class="muted small center">Mangler {{ count(missing, 'ting', 'ting') }}, før rullet kan godkendes.</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </template>

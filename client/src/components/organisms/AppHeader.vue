@@ -1,6 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
+import AppButton from '../atoms/AppButton.vue';
 
 const auth = useAuth();
 const router = useRouter();
@@ -15,7 +16,7 @@ async function logout() {
   <header class="header">
     <strong>Pudseren</strong>
     <span class="muted">{{ auth.user.value?.name }}</span>
-    <button class="btn" type="button" @click="logout">Log ud</button>
+    <AppButton variant="outlined" @click="logout">Log ud</AppButton>
   </header>
 </template>
 

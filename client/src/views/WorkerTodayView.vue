@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue';
 import { PhCalendarBlank } from '@phosphor-icons/vue';
 import { useToday } from '../composables/useToday.js';
 import { count, longDate, todayIso } from '../lib/months.js';
+import AppButton from '../components/atoms/AppButton.vue';
 import ProgressBar from '../components/atoms/ProgressBar.vue';
 import InstallHint from '../components/molecules/InstallHint.vue';
 import RouteSheet from '../components/organisms/RouteSheet.vue';
@@ -73,9 +74,9 @@ function modeFor(sheet) {
     <div class="bottom">
       <p v-if="!started" class="muted small hint">Sedlerne er i den rækkefølge, chefen har lagt dem.</p>
       <p v-if="finished" class="finished">Dagens rute er færdig. Godt arbejde.</p>
-      <RouterLink v-else-if="today.next.value" :to="`/dagens-rute/kunde/${today.next.value.id}`" class="btn btn-primary btn-large start">
+      <AppButton v-else-if="today.next.value" size="large" :to="`/dagens-rute/kunde/${today.next.value.id}`" class="start">
         {{ started ? 'Fortsæt ruten' : 'Start ruten' }}
-      </RouterLink>
+      </AppButton>
     </div>
   </template>
 </template>

@@ -4,6 +4,7 @@
 // Slot'en over knapperne bruges til fortryd-beskeden.
 import { computed } from 'vue';
 import { PhCheck } from '@phosphor-icons/vue';
+import AppButton from '../atoms/AppButton.vue';
 
 const props = defineProps({
   disabled: { type: Boolean, default: false },
@@ -27,15 +28,22 @@ const notHome = computed(() => {
 <template>
   <div class="actions">
     <slot />
-    <button class="btn btn-primary btn-large done" type="button" :disabled="disabled" @click="emit('done')">
+    <AppButton size="large" class="done" :disabled="disabled" @click="emit('done')">
       <PhCheck weight="bold" :size="22" aria-hidden="true" /> Pudset
-    </button>
+    </AppButton>
     <div class="two">
-      <button v-if="notHome" class="btn btn-large not-home" type="button" :disabled="disabled" @click="emit('not-home')">
+      <AppButton
+        v-if="notHome"
+        variant="outlined"
+        size="large"
+        class="not-home"
+        :disabled="disabled"
+        @click="emit('not-home')"
+      >
         <span>{{ notHome.label }}</span>
         <span class="hint">{{ notHome.hint }}</span>
-      </button>
-      <button class="btn btn-large danger" type="button" :disabled="disabled" @click="emit('not-possible')">Ikke muligt</button>
+      </AppButton>
+      <AppButton variant="outlined" size="large" class="danger" :disabled="disabled" @click="emit('not-possible')">Ikke muligt</AppButton>
     </div>
   </div>
 </template>

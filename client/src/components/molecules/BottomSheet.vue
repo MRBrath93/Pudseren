@@ -1,4 +1,5 @@
 <script setup>
+import AppButton from '../atoms/AppButton.vue';
 // Molekyle: ark, der glider op nedefra på telefonen, over en mørkeblå baggrund.
 // Lukkes med "Annuller" eller ved at trykke uden for arket.
 // center: overskrift og tekst i midten, med plads til et ikon over (slot "icon"), fx ved nøglekoden.
@@ -16,7 +17,7 @@ const emit = defineEmits(['close']);
       <slot name="icon" />
       <h2>{{ title }}</h2>
       <slot />
-      <button class="btn btn-text" type="button" @click="emit('close')">Annuller</button>
+      <AppButton variant="text" @click="emit('close')">Annuller</AppButton>
     </div>
   </div>
 </template>

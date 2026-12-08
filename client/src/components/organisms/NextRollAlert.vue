@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import { PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue';
 import { count, dayWord, mondayOf, periodQuery } from '../../lib/months.js';
 import { problemSummary } from '../../lib/problems.js';
+import AppButton from '../atoms/AppButton.vue';
 
 const props = defineProps({
   roll: { type: Object, required: true },
@@ -35,11 +36,11 @@ function townLink(town) {
       </h2>
       <div v-for="t in summary.towns" :key="t.town" class="row">
         <span>{{ count(t.count, 'kunde', 'kunder') }} i {{ t.town }} mangler at blive placeret på en arbejdsseddel.</span>
-        <RouterLink class="btn action" :to="townLink(t.town)">Gå til {{ t.town }}</RouterLink>
+        <AppButton variant="outlined" :to="townLink(t.town)" class="action">Gå til {{ t.town }}</AppButton>
       </div>
       <div v-if="summary.unassigned" class="row">
         <span>{{ count(summary.unassigned, 'arbejdsseddel', 'arbejdssedler') }} mangler medarbejder og dag.</span>
-        <RouterLink class="btn action" :to="{ path: '/uge', query: { from: weekFrom } }">Fordel i ugeoversigten</RouterLink>
+        <AppButton variant="outlined" :to="{ path: '/uge', query: { from: weekFrom } }" class="action">Fordel i ugeoversigten</AppButton>
       </div>
     </template>
 
@@ -50,7 +51,7 @@ function townLink(town) {
       </h2>
       <div class="row">
         <span>Alle kunder står på en arbejdsseddel, og alle sedler har medarbejder og dag.</span>
-        <RouterLink class="btn action" :to="rollLink">Gå til {{ roll.roll }}. rul</RouterLink>
+        <AppButton variant="outlined" :to="rollLink" class="action">Gå til {{ roll.roll }}. rul</AppButton>
       </div>
     </template>
   </section>

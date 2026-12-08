@@ -3,6 +3,7 @@
 // Vises ikke, når appen allerede er åbnet fra hjemmeskærmen, eller når medarbejderen har lukket beskeden.
 // På Android kan browseren selv installere appen (beforeinstallprompt). iPhone kræver, at man gør det i Del-menuen.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import AppButton from '../atoms/AppButton.vue';
 
 const KEY = 'pudseren-install-hint-lukket';
 const show = ref(false);
@@ -57,8 +58,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeinstallprompt', onPrompt
       <template v-else> Tryk på Del-knappen i Safari og vælg "Føj til hjemmeskærm".</template>
     </p>
     <div class="actions">
-      <button v-if="canInstall" type="button" class="btn btn-primary" @click="install">Installér</button>
-      <button type="button" class="btn btn-text" @click="close">Ikke nu</button>
+      <AppButton v-if="canInstall" @click="install">Installér</AppButton>
+      <AppButton variant="text" @click="close">Ikke nu</AppButton>
     </div>
   </aside>
 </template>

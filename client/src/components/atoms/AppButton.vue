@@ -1,11 +1,17 @@
 <script setup>
+// Atom: knap i tre typer (Knap i Figma). Bruger klasserne fra base.css, så alle knapper ser ens ud.
+//   filled    den fyldte knap til sidens vigtigste handling
+//   outlined  knap med kant til en handling ved siden af
+//   text      knap uden kant, fx Annuller
+// Med "to" bliver knappen et link til en anden side i appen, men ser ud som en knap.
+// Ekstra klasser (fx "danger") og hændelser som @click sendes videre til knappen af Vue selv.
 import { computed } from 'vue';
 
-// Atom: knap i tre typer (Knap i Figma). Bruger klasserne fra base.css.
 const props = defineProps({
   variant: { type: String, default: 'filled' }, // filled | outlined | text
   size: { type: String, default: 'medium' }, // medium | large
   type: { type: String, default: 'button' },
+  to: { type: [String, Object], default: null },
 });
 
 const classes = computed(() => {
@@ -19,7 +25,11 @@ const classes = computed(() => {
 </script>
 
 <template>
-  <button :type="type" :class="classes">
+  <RouterLink v-if="to" :to="to" :class="classes">
+    <slot name="icon" />
+    <slot />
+  </RouterLink>
+  <button v-else :type="type" :class="classes">
     <slot name="icon" />
     <slot />
   </button>
