@@ -5,7 +5,6 @@
 import { PhKey } from '@phosphor-icons/vue';
 import AppTag from '../atoms/AppTag.vue';
 import MoreMenu from './MoreMenu.vue';
-import { workLabel } from '../../lib/customers.js';
 
 defineProps({
   customer: { type: Object, required: true },
@@ -13,7 +12,6 @@ defineProps({
   selected: { type: Boolean, default: false },
   sheetName: { type: String, default: '' }, // vises som mærke, når kunden står på en seddel
   menu: { type: Array, default: null }, // grupperne til ⋯-menuen. null = ingen menu
-  showWork: { type: Boolean, default: true }, // vis Ude / Inde / Ude + inde
 });
 const emit = defineEmits(['toggle']);
 </script>
@@ -29,7 +27,6 @@ const emit = defineEmits(['toggle']);
       <AppTag v-if="customer.has_key_code" tone="grey"><template #icon><PhKey weight="duotone" :size="14" aria-hidden="true" /></template>Kode</AppTag>
       <AppTag v-if="customer.notes" tone="grey">Note</AppTag>
       <AppTag v-if="sheetName">{{ sheetName }}</AppTag>
-      <AppTag v-else-if="showWork">{{ workLabel(customer) }}</AppTag>
     </span>
     <MoreMenu v-if="menu" :label="`Handlinger for ${customer.name}`" :groups="menu" />
   </component>

@@ -267,7 +267,6 @@ const crumbs = computed(() => [
           :customer="c"
           :selectable="canEdit"
           :selected="selected.has(c.id)"
-          :show-work="false"
           :menu="canEdit ? menuFor(c) : null"
           @toggle="toggle(c.id)"
         />
@@ -292,7 +291,7 @@ const crumbs = computed(() => [
             <span class="show">Vis</span>
           </summary>
           <div v-for="c in data.skipped" :key="c.id" class="skipped">
-            <CustomerRow :customer="c" :show-work="false" />
+            <CustomerRow :customer="c" />
             <AppButton v-if="canEdit" variant="text" :disabled="busy" @click="unskip(c)">Fortryd</AppButton>
           </div>
         </details>
