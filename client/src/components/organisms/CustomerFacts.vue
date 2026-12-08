@@ -43,7 +43,7 @@ const facts = computed(() => [
       </dl>
       <dl class="paper">
         <div>
-          <dt>Pudses i</dt>
+          <dt>Måneder</dt>
           <dd class="months">{{ monthsText(customer.months) || 'Ingen måneder valgt' }}</dd>
         </div>
         <div>

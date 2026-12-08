@@ -20,7 +20,7 @@ const place = (c) => `${c.address}${c.district ? `, ${c.district}` : ''} · ${c.
       <tr>
         <th scope="col">Navn og adresse</th>
         <th scope="col">Rul</th>
-        <th scope="col">Pudses i</th>
+        <th scope="col">Måneder</th>
         <th scope="col">Udv. / indv.</th>
         <th scope="col">Nøgle</th>
       </tr>

@@ -2,6 +2,8 @@
 // Molekyle: de tolv måneder som knapper, der kan slås til og fra (v-model er en liste, fx [3, 6, 11]).
 // Står 6 + 6, så der ikke hænger to måneder alene på en linje (heuristisk evaluering, fund 40).
 // Valgte måneder får et flueben som chipsene (C7 i Figma), så farven ikke er det eneste tegn.
+// "Hele året" vælger alle tolv på én gang, fordi de fleste kunder pudses hver måned (brugertest, chefen).
+import { computed } from 'vue';
 import { PhCheck } from '@phosphor-icons/vue';
 import { MONTHS } from '../../lib/months.js';
 
@@ -10,6 +12,13 @@ defineProps({
 });
 const model = defineModel({ type: Array, required: true });
 
+const allMonths = computed(() => model.value.length === 12);
+
+// Er alle valgt, fjerner knappen dem igen, så chefen kan starte forfra.
+function toggleAll() {
+  model.value = allMonths.value ? [] : MONTHS.map((_, i) => i + 1);
+}
+
 function toggle(month) {
   model.value = model.value.includes(month) ? model.value.filter((m) => m !== month) : [...model.value, month].sort((a, b) => a - b);
 }
@@ -17,7 +26,13 @@ function toggle(month) {
 
 <template>
   <div class="months" role="group" aria-label="Måneder">
-    <span class="label">Pudses i</span>
+    <div class="head">
+      <span class="label">Måneder</span>
+      <button type="button" class="all" :aria-pressed="allMonths" :disabled="disabled" @click="toggleAll">
+        <PhCheck v-if="allMonths" :size="14" weight="bold" aria-hidden="true" />
+        Hele året
+      </button>
+    </div>
     <button
       v-for="(name, i) in MONTHS"
       :key="name"
@@ -40,13 +55,20 @@ function toggle(month) {
   gap: var(--space-2);
 }
 
-.label {
+.head {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
   font-size: var(--text-md);
   font-weight: 500;
   color: var(--ink-2);
 }
 
+.all,
 .month {
   display: inline-flex;
   align-items: center;
@@ -62,6 +84,13 @@ function toggle(month) {
   cursor: pointer;
 }
 
+.all {
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  text-transform: none;
+}
+
+.all[aria-pressed='true'],
 .month[aria-pressed='true'] {
   border-color: var(--accent-container);
   background: var(--accent-container);
