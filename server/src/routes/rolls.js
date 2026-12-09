@@ -350,7 +350,10 @@ export function rollsRouter({ pool }) {
       }
     }
 
-    const { rows: workers } = await pool.query("SELECT id, name FROM users WHERE role = 'medarbejder' ORDER BY name");
+    // avatar er tidspunktet, hvor medarbejderens profilbillede sidst blev skiftet, eller null.
+    const { rows: workers } = await pool.query(
+      "SELECT id, name, avatar_updated_at AS avatar FROM users WHERE role = 'medarbejder' ORDER BY name",
+    );
     const list = [...sheets.values()].sort((a, b) => a.day_order - b.day_order || a.name.localeCompare(b.name, 'da'));
     res.json({ days, workers, sheets: list, unassigned });
   });

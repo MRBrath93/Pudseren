@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { api } from '../api.js';
+import { avatarUrl } from '../lib/avatar.js';
 
 // Hvem der er logget ind. Variablerne ligger uden for funktionen, så alle komponenter,
 // der kalder useAuth(), deler de samme data. Det er det, vi ellers ville bruge Pinia til.
@@ -16,6 +17,9 @@ const seesChefPages = computed(() => isChef.value || isDemo.value);
 
 // Chefen skal have to-faktor slået til, før han kan se kunderne.
 const needsTwoFactorSetup = computed(() => isChef.value && !user.value.twoFactor);
+
+// Adressen til brugerens profilbillede, eller null, hvis der ikke er et.
+const avatarSrc = computed(() => avatarUrl(user.value?.id, user.value?.avatar));
 
 const homeRoute = computed(() => {
   if (!user.value) return '/login';
@@ -67,6 +71,27 @@ function markTwoFactorEnabled() {
   user.value = { ...user.value, twoFactor: true };
 }
 
+// Efter et nyt eller fjernet profilbillede. version er tidspunktet fra serveren eller null.
+function setAvatar(version) {
+  user.value = { ...user.value, avatar: version };
+}
+
 export function useAuth() {
-  return { user, loaded, isChef, isDemo, seesChefPages, needsTwoFactorSetup, homeRoute, fetchMe, login, verifyTwoFactor, logout, markTwoFactorEnabled, takeJustLoggedIn };
+  return {
+    user,
+    loaded,
+    isChef,
+    isDemo,
+    seesChefPages,
+    needsTwoFactorSetup,
+    avatarSrc,
+    homeRoute,
+    fetchMe,
+    login,
+    verifyTwoFactor,
+    logout,
+    markTwoFactorEnabled,
+    setAvatar,
+    takeJustLoggedIn,
+  };
 }

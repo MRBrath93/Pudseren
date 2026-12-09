@@ -20,6 +20,7 @@ const routes = [
       { path: 'rul/:roll/:town', component: () => import('../views/TownView.vue') },
       { path: 'kunder', component: () => import('../views/CustomersView.vue') },
       { path: 'uge', component: () => import('../views/WeekView.vue') },
+      { path: 'konto', component: () => import('../views/ChefAccountView.vue') },
     ],
   },
   {

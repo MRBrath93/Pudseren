@@ -54,6 +54,8 @@ async function startSession(req, user) {
     email: user.email,
     role: user.role,
     twoFactor: Boolean(user.totp_enabled_at),
+    // Hvornår profilbilledet sidst blev skiftet, eller null. Bruges i billedets adresse.
+    avatar: user.avatar_updated_at?.toISOString() ?? null,
   };
   await save(req.session);
 }
@@ -86,7 +88,7 @@ export function authRouter({ pool, encryption, loginLimit = 3, codeLimit = 3 }) 
     const { email, password } = loginSchema.parse(req.body);
     // Find brugeren med e-mailen.
     const { rows } = await pool.query(
-      'SELECT id, name, email, role, password_hash, totp_enabled_at FROM users WHERE email = $1',
+      'SELECT id, name, email, role, password_hash, totp_enabled_at, avatar_updated_at FROM users WHERE email = $1',
       [email],
     );
     const user = rows[0];
@@ -130,7 +132,7 @@ export function authRouter({ pool, encryption, loginLimit = 3, codeLimit = 3 }) 
 
     // Hent chefen, der klarede TRIN 1.
     const { rows } = await pool.query(
-      'SELECT id, name, email, role, totp_secret_enc, totp_enabled_at, totp_last_step FROM users WHERE id = $1',
+      'SELECT id, name, email, role, totp_secret_enc, totp_enabled_at, totp_last_step, avatar_updated_at FROM users WHERE id = $1',
       [pending.userId],
     );
     const user = rows[0];

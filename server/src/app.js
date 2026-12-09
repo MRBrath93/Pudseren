@@ -10,6 +10,7 @@ import { customersRouter } from './routes/customers.js';
 import { rollsRouter } from './routes/rolls.js';
 import { routeRouter } from './routes/route.js';
 import { postalCodesRouter } from './routes/postalCodes.js';
+import { avatarRouter } from './routes/avatar.js';
 import { createEncryption } from './lib/encryption.js';
 
 // Opretter selve Express-appen. Den er adskilt fra index.js,
@@ -74,6 +75,7 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
   app.use('/api/rolls', rollsRouter({ pool }));
   app.use('/api/route', routeRouter({ pool, encryption }));
   app.use('/api/postal-codes', postalCodesRouter());
+  app.use('/api/avatar', avatarRouter({ pool }));
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Findes ikke.' });

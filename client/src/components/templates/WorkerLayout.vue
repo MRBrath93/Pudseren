@@ -45,7 +45,7 @@ function isActive(tab) {
   <div class="phone" :class="{ bare: $route.meta.bare }">
     <header v-if="!$route.meta.bare" class="bar">
       <h1 class="title">{{ title }}</h1>
-      <AppAvatar to="/dagens-rute/konto" :name="auth.user.value?.name ?? ''" :size="44" />
+      <AppAvatar to="/dagens-rute/konto" :name="auth.user.value?.name ?? ''" :src="auth.avatarSrc.value" :size="44" />
     </header>
     <main class="main">
       <RouterView />

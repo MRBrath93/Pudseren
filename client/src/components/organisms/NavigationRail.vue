@@ -21,7 +21,6 @@ const links = [
 const route = useRoute();
 const hasActive = computed(() => links.some((link) => route.path.startsWith(link.to)));
 
-// Forbogstaver til den runde knap nederst, fx "Henrik Sørensen" -> "HS".
 async function logout() {
   await auth.logout();
   router.replace('/login');
@@ -44,7 +43,8 @@ async function logout() {
     </RouterLink>
     <span v-if="hasActive" class="indicator" aria-hidden="true"></span>
     <div class="account">
-      <AppAvatar class="avatar" :name="auth.user.value?.name ?? ''" />
+      <!-- Avataren fører til Konto, hvor chefen kan skifte sit billede. -->
+      <AppAvatar class="avatar" to="/konto" :name="auth.user.value?.name ?? ''" :src="auth.avatarSrc.value" />
       <button class="item logout" type="button" @click="logout">
         <span class="pill"><PhSignOut weight="duotone" :size="22" aria-hidden="true" /></span>
         <span class="label">Log ud</span>

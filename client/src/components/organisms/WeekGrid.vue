@@ -4,6 +4,8 @@
 // En seddel kan trækkes hen på en medarbejder og en dag. Siden (WeekView) holder styr på, hvilken
 // seddel der trækkes, og gemmer, når den slippes (drop).
 import { ref } from 'vue';
+import { avatarUrl } from '../../lib/avatar.js';
+import AppAvatar from '../atoms/AppAvatar.vue';
 import DaySheet from '../molecules/DaySheet.vue';
 
 const props = defineProps({
@@ -68,7 +70,7 @@ function dayLabel(iso) {
       <tbody>
         <tr v-for="w in workers" :key="w.id">
           <th scope="row">
-            {{ w.name }}
+            <span class="worker"><AppAvatar :name="w.name" :src="avatarUrl(w.id, w.avatar)" :size="32" />{{ w.name }}</span>
             <span v-if="dragging && w.id === suggestedWorkerId" class="suggested-tag">Havde sedlen sidst</span>
           </th>
           <td
@@ -138,6 +140,13 @@ tbody th {
 tbody th {
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+/* Medarbejderens billede ved navnet, så chefen hurtigt kan se, hvis række det er. */
+.worker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 /* I dag er fremhævet, så chefen straks kan se, hvor ugen står (fund 33). */
