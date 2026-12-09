@@ -5,8 +5,7 @@
 //   npm run db:testkunder -- --slet  fjerner dem igen (og sedler, der bliver tomme)
 //   npm run db:demodata             det samme, og fordeler sedlerne på dage og medarbejdere (se demo-data.js)
 //
-// Forskellen fra db:seed: seed sletter ALT først og må derfor aldrig køre mod produktionen.
-// Dette script sletter intet ved oprettelse og kan derfor bruges på serveren.
+// Scriptet sletter intet ved oprettelse og kan derfor også bruges på serveren.
 //
 // Kunderne er fordelt, som chefen arbejder: hvert rul har sine byer, og en by kan gå igen i flere rul.
 // I hvert rul har hver af de to medarbejdere sine egne byer, så de aldrig kører i samme by samme dag.
@@ -157,17 +156,19 @@ export function routeOrder(a, b) {
 export function planSheets(customers) {
   const sheets = [];
   for (const [roll, lanes] of Object.entries(ROLLS)) {
-    lanes.forEach((lane, laneIndex) => {
+    for (const [laneIndex, lane] of lanes.entries()) {
       for (const [town, count] of lane) {
-        const list = customers
-          .filter((c) => c.roll === Number(roll) && (c.district ?? c.city) === town)
-          .sort(routeOrder);
+        const list = [];
+        for (const c of customers) {
+          if (c.roll === Number(roll) && (c.district ?? c.city) === town) list.push(c);
+        }
+        list.sort(routeOrder);
         const size = Math.ceil(list.length / count);
         for (let s = 0; s < count; s++) {
           sheets.push({ roll: Number(roll), town, lane: laneIndex, customers: list.slice(s * size, (s + 1) * size) });
         }
       }
-    });
+    }
   }
   return sheets;
 }
