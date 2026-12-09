@@ -42,23 +42,33 @@ h1 {
   color: var(--on-accent-muted);
 }
 
-/* Brødkrummerne er hvide på den blå baggrund. */
+/* Brødkrummerne er hvide på den blå baggrund. Reglerne nævner BreadCrumbs' egen .crumbs, så de vejer
+   tungere end BreadCrumbs' blå farver, uanset hvilken CSS-fil browseren indlæser sidst. */
 .crumbs {
   margin-bottom: var(--space-2);
 }
 
-.crumbs :deep(a),
-.crumbs :deep(span) {
+.crumbs :deep(.crumbs) {
+  margin: 0;
+}
+
+.crumbs :deep(.crumbs a),
+.crumbs :deep(.crumbs span) {
   color: var(--on-accent-muted);
 }
 
-.crumbs :deep([aria-current]) {
+.crumbs :deep(.crumbs [aria-current]) {
   color: var(--on-accent);
   font-weight: 600;
 }
 
-.crumbs :deep(.crumbs) {
-  margin: 0;
+.crumbs :deep(.crumbs .back) {
+  border-color: var(--on-accent-muted);
+  color: var(--on-accent);
+}
+
+.crumbs :deep(.crumbs .back:hover) {
+  background: var(--on-accent-fill);
 }
 
 .actions {
