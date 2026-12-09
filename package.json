@@ -14,6 +14,7 @@
     "db:migrate": "npm run db:migrate --workspace server",
     "db:seed": "npm run db:seed --workspace server",
     "db:testkunder": "npm run db:testkunder --workspace server --",
+    "db:demodata": "npm run db:demodata --workspace server --",
     "user:create": "npm run user:create --workspace server",
     "test": "npm test --workspace server",
     "test:watch": "npm run test:watch --workspace server",

@@ -239,6 +239,18 @@ sudo -u pudseren npm run user:create   # chefen (rolle chef), medarbejderne og d
 Chefen sætter to-faktor op ved første login. Demobrugerne er til censor og eksaminator:
 de kan det samme som chefen, men uden to-faktor.
 
+Før bedømmelsen lægges testkunderne ud, så medarbejderne har en arbejdsseddel hver hverdag
+frem til eksamen, og chefen har rul, der ikke er godkendt endnu:
+
+```bash
+cd /srv/pudseren
+sudo -u pudseren npm run db:demodata                       # til og med 10. januar 2027
+sudo -u pudseren npm run db:demodata -- --til 2027-01-15   # en anden slutdato
+```
+
+Scriptet fjerner kun testkunderne (@eksempel.dk) og deres sedler og lægger dem ind igen.
+Det kan køres igen, hvis censor eller eksaminator har ændret i data.
+
 ## 13. Opdatering
 
 Når der er pushet ny kode til GitHub:

@@ -86,6 +86,22 @@ export function buildTestCustomers() {
   return customers;
 }
 
+// Lægger kunderne ind og giver hver kunde sit id fra databasen. Bruges også af demo-data.js.
+export async function insertCustomers(client, customers, encryption) {
+  for (const c of customers) {
+    const { rows } = await client.query(
+      `INSERT INTO customers (name, address, postal_code, city, district, phone, email, roll, months,
+         price_outside, price_inside, notes, key_code_enc, key_location_enc)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+      [
+        c.name, c.address, c.postal_code, c.city, c.district, c.phone, c.email, c.roll, c.months,
+        c.price_outside, c.price_inside, c.notes, encryption.encrypt(c.key_code ?? ''), encryption.encrypt(c.key_location ?? ''),
+      ],
+    );
+    c.id = rows[0].id;
+  }
+}
+
 export async function addTestCustomers(pool, encryption) {
   const client = await pool.connect();
   try {
@@ -94,17 +110,7 @@ export async function addTestCustomers(pool, encryption) {
     if (rows[0].n > 0) throw new Error(`Der findes allerede ${rows[0].n} testkunder. Fjern dem først med --slet.`);
 
     const customers = buildTestCustomers();
-    for (const c of customers) {
-      await client.query(
-        `INSERT INTO customers (name, address, postal_code, city, district, phone, email, roll, months,
-           price_outside, price_inside, notes, key_code_enc, key_location_enc)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-        [
-          c.name, c.address, c.postal_code, c.city, c.district, c.phone, c.email, c.roll, c.months,
-          c.price_outside, c.price_inside, c.notes, encryption.encrypt(c.key_code ?? ''), encryption.encrypt(c.key_location ?? ''),
-        ],
-      );
-    }
+    await insertCustomers(client, customers, encryption);
     await addTestSheets(client);
     await client.query('COMMIT');
     return customers.length;
@@ -121,7 +127,7 @@ const LEFT_FOR_TEST = ['Flauenskjold'];
 const MAX_PER_SHEET = 12;
 
 // Vej og husnummer, så "Stationsvej 9" kommer før "Stationsvej 14".
-function routeOrder(a, b) {
+export function routeOrder(a, b) {
   const [, roadA, noA] = a.address.match(/^(.*?)\s+(\d+)/) ?? [null, a.address, 0];
   const [, roadB, noB] = b.address.match(/^(.*?)\s+(\d+)/) ?? [null, b.address, 0];
   return roadA.localeCompare(roadB, 'da') || Number(noA) - Number(noB);
