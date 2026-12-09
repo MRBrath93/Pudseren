@@ -236,8 +236,8 @@ cd /srv/pudseren
 sudo -u pudseren npm run user:create   # chefen (rolle chef), medarbejderne og demobrugeren (rolle demo)
 ```
 
-Chefen sætter to-faktor op ved første login. Demobrugeren er til vejleder og censor:
-den kan se chefens sider uden to-faktor, men ikke ændre noget eller se nøglekoder.
+Chefen sætter to-faktor op ved første login. Demobrugerne er til censor og eksaminator:
+de kan det samme som chefen, men uden to-faktor.
 
 ## 13. Opdatering
 

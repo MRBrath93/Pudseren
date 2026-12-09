@@ -10,7 +10,7 @@ const routes = [
     // Chefens sider deler navigationsrail'en i ChefLayout.
     path: '/',
     component: () => import('../components/templates/ChefLayout.vue'),
-    // Demobrugeren ser de samme sider som chefen, men knapperne til at ændre noget er skjult.
+    // Demobrugeren ser de samme sider som chefen og kan det samme.
     meta: { roles: ['chef', 'demo'] },
     children: [
       { path: '', redirect: '/rul' },

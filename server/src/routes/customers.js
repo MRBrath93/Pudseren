@@ -11,7 +11,7 @@
 // Alle ændringer skrives i loggen customer_changes: hvem, hvad, hvornår og hvilke felter, men aldrig værdierne.
 import { Router } from 'express';
 import { z } from 'zod';
-import { denyDemo, requireRole } from '../middleware/auth.js';
+import { requireRole } from '../middleware/auth.js';
 
 // ════════ Regler for kundedata ════════
 // Tjekkes, før noget gemmes. Fejler et felt, svarer serveren 400 og fortæller hvilket felt (se app.js).
@@ -154,7 +154,7 @@ export function customersRouter({ pool, encryption }) {
   // ════════ Nøglekoden ════════
 
   // Vis nøglekoden og hvor nøglen ligger. De hentes for sig, sendes uden cache, og hver visning logges med bruger og tidspunkt.
-  router.get('/:id/key-code', denyDemo, async (req, res) => {
+  router.get('/:id/key-code', async (req, res) => {
     const id = idSchema.parse(req.params.id);
     const { rows } = await pool.query('SELECT key_code_enc, key_location_enc FROM customers WHERE id = $1', [id]);
     if (!rows[0]) return res.status(404).json({ error: 'Kunden findes ikke.' });

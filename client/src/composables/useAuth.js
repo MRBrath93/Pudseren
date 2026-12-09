@@ -10,7 +10,7 @@ const loaded = ref(false);
 let justLoggedIn = false;
 
 const isChef = computed(() => user.value?.role === 'chef');
-// Demobrugeren ser chefens sider, men kan ikke ændre noget. Serveren afviser det også.
+// Demobrugeren (til censor og eksaminator) kan det samme som chefen, men uden to-faktor.
 const isDemo = computed(() => user.value?.role === 'demo');
 const seesChefPages = computed(() => isChef.value || isDemo.value);
 

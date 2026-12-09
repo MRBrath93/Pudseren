@@ -5,14 +5,12 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { PhPlus } from '@phosphor-icons/vue';
 import { api } from '../api.js';
 import { ROLLS, rollName } from '../lib/rolls.js';
-import { useAuth } from '../composables/useAuth.js';
 import ChipGroup from '../components/molecules/ChipGroup.vue';
 import SearchField from '../components/molecules/SearchField.vue';
 import CustomerDialog from '../components/organisms/CustomerDialog.vue';
 import CustomerTable from '../components/organisms/CustomerTable.vue';
 import PageBanner from '../components/organisms/PageBanner.vue';
 
-const auth = useAuth();
 
 const customers = ref([]);
 const total = ref(0);
@@ -84,7 +82,7 @@ async function saved(options = {}) {
       <template v-if="!loading">
         {{ total }} kunder i alt<template v-if="missingCount"> · {{ missingCount }} mangler oplysninger</template>
       </template>
-      <template v-if="!auth.isDemo.value" #actions>
+      <template #actions>
         <button class="solid" type="button" @click="open = { customer: null }">
           <PhPlus :size="18" aria-hidden="true" /> Ny kunde
         </button>
@@ -106,7 +104,6 @@ async function saved(options = {}) {
       v-if="open"
       :key="open.customer?.id ?? 'ny'"
       :customer="open.customer"
-      :read-only="auth.isDemo.value"
       @close="open = null"
       @saved="saved"
     />

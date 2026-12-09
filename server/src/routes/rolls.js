@@ -1,4 +1,4 @@
-// Rul og arbejdssedler: chefens planlægning. Kun chefen har adgang (demobrugeren kan se, men ikke ændre).
+// Rul og arbejdssedler: chefens planlægning. Kun chefen og demobrugeren har adgang.
 //
 // Ruterne (year og month sendes som ?year=2026&month=11):
 //   GET    /workers                          Medarbejderne, der kan få en seddel.

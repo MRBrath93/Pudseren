@@ -18,7 +18,6 @@ const props = defineProps({
   approvedAt: { type: String, default: null },
   townLink: { type: Function, required: true }, // by → adressen til byens side
   weekLink: { type: [String, Object], required: true }, // ugeoversigten for rullets første uge
-  canApprove: { type: Boolean, default: true },
   approving: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
@@ -112,8 +111,7 @@ const missing = computed(() => (unplaced.value.length ? 1 : 0) + (unassigned.val
         </li>
       </ol>
 
-      <p v-if="!canApprove" class="muted small">Demobrugeren kan ikke godkende rul.</p>
-      <AppButton v-else size="large" class="approve" :disabled="problems.length > 0 || approving" @click="emit('approve')">
+      <AppButton size="large" class="approve" :disabled="problems.length > 0 || approving" @click="emit('approve')">
         {{ approving ? 'Godkender …' : 'Godkend og send sedler' }}
       </AppButton>
       <p v-if="error" class="error" role="alert">{{ error }}</p>

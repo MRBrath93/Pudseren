@@ -7,7 +7,6 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronRight } from '@lucide/vue';
 import { api } from '../api.js';
-import { useAuth } from '../composables/useAuth.js';
 import { count, lastDayIso, monthName, periodFrom, periodQuery } from '../lib/months.js';
 import { ROLLS, rollName } from '../lib/rolls.js';
 import AppButton from '../components/atoms/AppButton.vue';
@@ -23,8 +22,6 @@ import WorkSheetCard from '../components/organisms/WorkSheetCard.vue';
 
 const route = useRoute();
 const router = useRouter();
-const auth = useAuth();
-const canEdit = computed(() => !auth.isDemo.value);
 
 const period = computed(() => periodFrom(route.query));
 const roll = computed(() => Number(route.params.roll));
@@ -242,7 +239,7 @@ const crumbs = computed(() => [
         <BreadCrumbs :items="crumbs" />
         <div class="title">
           <h1 id="town-title">{{ town }}</h1>
-          <MoreMenu v-if="canEdit" :label="`Handlinger for ${town}`" :groups="townMenu" />
+          <MoreMenu :label="`Handlinger for ${town}`" :groups="townMenu" />
         </div>
         <p class="muted sub">
           {{ roll }}. rul i {{ month }} · {{ count(data.unplaced.length + placedCount, 'kunde', 'kunder') }} ·
@@ -254,7 +251,7 @@ const crumbs = computed(() => [
           Uden arbejdsseddel · {{ data.unplaced.length }}
         </h2>
         <p v-if="!data.unplaced.length" class="muted">Alle kunder i {{ town }} står på en arbejdsseddel.</p>
-        <div v-else-if="canEdit" class="select-row">
+        <div v-else class="select-row">
           <p class="muted small">Markér kunderne, der skal på samme arbejdsseddel.</p>
           <AppButton v-if="data.unplaced.length > 1" variant="text" @click="toggleAll">
             {{ allSelected ? 'Fravælg alle' : 'Vælg alle' }}
@@ -265,9 +262,9 @@ const crumbs = computed(() => [
           v-for="c in data.unplaced"
           :key="c.id"
           :customer="c"
-          :selectable="canEdit"
+          selectable
           :selected="selected.has(c.id)"
-          :menu="canEdit ? menuFor(c) : null"
+          :menu="menuFor(c)"
           @toggle="toggle(c.id)"
         />
 
@@ -279,7 +276,7 @@ const crumbs = computed(() => [
             <span class="show">Vis</span>
           </summary>
           <template v-for="s in data.sheets" :key="s.id">
-            <CustomerRow v-for="c in s.customer_list" :key="c.id" :customer="c" :sheet-name="s.name" :menu="canEdit ? menuFor(c, s) : null" />
+            <CustomerRow v-for="c in s.customer_list" :key="c.id" :customer="c" :sheet-name="s.name" :menu="menuFor(c, s)" />
           </template>
         </details>
 
@@ -292,7 +289,7 @@ const crumbs = computed(() => [
           </summary>
           <div v-for="c in data.skipped" :key="c.id" class="skipped">
             <CustomerRow :customer="c" />
-            <AppButton v-if="canEdit" variant="text" :disabled="busy" @click="unskip(c)">Fortryd</AppButton>
+            <AppButton variant="text" :disabled="busy" @click="unskip(c)">Fortryd</AppButton>
           </div>
         </details>
       </section>
@@ -310,7 +307,7 @@ const crumbs = computed(() => [
           :workers="workers"
           :roll="roll"
           :approved="Boolean(data.approved_at)"
-          :can-edit="canEdit"
+          can-edit
           :busy="busy"
           :min-date="monthStart"
           :max-date="monthEnd"
@@ -320,7 +317,7 @@ const crumbs = computed(() => [
         />
 
         <SheetDraft
-          v-if="canEdit && selectedIds.length"
+          v-if="selectedIds.length"
           :name="nextSheetName"
           :roll="roll"
           :customers="selectedCustomers"
@@ -391,7 +388,7 @@ const crumbs = computed(() => [
       </SelectField>
     </ConfirmDialog>
 
-    <CustomerDialog v-if="shownCustomer" :customer="shownCustomer" :read-only="!canEdit" @close="shownCustomer = null" @saved="shownCustomer = null; load()" />
+    <CustomerDialog v-if="shownCustomer" :customer="shownCustomer" @close="shownCustomer = null" @saved="shownCustomer = null; load()" />
   </div>
 </template>
 

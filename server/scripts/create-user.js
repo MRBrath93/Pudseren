@@ -6,7 +6,7 @@ import { askHidden } from './ask-hidden.js';
 import { createPool } from '../src/db.js';
 import { hashPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../src/lib/password.js';
 
-// demo: kan se chefens sider uden to-faktor, men ikke ændre noget eller se nøglekoder.
+// demo: kan det samme som chefen, men uden to-faktor. Til censor og eksaminator.
 const ROLES = ['medarbejder', 'chef', 'demo'];
 
 const rl = readline.createInterface({ input: stdin, output: stdout });

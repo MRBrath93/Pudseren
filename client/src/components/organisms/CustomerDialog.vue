@@ -17,13 +17,13 @@ import MonthPicker from '../molecules/MonthPicker.vue';
 
 const props = defineProps({
   customer: { type: Object, default: null }, // null = ny kunde
-  readOnly: { type: Boolean, default: false }, // demobrugeren
+  readOnly: { type: Boolean, default: false }, // skjuler knapperne til at ændre
 });
 const emit = defineEmits(['close', 'saved']);
 
 const dialog = ref(null);
 const isNew = computed(() => !props.customer);
-// Læs eller rediger. Demobrugeren kan kun læse.
+// Læs eller rediger.
 const editing = ref(!props.customer);
 
 // Formularen arbejder på en kopi, så listen ikke ændrer sig, før der er gemt.
@@ -344,7 +344,7 @@ function close() {
         </div>
       </div>
 
-      <footer v-if="readOnly" class="foot"><span class="muted">Demobrugeren kan kun se.</span></footer>
+      <footer v-if="readOnly" class="foot"><span class="muted">Kun til visning.</span></footer>
       <footer v-else-if="editing" class="foot">
         <template v-if="confirmDelete">
           <span class="warn">Slet {{ form.name }}? Det kan ikke fortrydes.</span>

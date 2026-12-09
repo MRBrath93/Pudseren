@@ -6,7 +6,6 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../api.js';
-import { useAuth } from '../composables/useAuth.js';
 import { count, dayRange, mondayOf, monthName, periodFrom, periodQuery } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import PileCard from '../components/organisms/PileCard.vue';
@@ -15,7 +14,6 @@ import StatusLine from '../components/molecules/StatusLine.vue';
 import ApprovePanel from '../components/organisms/ApprovePanel.vue';
 
 const route = useRoute();
-const auth = useAuth();
 
 const period = computed(() => periodFrom(route.query));
 const roll = computed(() => Number(route.params.roll));
@@ -120,7 +118,6 @@ async function approve() {
           :week-link="weekLink"
           :approved-at="data.approved_at"
           :town-link="townLink"
-          :can-approve="!auth.isDemo.value"
           :approving="approving"
           :error="approveError"
           @approve="approve"

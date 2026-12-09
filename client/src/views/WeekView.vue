@@ -5,7 +5,6 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
-import { useAuth } from '../composables/useAuth.js';
 import { addDays, capitalize, dateParts, dayRange, mondayOf, monthName, periodQuery, todayIso, weekNumber } from '../lib/months.js';
 import BreadCrumbs from '../components/molecules/BreadCrumbs.vue';
 import DaySheet from '../components/molecules/DaySheet.vue';
@@ -14,7 +13,6 @@ import WeekGrid from '../components/organisms/WeekGrid.vue';
 
 const route = useRoute();
 const router = useRouter();
-const auth = useAuth();
 const today = todayIso();
 
 const from = computed(() => mondayOf(route.query.from || today));
@@ -128,7 +126,7 @@ async function reorder(date, ids) {
       :sheets="data.sheets"
       :today="today"
       :sheet-link="sheetLink"
-      :can-move="!auth.isDemo.value"
+      can-move
       :busy="busy"
       :dragging="Boolean(dragged)"
       :suggested-worker-id="dragged?.suggested_worker_id ?? null"
@@ -147,7 +145,7 @@ async function reorder(date, ids) {
             :to="sheetLink(s)"
             unassigned
             :suggested="workerName(s.suggested_worker_id)"
-            :draggable="!auth.isDemo.value && !busy"
+            :draggable="!busy"
             @dragstart="dragged = s"
             @dragend="dragged = null"
           />

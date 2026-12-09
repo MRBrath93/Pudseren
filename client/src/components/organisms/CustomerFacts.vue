@@ -11,7 +11,7 @@ import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 const props = defineProps({
   customer: { type: Object, required: true },
   code: { type: Object, default: null }, // { keyCode, keyLocation }, når koden er vist
-  canShowCode: { type: Boolean, default: false }, // demobrugeren må ikke se koden
+  canShowCode: { type: Boolean, default: false }, // knappen til at vise nøglekoden
 });
 const emit = defineEmits(['show-code', 'hide-code']);
 

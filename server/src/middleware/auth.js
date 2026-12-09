@@ -26,12 +26,10 @@ export function requireRole(...roles) {
       return next();
     }
 
-    // ── 2B: Demobrugeren → må se chefens sider, men ikke ændre noget ──
-    // Demobrugeren har ingen to-faktor, så den må kun læse. Alt andet end GET afvises.
-    if (user && user.role === 'demo' && roles.includes('chef')) {
-      if (req.method === 'GET') return next();
-      return res.status(403).json({ error: 'Demobrugeren kan kun se, ikke ændre.', code: 'DEMO_READ_ONLY' });
-    }
+    // ── 2B: Demobrugeren → må det samme som chefen ──
+    // Demobrugeren er til censor og eksaminator, så de kan afprøve chefens del uden to-faktor.
+    // Den findes kun i prototypen, hvor alle kundedata er opdigtede.
+    if (user && user.role === 'demo' && roles.includes('chef')) return next();
 
     // ── 2C: Ikke logget ind → 401 ("jeg ved ikke, hvem du er") ──
     if (!user) return res.status(401).json({ error: 'Du skal være logget ind.' });
@@ -50,11 +48,4 @@ export function requireJson(req, res, next) {
   const changesData = req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH';
   if (!changesData || req.is('application/json')) return next();
   res.status(415).json({ error: 'Forespørgslen skal sendes som JSON.' });
-}
-
-// ════════ Vagt 4: Ikke for demobrugeren ════════
-// Bruges foran ruter, som demobrugeren slet ikke må bruge, heller ikke til at se, fx visning af nøglekoder.
-export function denyDemo(req, res, next) {
-  if (req.session.user?.role !== 'demo') return next();
-  res.status(403).json({ error: 'Demobrugeren kan ikke se nøglekoder.', code: 'DEMO_READ_ONLY' });
 }

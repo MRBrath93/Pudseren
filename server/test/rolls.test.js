@@ -360,10 +360,10 @@ describe.skipIf(!databaseUrl)('rul og arbejdssedler', () => {
     expect(res.body.sheets).toEqual([]);
   });
 
-  it('demobrugeren kan se rullene, men ikke oprette sedler', async () => {
+  it('demobrugeren kan se rullene og oprette sedler', async () => {
     const demo = await createUser(pool, { name: 'Demo', email: 'demo@eksempel.dk', role: 'demo' });
     const agent = await loginAs(app, demo);
     await agent.get(`/api/rolls?${period}`).expect(200);
-    await agent.post('/api/rolls/4/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Anne] }).expect(403);
+    await agent.post('/api/rolls/4/sheets').send({ town: 'Flauenskjold', customer_ids: [ids.Anne] }).expect(201);
   });
 });

@@ -1,4 +1,4 @@
-// Demobrugeren: kan se chefens sider uden to-faktor, men kan ikke ændre noget eller se nøglekoder.
+// Demobrugeren: kan det samme som chefen, men logger ind uden to-faktor.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db.js';
@@ -53,17 +53,26 @@ describe.skipIf(!databaseUrl)('demobruger', () => {
     expect(res.body.customers).toHaveLength(1);
   });
 
-  it('kan ikke oprette, rette eller slette kunder', async () => {
+  it('kan rette og slette kunder', async () => {
     const agent = await loginAs(app, demo);
-    await agent.post('/api/customers').send({ name: 'Ny' }).expect(403);
-    await agent.put(`/api/customers/${customerId}`).send({ name: 'Ny' }).expect(403);
-    await agent.delete(`/api/customers/${customerId}`).expect(403);
+    await agent.put(`/api/customers/${customerId}`).send({
+      name: 'Testkunde',
+      address: 'Testvej 1',
+      postal_code: '9330',
+      city: 'Dronninglund',
+      roll: 4,
+      months: [11],
+      price_outside: 300,
+      phone: '10 11 22 33',
+    }).expect(200);
+    await agent.delete(`/api/customers/${customerId}`).expect(204);
   });
 
-  it('kan ikke se nøglekoder', async () => {
+  it('kan se nøglekoder, og visningen logges', async () => {
     const agent = await loginAs(app, demo);
-    await agent.get(`/api/customers/${customerId}/key-code`).expect(403);
-    const { rowCount } = await pool.query('SELECT 1 FROM key_code_views');
-    expect(rowCount).toBe(0);
+    const res = await agent.get(`/api/customers/${customerId}/key-code`).expect(200);
+    expect(res.body.keyCode).toBe('4719');
+    const { rows } = await pool.query('SELECT user_id FROM key_code_views');
+    expect(rows).toEqual([{ user_id: demo.id }]);
   });
 });
