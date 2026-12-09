@@ -120,7 +120,7 @@ dd {
   border-radius: 14px;
   background: var(--accent-flat);
   background: var(--accent-gradient);
-  box-shadow: 0 10px 24px -8px rgb(9 75 101 / 0.2);
+  box-shadow: var(--shadow-keybox);
   color: var(--on-accent);
 }
 

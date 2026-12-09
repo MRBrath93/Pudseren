@@ -28,6 +28,7 @@
   /* Papirbunken: de blå sedler, der stikker frem under den øverste */
   --pile-back: #b9d3de;
   --pile-middle: #dce9ef;
+  --papkort: #083b4f; /* det øverste kort i tegningen på log ind-siden */
 
   /* Tekst og streger */
   --ink: #0b0c0f;
@@ -64,6 +65,7 @@
   --shadow-menu: 0 8px 30px rgb(11 12 15 / 0.18);
   --shadow-accent: 0 12px 32px rgb(1 51 70 / 0.25);
   --shadow-dialog: 0 20px 60px rgb(1 51 70 / 0.3);
+  --shadow-keybox: 0 10px 24px -8px rgb(9 75 101 / 0.2); /* den blå boks med nøglekoden */
 
   /* Afstande i trin af 4 px */
   --space-1: 4px;
