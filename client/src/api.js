@@ -1,7 +1,7 @@
 // Lille hjælper til kald mod Express-API'et.
 // Session-cookien sendes automatisk med, fordi klient og API ligger på samme adresse.
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, message, data = {}) {
     super(message);
     this.status = status;

@@ -64,8 +64,8 @@ describe.skipIf(!databaseUrl)('opsætning af to-faktor', () => {
     await agent.post('/api/auth/2fa/setup').send({}).expect(200);
     const res = await agent.post('/api/auth/2fa/enable').send({ code: '000000' });
     expect(res.status).toBe(400);
-    const status = await agent.get('/api/auth/2fa/status');
-    expect(status.body.enabled).toBe(false);
+    const { rows } = await pool.query('SELECT totp_enabled_at FROM users WHERE id = 1');
+    expect(rows[0].totp_enabled_at).toBeNull();
   });
 
   it('slår to-faktor til med den rigtige kode og giver 8 gendannelseskoder', async () => {
@@ -74,8 +74,8 @@ describe.skipIf(!databaseUrl)('opsætning af to-faktor', () => {
     const res = await agent.post('/api/auth/2fa/enable').send({ code: totp(body.secret) }).expect(200);
 
     expect(res.body.recoveryCodes).toHaveLength(8);
-    const status = await agent.get('/api/auth/2fa/status');
-    expect(status.body.enabled).toBe(true);
+    const { rows } = await pool.query('SELECT totp_enabled_at FROM users WHERE id = 1');
+    expect(rows[0].totp_enabled_at).not.toBeNull();
   });
 
   it('gemmer hemmeligheden krypteret og gendannelseskoderne som hash', async () => {

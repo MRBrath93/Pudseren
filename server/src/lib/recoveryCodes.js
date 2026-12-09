@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 // Alfabetet udelader tegn, der let forveksles (0/o, 1/l/i), så koderne er lette at skrive af.
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const CODE_LENGTH = 10; // 31^10 ≈ 2^49 muligheder
-export const RECOVERY_CODE_COUNT = 8;
+const RECOVERY_CODE_COUNT = 8;
 
 function randomCode() {
   let code = '';

@@ -17,7 +17,6 @@ import MonthPicker from '../molecules/MonthPicker.vue';
 
 const props = defineProps({
   customer: { type: Object, default: null }, // null = ny kunde
-  readOnly: { type: Boolean, default: false }, // skjuler knapperne til at ændre
 });
 const emit = defineEmits(['close', 'saved']);
 
@@ -79,7 +78,7 @@ watch(
   async (code) => {
     cityHint.value = '';
     // Kun når postnummeret ændres, ikke når en eksisterende kunde åbnes.
-    if (!/^\d{4}$/.test(code) || props.readOnly || code === props.customer?.postal_code) return;
+    if (!/^\d{4}$/.test(code) || code === props.customer?.postal_code) return;
     try {
       const data = await api.get(`/postal-codes/${code}`);
       form.value.city = data.city;
@@ -204,17 +203,17 @@ function close() {
           <p class="muted sub">{{ subtitle }}</p>
         </div>
         <div class="head-tools">
-          <AppButton v-if="!editing && !readOnly" variant="outlined" class="edit" @click="startEditing">Rediger</AppButton>
+          <AppButton v-if="!editing" variant="outlined" class="edit" @click="startEditing">Rediger</AppButton>
           <button type="button" class="close" aria-label="Luk" @click="close"><PhX :size="22" aria-hidden="true" /></button>
         </div>
       </header>
 
       <div v-if="!editing" class="scroll">
-        <CustomerFacts :customer="customer" :code="code" :can-show-code="!readOnly" @show-code="showCode" @hide-code="code = null" />
+        <CustomerFacts :customer="customer" :code="code" @show-code="showCode" @hide-code="code = null" />
       </div>
 
       <div v-else class="scroll">
-        <fieldset :disabled="readOnly">
+        <fieldset>
           <legend class="visually-hidden">Papkortet</legend>
           <!-- Felterne har teksten oppe i kanten (Material "outlined"), som i C7 i Figma. -->
           <div class="grid">
@@ -293,7 +292,7 @@ function close() {
             </div>
           </div>
 
-          <MonthPicker v-model="form.months" :disabled="readOnly" />
+          <MonthPicker v-model="form.months" />
 
           <!-- Ny kunde: nøglekoden kan skrives med det samme. -->
           <div v-if="isNew" class="grid keybox">
@@ -322,7 +321,7 @@ function close() {
             <!-- Fast antal prikker, så kodens længde ikke afsløres. -->
             <p v-if="customer.has_key_code" class="dots" aria-label="Skjult">••••••</p>
             <p v-else class="muted">Ingen nøglekode.</p>
-            <div v-if="!readOnly" class="row">
+            <div class="row">
               <AppButton v-if="customer.has_key_code" variant="outlined" @click="showCode">Vis i 20 sek.</AppButton>
               <AppButton variant="text" @click="editingCode = true; newCode = { key_code: '', key_location: '' }">
                 {{ customer.has_key_code ? 'Skift' : 'Tilføj nøglekode' }}
@@ -344,8 +343,7 @@ function close() {
         </div>
       </div>
 
-      <footer v-if="readOnly" class="foot"><span class="muted">Kun til visning.</span></footer>
-      <footer v-else-if="editing" class="foot">
+      <footer v-if="editing" class="foot">
         <template v-if="confirmDelete">
           <span class="warn">Slet {{ form.name }}? Det kan ikke fortrydes.</span>
           <AppButton variant="text" @click="confirmDelete = false">Annuller</AppButton>

@@ -11,7 +11,6 @@ import KeyCodeReveal from '../molecules/KeyCodeReveal.vue';
 const props = defineProps({
   customer: { type: Object, required: true },
   code: { type: Object, default: null }, // { keyCode, keyLocation }, når koden er vist
-  canShowCode: { type: Boolean, default: false }, // knappen til at vise nøglekoden
 });
 const emit = defineEmits(['show-code', 'hide-code']);
 
@@ -63,7 +62,7 @@ const facts = computed(() => [
         <p class="dots" aria-label="Skjult">●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●&nbsp;&nbsp;●</p>
         <p class="hint">Nøglen ligger</p>
         <p class="blurred" aria-hidden="true">Xxxxx xxxxxxx xxx xxxxxxx</p>
-        <button v-if="canShowCode" class="show" type="button" @click="emit('show-code')">Vis i 20 sek.</button>
+        <button class="show" type="button" @click="emit('show-code')">Vis i 20 sek.</button>
         <p class="hint">Kode og sted er gemt krypteret. Hver visning bliver logget.</p>
       </template>
       <p v-else class="hint">Kunden har ingen nøglekode.</p>

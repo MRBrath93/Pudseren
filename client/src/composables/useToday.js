@@ -61,9 +61,6 @@ export function useToday() {
   return { sheets, loaded, error, stops, total, done, next, load, register, undo };
 }
 
-// workLabel ligger i lib/customers.js og bruges både her og hos chefen.
-export { workLabel } from '../lib/customers.js';
-
 // Hvad der blev registreret, med medarbejderens egne ord.
 export const RESULT_TEXT = {
   pudset: 'Pudset',

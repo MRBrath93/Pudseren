@@ -11,7 +11,7 @@ export const testConfig = {
   encryptionKey: crypto.randomBytes(32).toString('hex'),
 };
 
-export const TEST_PASSWORD = 'en lang test-adgangskode';
+const TEST_PASSWORD = 'en lang test-adgangskode';
 
 // Opretter en bruger direkte i databasen. Med twoFactor: true er to-faktor allerede slået til,
 // og hemmeligheden returneres, så testen kan lave koder.

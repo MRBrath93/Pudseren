@@ -25,11 +25,6 @@ export function twoFactorRouter({ pool, encryption, codeLimit = 3 }) {
     message: { error: 'For mange forsøg. Prøv igen om lidt.' },
   });
 
-  router.get('/status', async (req, res) => {
-    const { rows } = await pool.query('SELECT totp_enabled_at FROM users WHERE id = $1', [req.session.user.id]);
-    res.json({ enabled: Boolean(rows[0]?.totp_enabled_at) });
-  });
-
   // Trin 1: lav en ny hemmelighed og vis den som QR-kode.
   // Hemmeligheden gemmes krypteret i sessionen, indtil brugeren har bevist, at appen virker.
   router.post('/setup', async (req, res) => {

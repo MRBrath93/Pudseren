@@ -16,7 +16,7 @@ const POSTNUMRE = JSON.parse(readFileSync(new URL('../data/postnumre.json', impo
 
 // Postbyen for et postnummer, eller null, hvis det ikke findes.
 // København og Frederiksberg C har hver mange postnumre (fx 1050–1499), så de er intervaller.
-export function cityFor(code) {
+function cityFor(code) {
   const n = Number(code);
   // Det mest sandsynlige først: et almindeligt postnummer fra listen.
   if (n >= 2000) return POSTNUMRE[code] ?? null;

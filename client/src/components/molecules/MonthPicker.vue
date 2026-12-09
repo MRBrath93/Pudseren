@@ -7,9 +7,6 @@ import { computed } from 'vue';
 import { PhCheck } from '@phosphor-icons/vue';
 import { MONTHS } from '../../lib/months.js';
 
-defineProps({
-  disabled: { type: Boolean, default: false },
-});
 const model = defineModel({ type: Array, required: true });
 
 const allMonths = computed(() => model.value.length === 12);
@@ -39,7 +36,7 @@ function toggle(month) {
   <div class="months" role="group" aria-label="Måneder">
     <div class="head">
       <span class="label">Måneder</span>
-      <button type="button" class="all" :aria-pressed="allMonths" :disabled="disabled" @click="toggleAll">
+      <button type="button" class="all" :aria-pressed="allMonths" @click="toggleAll">
         <PhCheck v-if="allMonths" :size="14" weight="bold" aria-hidden="true" />
         Hele året
       </button>
@@ -50,7 +47,6 @@ function toggle(month) {
       type="button"
       class="month"
       :aria-pressed="model.includes(i + 1)"
-      :disabled="disabled"
       @click="toggle(i + 1)"
     >
       <PhCheck v-if="model.includes(i + 1)" :size="14" weight="bold" aria-hidden="true" />
