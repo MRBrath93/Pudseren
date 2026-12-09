@@ -61,9 +61,14 @@ export function planRuns(start, end) {
         const iso = isoDate(year, month, d);
         if (isWorkday(iso)) all.push(iso);
       }
-      const inside = all.filter((d) => d >= start && d <= end);
-      const after = all.filter((d) => d > end);
-      const before = all.filter((d) => d < start);
+      const inside = [];
+      const after = [];
+      const before = [];
+      for (const d of all) {
+        if (d >= start && d <= end) inside.push(d);
+        else if (d > end) after.push(d);
+        else before.push(d);
+      }
       runs.push({ roll, year, month, days: [...inside, ...after, ...before], inside: inside.length });
     }
   }
@@ -74,16 +79,18 @@ export function planRuns(start, end) {
 // får de sidste dage en seddel mere.
 export function scheduleRun(run, sheets, workers) {
   const result = [];
-  sheets.filter((s) => s.roll === run.roll).forEach((sheet) => {
-    const lane = sheets.filter((s) => s.roll === run.roll && s.lane === sheet.lane);
-    const i = lane.indexOf(sheet);
+  const counted = new Map(); // medarbejder (lane) → antal sedler fordelt indtil nu
+  for (const sheet of sheets) {
+    if (sheet.roll !== run.roll) continue;
+    const i = counted.get(sheet.lane) ?? 0;
+    counted.set(sheet.lane, i + 1);
     result.push({
       sheet,
       worker: workers[sheet.lane],
       date: run.days[i % run.days.length],
       day_order: Math.floor(i / run.days.length) + 1,
     });
-  });
+  }
   return result;
 }
 
@@ -93,7 +100,7 @@ export async function addDemoData(pool, encryption, { start, end }) {
     await client.query('BEGIN');
     const { rows: users } = await client.query("SELECT id FROM users WHERE role = 'medarbejder' ORDER BY id LIMIT 2");
     if (users.length < 2) throw new Error('Der skal være to medarbejdere. Opret dem først med npm run user:create.');
-    const workers = users.map((u) => u.id);
+    const workers = [users[0].id, users[1].id];
     const { rows: chefs } = await client.query("SELECT id FROM users WHERE role = 'chef' ORDER BY id LIMIT 1");
 
     // Ryd op: testkunderne, deres sedler og de rul, der står tomme bagefter.
@@ -105,8 +112,15 @@ export async function addDemoData(pool, encryption, { start, end }) {
     const customers = buildTestCustomers();
     for (const c of customers) {
       if (c.district !== NEW_TOWN) continue;
-      const approved = new Set(runs.filter((r) => r.roll === c.roll).map((r) => r.month));
-      c.months = c.months.filter((m) => !approved.has(m));
+      const approved = new Set();
+      for (const r of runs) {
+        if (r.roll === c.roll) approved.add(r.month);
+      }
+      const months = [];
+      for (const m of c.months) {
+        if (!approved.has(m)) months.push(m);
+      }
+      c.months = months;
     }
     await insertCustomers(client, customers, encryption);
     const sheets = planSheets(customers);
@@ -114,9 +128,12 @@ export async function addDemoData(pool, encryption, { start, end }) {
 
     let missing = 0;
     for (const run of runs) {
-      const lanes = new Set(sheets.filter((s) => s.roll === run.roll).map((s) => s.lane));
-      for (const lane of lanes) {
-        missing += Math.max(0, run.inside - sheets.filter((s) => s.roll === run.roll && s.lane === lane).length);
+      const perLane = new Map(); // medarbejder (lane) → antal sedler i rullet
+      for (const s of sheets) {
+        if (s.roll === run.roll) perLane.set(s.lane, (perLane.get(s.lane) ?? 0) + 1);
+      }
+      for (const count of perLane.values()) {
+        missing += Math.max(0, run.inside - count);
       }
       const { rows } = await client.query(
         `INSERT INTO roll_runs (roll, year, month, approved_at, approved_by) VALUES ($1, $2, $3, now(), $4)

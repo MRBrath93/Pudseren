@@ -44,7 +44,8 @@ i database, netværk og klient (nedenfor).
 ## Klient (Vue)
 
 - Sider indlæses først, når de bruges (lazy loading i routeren).
-- Én skrift (Figtree) som en lokal fil i appen, ikke hentet fra Google. Ikoner fra Phosphor (duotone) som SVG, kun dem der bruges.
+- Én skrift (Figtree) som en lokal fil i appen, ikke hentet fra Google. Eneste undtagelse er håndskriften
+  (Rancho) på tegningen af papkortet, som kun hentes på log ind-siden.
 - Få og små billeder.
 - Byggede filer har hash i navnet og caches længe af Nginx, så de ikke hentes igen hver dag.
 - Respektér `prefers-reduced-motion`. Animation kun når den viser en tilstand.
