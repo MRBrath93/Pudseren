@@ -8,9 +8,10 @@ import { missingText, monthsText, priceText } from '../../lib/customers.js';
 defineProps({
   customers: { type: Array, required: true },
 });
+// open: chefen har klikket på en kunde, som skal åbnes.
 const emit = defineEmits(['open']);
 
-// "Skolevej 4, Flauenskjold · 9330 Dronninglund"
+// Adressen på én linje, fx "Skolevej 4, Flauenskjold · 9330 Dronninglund".
 const place = (c) => `${c.address}${c.district ? `, ${c.district}` : ''} · ${c.postal_code} ${c.city}`;
 </script>
 

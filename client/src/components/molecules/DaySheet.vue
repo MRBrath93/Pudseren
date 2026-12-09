@@ -22,8 +22,10 @@ const props = defineProps({
   last: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
 });
+// move: sedlen flyttes en plads op (-1) eller ned (1) på dagen.
 const emit = defineEmits(['move']);
 
+// Teksten og farven på status-linjen, fx "I gang 3 af 6".
 const status = computed(() => {
   const s = props.sheet;
   // Det mest sandsynlige først: sedlen er ikke startet endnu.
@@ -36,7 +38,7 @@ const status = computed(() => {
 </script>
 
 <template>
-  <!-- setData er nødvendig, for at Firefox vil trække. Linket trækkes ikke for sig, så det altid er hele sedlen. -->
+  <!-- Firefox kan kun trække, når der er sat data på trækket. Hele sedlen trækkes, aldrig kun linket. -->
   <div class="day-sheet" :class="{ unassigned }" @dragstart="(e) => e.dataTransfer.setData('text/plain', sheet.name)">
     <RouterLink :to="to" class="head" draggable="false">
       <template v-if="position">{{ position }} · </template>{{ sheet.name }}

@@ -1,3 +1,4 @@
+// Tests af rullenes datoer (lib/rolls.js), fordi en fejl her sender medarbejderne ud på forkerte dage.
 import { describe, expect, it } from 'vitest';
 import { isoDate, lastDayOfMonth, rollDays, todayInDenmark } from '../src/lib/rolls.js';
 

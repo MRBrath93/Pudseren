@@ -12,11 +12,13 @@ const props = defineProps({
   dark: { type: Boolean, default: false },
   compact: { type: Boolean, default: false }, // mindre kode, når boksen står i chefens kundedialog
 });
+// hide: tiden er gået, og koden skal skjules.
 const emit = defineEmits(['hide']);
 
-const left = ref(props.seconds);
+const left = ref(props.seconds); // sekunder tilbage
 let timer = null;
 
+// Tæl ned hvert sekund. Ved 0 skjules koden.
 onMounted(() => {
   timer = setInterval(() => {
     left.value -= 1;
@@ -27,6 +29,7 @@ onMounted(() => {
   }, 1000);
 });
 
+// Stop nedtællingen, hvis koden lukkes før tid.
 onBeforeUnmount(() => clearInterval(timer));
 </script>
 

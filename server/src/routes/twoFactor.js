@@ -1,3 +1,10 @@
+// To-faktor: chefen slår to-faktor til ved at scanne en QR-kode og skrive den første kode fra appen.
+//
+// Ruterne (kræver login):
+//   POST /setup   Laver en ny hemmelighed og viser den som QR-kode.
+//   POST /enable  Tjekker den første kode, slår to-faktor til og giver 8 gendannelseskoder.
+//
+// Selve login med kode ligger i auth.js (TRIN 2).
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import QRCode from 'qrcode';
@@ -6,12 +13,15 @@ import { requireAuth } from '../middleware/auth.js';
 import { generateRecoveryCodes, hashRecoveryCode } from '../lib/recoveryCodes.js';
 import { generateSecret, otpauthUrl, verifyTotp } from '../lib/totp.js';
 
+// Koden fra appen: præcis 6 cifre. Andet afvises, før koden tjekkes.
 const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Koden skal være 6 cifre.') });
 
+// Gemmer sessionen og venter på, at det er sket.
 function save(session) {
   return new Promise((resolve, reject) => session.save((err) => (err ? reject(err) : resolve())));
 }
 
+// Ruterne sættes på /api/auth/2fa i app.js. codeLimit er antallet af forsøg pr. 15 minutter.
 export function twoFactorRouter({ pool, encryption, codeLimit = 3 }) {
   const router = Router();
   router.use(requireAuth);

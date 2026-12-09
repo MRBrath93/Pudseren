@@ -1,3 +1,4 @@
+// Tests af krypteringen af nøglekoder og to-faktor-hemmeligheder (lib/encryption.js).
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createEncryption } from '../src/lib/encryption.js';

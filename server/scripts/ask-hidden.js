@@ -11,6 +11,7 @@ export function askHidden(question) {
     stdin.resume();
 
     let value = '';
+    // Holder op med at læse tastaturet og gør terminalen normal igen.
     const stop = () => {
       stdin.off('data', onData);
       stdin.setRawMode(false);
@@ -18,6 +19,7 @@ export function askHidden(question) {
       stdout.write('\n');
     };
 
+    // Læser det, der bliver skrevet. Enter afslutter, og backspace sletter.
     function onData(chunk) {
       for (const char of chunk) {
         // Det mest sandsynlige først: et almindeligt tegn.

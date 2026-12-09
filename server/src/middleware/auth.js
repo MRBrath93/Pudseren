@@ -10,7 +10,9 @@ export function requireAuth(req, res, next) {
 }
 
 // ════════ Vagt 2: Har du den rigtige rolle? ════════
-// Bruges fx som requireRole('chef') foran alle kunderuter, så kun chefen kan se kunder og nøglekoder. Rollen tjekkes på serveren ved hvert eneste kald. At en side er skjult i brugerfladen, beskytter ikke noget i sig selv.
+// Bruges fx som requireRole('chef') foran alle kunderuter, så kun chefen kan se kunder og nøglekoder.
+// Rollen tjekkes på serveren ved hvert eneste kald.
+// At en side er skjult i brugerfladen, beskytter ikke noget i sig selv.
 export function requireRole(...roles) {
   return (req, res, next) => {
     const user = req.session.user;
@@ -18,7 +20,8 @@ export function requireRole(...roles) {
     // ── 2A: Logget ind og har den rigtige rolle ──
     // Det mest sandsynlige tilfælde står først.
     if (user && roles.includes(user.role)) {
-      // a) Chefen kan se alle kunder og nøglekoder, så han skal have to-faktor slået til, før han får adgang. Brugerfladen ser koden TWO_FACTOR_SETUP_REQUIRED og sender ham til opsætningen af to-faktor.
+      // a) Chefen kan se alle kunder og nøglekoder, så han skal have slået to-faktor til først.
+      // Brugerfladen ser koden TWO_FACTOR_SETUP_REQUIRED og sender ham til opsætningen.
       if (user.role === 'chef' && !user.twoFactor) {
         return res.status(403).json({ error: 'Slå to-faktor til først.', code: 'TWO_FACTOR_SETUP_REQUIRED' });
       }
@@ -39,11 +42,14 @@ export function requireRole(...roles) {
   };
 }
 
-// ════════ Vagt 3: Er ændringen sendt som JSON? (beskytter mod Cross-Site Request Forgery) ════════
-// CSRF: en fremmed hjemmeside i en anden fane prøver at få chefens browser til at sende fx "slet kunde 12" i hans navn.
-// En almindelig formular på en fremmed side kan ikke sende JSON, så den bliver afvist her. Prøver siden i stedet at sende JSON med JavaScript, skal browseren først spørge serveren om lov (preflight), og det får andre sider ikke.
-// Sammen med SameSite=Strict-cookien er der to lag: fejler det ene, stopper det andet angrebet.
-// Kun POST, PUT og PATCH tjekkes. At hente data (GET) ændrer ingenting, og DELETE kan en formular slet ikke sende,
+// ════════ Vagt 3: Er ændringen sendt som JSON? (beskytter mod CSRF) ════════
+// CSRF: En fremmed hjemmeside i en anden fane prøver at få chefens browser til at sende
+// fx "slet kunde 12" i hans navn.
+// En almindelig formular på en fremmed side kan ikke sende JSON, så den bliver afvist her.
+// Prøver siden at sende JSON med JavaScript, spørger browseren først serveren om lov,
+// og det får andre sider ikke.
+// Sammen med cookien, der er sat til SameSite=Strict, er der to lag. Fejler det ene, stopper det andet angrebet.
+// Kun POST, PUT og PATCH tjekkes. GET ændrer ingenting, og DELETE kan en formular slet ikke sende.
 export function requireJson(req, res, next) {
   const changesData = req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH';
   if (!changesData || req.is('application/json')) return next();

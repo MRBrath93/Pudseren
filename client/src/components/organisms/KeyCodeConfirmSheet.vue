@@ -8,6 +8,7 @@ import BottomSheet from '../molecules/BottomSheet.vue';
 defineProps({
   name: { type: String, required: true }, // kundens navn
 });
+// confirm: hun vil se koden. close: hun fortryder.
 const emit = defineEmits(['confirm', 'close']);
 </script>
 

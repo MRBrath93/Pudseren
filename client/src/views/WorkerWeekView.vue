@@ -5,10 +5,11 @@ import { onMounted, ref } from 'vue';
 import { api } from '../api.js';
 import { count, todayIso } from '../lib/months.js';
 
-const data = ref(null);
+const data = ref(null); // dagene med sedler de næste 14 dage
 const error = ref('');
 const today = todayIso();
 
+// Hent ugen, når siden åbnes.
 onMounted(async () => {
   try {
     data.value = await api.get('/route/week');

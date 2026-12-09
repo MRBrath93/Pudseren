@@ -15,11 +15,13 @@ const route = useRoute();
 const router = useRouter();
 const today = todayIso();
 
+// Ugen starter altid om mandagen. Står der ingen uge i adressen, vises denne uge.
 const from = computed(() => mondayOf(route.query.from || today));
-const data = ref(null);
+const data = ref(null); // ugen fra serveren
 const error = ref('');
-const busy = ref(false);
+const busy = ref(false); // true, mens en ændring gemmes
 
+// Henter ugen fra mandag med medarbejderne og sedlerne, også dem, der mangler medarbejder og dag.
 async function load() {
   error.value = '';
   try {
@@ -28,6 +30,7 @@ async function load() {
     error.value = e.message;
   }
 }
+// Hent ugen, når siden åbnes, og igen, når chefen skifter uge.
 watch(from, load, { immediate: true });
 
 // "23.–27. november" (mandag til fredag) og brødkrummen tilbage til rullene i ugens måned.
@@ -43,6 +46,7 @@ const crumbs = computed(() => {
   return [{ label: capitalize(monthName(month)), to: `/rul?${periodQuery({ year, month })}` }, { label: 'Ugeoversigt' }];
 });
 
+// Pilene i toppen skifter uge. Ugen står i adressen, så siden kan genindlæses.
 function goWeek(step) {
   router.push({ path: '/uge', query: { from: addDays(from.value, step * 7) } });
 }
@@ -64,8 +68,9 @@ function workerName(id) {
 }
 
 // ════════ Træk en seddel hen på en medarbejder og en dag ════════
-const dragged = ref(null);
+const dragged = ref(null); // sedlen, chefen trækker lige nu
 
+// Chefen har trukket en seddel hen på en medarbejder og en dag. Slippes den samme sted som før, sker der intet.
 async function assignTo(workerId, date) {
   const sheet = dragged.value;
   dragged.value = null;
@@ -160,7 +165,8 @@ async function reorder(date, ids) {
   font-size: var(--text-sm);
 }
 
-/* Ikke "unassigned": den klasse har DaySheet selv, og scoped CSS herfra ville ramme dens yderste element. */
+/* Klassen hedder ikke "unassigned", fordi DaySheet selv har en klasse med det navn,
+   og stilen herfra ville så også ramme DaySheet. */
 .unassigned-list {
   margin-top: 40px;
 }

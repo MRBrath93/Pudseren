@@ -22,20 +22,22 @@ const router = useRouter();
 const intro = useAuth().takeJustLoggedIn();
 const today = todayIso();
 
+// Måneden står i adressen, fx /rul?year=2026&month=11. Uden den bruges denne måned.
 const period = computed(() => periodFrom(route.query));
-const rolls = ref([]);
-const nextMonthRolls = ref([]);
+const rolls = ref([]); // månedens rul
+const nextMonthRolls = ref([]); // næste måneds rul, når vi er sidst på måneden
 const loading = ref(true);
 const error = ref('');
 
+// Henter månedens rul til bunkerne.
 async function load() {
   loading.value = true;
   error.value = '';
   try {
     const data = await api.get(`/rolls?${periodQuery(period.value)}`);
     rolls.value = withPhases(data.rolls, today);
-    // Sidst på måneden er det næste rul i næste måned. Så hentes den også, så den gule boks
-    // kan vise det, der mangler i fx rul 1. i december.
+    // Sidst på måneden er det næste rul i næste måned. Så hentes den måned også,
+    // så den gule boks kan vise det, der mangler i fx 1. rul i december.
     nextMonthRolls.value = [];
     if (!rolls.value.some((r) => r.phase === 'naeste') && today.startsWith(periodMonth(period.value))) {
       const after = await api.get(`/rolls?${periodQuery(nextMonth(period.value))}`);
@@ -47,13 +49,16 @@ async function load() {
     loading.value = false;
   }
 }
+// Hent rullene, når siden åbnes, og igen, når chefen skifter måned.
 watch(period, load, { immediate: true });
 
+// Alle kunder, der skal pudses i måneden. Vises, når der ikke kører et rul lige nu.
 const total = computed(() => {
   let sum = 0;
   for (const r of rolls.value) sum += r.customers;
   return sum;
 });
+// Det rul, der kører i dag. Det er det store tal øverst.
 const current = computed(() => rolls.value.find((r) => r.phase === 'nu') ?? null);
 // Den gule boks handler om det næste rul, så længe det ikke er godkendt.
 const next = computed(() => [...rolls.value, ...nextMonthRolls.value]
@@ -74,16 +79,18 @@ function stepMonth({ year, month }, step) {
   return { year, month };
 }
 
+// Måneden efter, fx til at vise det næste rul i slutningen af måneden.
 function nextMonth(p) {
   return stepMonth(p, 1);
 }
 
+// Pilene i toppen skifter måned. Måneden står i adressen, så siden kan genindlæses.
 function goMonth(step) {
   router.push({ path: '/rul', query: stepMonth(period.value, step) });
 }
 
 // ════════ Teksterne på bunkerne ════════
-// Først hvor rullet er. Efter start tælles pudsede kunder, før start kunder på arbejdssedler.
+// Øverst på bunken står, hvor rullet er: færdigt, i gang, næste eller senere.
 function label(roll) {
   // Det mest sandsynlige først: et rul, der er færdigt. Hen over måneden er de fleste rul det.
   switch (roll.phase) {
@@ -98,6 +105,7 @@ function label(roll) {
   }
 }
 
+// Rullet er i gang eller færdigt.
 function started(roll) {
   return roll.phase === 'faerdig' || roll.phase === 'nu';
 }

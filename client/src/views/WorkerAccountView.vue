@@ -11,6 +11,7 @@ import ProfileCard from '../components/molecules/ProfileCard.vue';
 const auth = useAuth();
 const router = useRouter();
 
+// Logger ud og sender medarbejderen tilbage til log ind.
 async function logout() {
   await auth.logout();
   router.replace('/login');

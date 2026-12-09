@@ -1,6 +1,6 @@
 // Kører SQL-filerne i server/migrations i rækkefølge (001, 002, …).
 // Hver fil køres kun én gang. Hvilke der er kørt, står i tabellen schema_migrations.
-// Hver fil køres i en transaktion: fejler noget, bliver intet af filen gemt.
+// Fejler noget i en fil, bliver intet af den gemt.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { createPool } from '../src/db.js';
 
 const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
+// Opdaterer databasen med de filer, der ikke er kørt endnu. Bruges af npm run db:migrate, deploy og testene.
 export async function migrate(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (

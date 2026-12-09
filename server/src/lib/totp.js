@@ -1,11 +1,10 @@
-import crypto from 'node:crypto';
-
 // To-faktor med tidsbaserede engangskoder (TOTP, RFC 6238), som Google Authenticator,
 // Microsoft Authenticator og 1Password bruger. Skrevet med Nodes indbyggede crypto,
 // så vi ikke er afhængige af en ekstern pakke for den sikkerhedskritiske del.
 //
 // Princip: server og telefon deler en hemmelighed. Begge beregner en 6-cifret kode ud fra
 // hemmeligheden og det aktuelle 30-sekunders tidsrum. Passer koderne, har brugeren telefonen.
+import crypto from 'node:crypto';
 
 const STEP_SECONDS = 30;
 const DIGITS = 6;
@@ -28,6 +27,7 @@ export function base32Encode(buffer) {
   return output;
 }
 
+// Den modsatte vej: fra teksten tilbage til hemmeligheden, så koden kan regnes ud.
 export function base32Decode(text) {
   const clean = text.replace(/[\s=]/g, '').toUpperCase();
   const bytes = [];
@@ -46,28 +46,31 @@ export function base32Decode(text) {
   return Buffer.from(bytes);
 }
 
-// 20 tilfældige bytes = 160 bit, den længde RFC 4226 anbefaler.
+// Hemmeligheden er 20 tilfældige bytes (160 bit), som standarden anbefaler.
 export function generateSecret() {
   return base32Encode(crypto.randomBytes(20));
 }
 
-// HOTP (RFC 4226): koden for et bestemt tæller-tal.
+// Regner koden ud for et bestemt nummer (HOTP, RFC 4226). TOTP bruger tidsrummets nummer.
 export function hotp(secretBuffer, counter, digits = DIGITS) {
   const message = Buffer.alloc(8);
   message.writeBigUInt64BE(BigInt(counter));
   const hmac = crypto.createHmac('sha1', secretBuffer).update(message).digest();
 
-  // "Dynamic truncation": de sidste 4 bit vælger, hvor i HMAC'en de 4 bytes hentes.
+  // Standardens måde at lave en kort kode ud af det lange resultat:
+  // de sidste 4 bit siger, hvor de 4 bytes skal hentes fra.
   const offset = hmac[hmac.length - 1] & 0x0f;
   const number =
     ((hmac[offset] & 0x7f) << 24) | (hmac[offset + 1] << 16) | (hmac[offset + 2] << 8) | hmac[offset + 3];
   return String(number % 10 ** digits).padStart(digits, '0');
 }
 
+// Hvilket tidsrum på 30 sekunder vi er i. Koden skifter, når tidsrummet skifter.
 export function currentStep(timeMs = Date.now()) {
   return Math.floor(timeMs / 1000 / STEP_SECONDS);
 }
 
+// Koden for et tidspunkt, som telefonens app ville vise den. Testene bruger den til at lave rigtige koder.
 export function totp(secretBase32, timeMs = Date.now()) {
   return hotp(base32Decode(secretBase32), currentStep(timeMs));
 }

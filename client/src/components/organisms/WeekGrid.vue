@@ -19,12 +19,15 @@ const props = defineProps({
   dragging: { type: Boolean, default: false }, // en seddel trækkes lige nu
   suggestedWorkerId: { type: Number, default: null }, // medarbejderen, der havde den trukne seddel sidst
 });
+// reorder: ny rækkefølge på en dag. drag: en seddel bliver trukket. drop: sedlen er sluppet.
 const emit = defineEmits(['reorder', 'drag', 'drop']);
 
 // Feltet, sedlen holdes over, så det kan fremhæves.
 const over = ref(null);
+// Et navn for hvert felt i skemaet, fx "3|2026-11-24" for medarbejder 3 tirsdag.
 const key = (workerId, day) => `${workerId}|${day}`;
 
+// Chefen har trukket en seddel hen på en medarbejder og en dag.
 function onDrop(workerId, day) {
   over.value = null;
   emit('drop', workerId, day);
@@ -50,6 +53,7 @@ function move(list, index, step) {
 
 // "2026-11-23" → "Man 23."
 const WEEKDAYS = ['Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør'];
+// Dagens navn og dato i kolonnens overskrift.
 function dayLabel(iso) {
   const d = new Date(`${iso}T12:00:00`);
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()}.`;

@@ -7,13 +7,15 @@ defineProps({
   type: { type: String, default: 'submit' },
 });
 
-// Tidsplan der passer præcist til lydfilen: [sekunder, vinkel]. Må ikke ændres uden en ny lyd.
+// Tidsplan, der passer præcist til lydfilen: [sekunder inde i lyden, hvor langt skiven er drejet].
+// Må ikke ændres uden en ny lyd.
 const TICKS = [[0.3743, 30], [0.4486, 60], [0.5229, 90], [0.5971, 120], [0.6714, 150], [0.7457, 180], [0.82, 210], [1.002, 180], [1.064, 150], [1.126, 120], [1.188, 90], [1.25, 60], [1.312, 30], [1.374, 0], [1.436, -30], [1.498, -60], [1.56, -90], [1.765, -60], [1.85, -30], [1.935, 0], [2.02, 30]];
 const CHECK = 2.28; // fluebenet kommer frem
-const TOTAL = 3.68;
+const TOTAL = 3.68; // lyden er slut
 // Lyden er stille mellem ca. 2,04 og 2,10 s. Er login ikke færdigt her, venter vi.
 const HOLD = 2.06;
 
+// Lyden af pengeskabet.
 const sound = new Audio(`${import.meta.env.BASE_URL}login-lyd.mp3`);
 sound.preload = 'auto';
 sound.volume = 1.0; // 0 = lydløs, 1 = fuld styrke
@@ -22,22 +24,25 @@ const running = ref(false); // trykket er modtaget
 const busy = ref(false);    // animationen kører
 const waiting = ref(false); // prikkerne hopper, mens vi venter på serveren
 const open = ref(false);    // fluebenet er vist
-const angle = ref(0);
-let timers = [];
-let pending = null;
-let run = 0; // tæller op ved hver nulstilling, så gamle timere og løfter ikke rammer en ny omgang
+const angle = ref(0); // hvor langt skiven er drejet
+let timers = []; // ventende trin i animationen
+let pending = null; // venter på, at lyden starter
+let run = 0; // tæller op ved hver nulstilling, så en gammel omgang ikke blander sig i en ny
 
+// Kør fn om et antal sekunder.
 const at = (seconds, fn) => timers.push(setTimeout(fn, seconds * 1000));
 
+// Stopper ventende trin i animationen, fx når knappen forsvinder midt i den.
 function clearTimers() {
   for (const timer of timers) clearTimeout(timer);
   timers = [];
 }
 
-// Spiller lyden fra 'from' og kalder fn, når den faktisk spiller.
-// Er lyden blokeret eller langsom, kaldes fn alligevel efter 250 ms.
+// Spiller lyden fra et bestemt sekund og starter animationen, når lyden faktisk spiller.
+// Er lyden blokeret eller langsom, starter animationen alligevel efter 250 ms.
 function startSound(from, fn) {
   let called = false;
+  // Animationen må kun starte én gang, uanset om lyden eller tidsgrænsen kommer først.
   const once = () => {
     if (called) return;
     called = true;
@@ -64,7 +69,7 @@ function reset() {
 }
 
 // Starter lyd og animation. Skal kaldes direkte fra trykket, ellers blokerer browseren lyden.
-// ready er login-kaldet. onDone kører, når fluebenet er vist.
+// ready er svaret fra login. onDone kører, når fluebenet er vist.
 function play(onDone, ready = Promise.resolve()) {
   if (running.value) return;
   running.value = true;
@@ -73,12 +78,13 @@ function play(onDone, ready = Promise.resolve()) {
   // Fejler login, nulstiller siden knappen. Her skal fejlen bare ikke stoppe noget.
   ready.then(() => { loggedIn = true; }, () => {});
 
-  // Resten af tidsplanen fra 'from' sekunder inde i lyden.
+  // Resten af tidsplanen fra det sekund i lyden, vi er nået til.
   const finish = (from) => {
     at(CHECK - from, () => { open.value = true; });
     at(TOTAL - from, () => onDone?.());
   };
 
+  // Start fra begyndelsen: skiven drejer efter tidsplanen.
   startSound(0, () => {
     if (id !== run) return;
     busy.value = true;
@@ -101,7 +107,9 @@ function play(onDone, ready = Promise.resolve()) {
   });
 }
 
+// Stop animationen, hvis knappen forsvinder fra siden.
 onBeforeUnmount(clearTimers);
+// Siden kan starte og nulstille knappen.
 defineExpose({ play, reset });
 </script>
 

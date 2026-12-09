@@ -1,4 +1,6 @@
 <script setup>
+// Organisme: en enkel topbjælke med navn og Log ud. Bruges kun på siden, hvor chefen slår to-faktor til,
+// fordi han ikke kan komme ind på de andre sider endnu.
 import { useRouter } from 'vue-router';
 import { useAuth } from '../../composables/useAuth.js';
 import AppButton from '../atoms/AppButton.vue';
@@ -6,6 +8,7 @@ import AppButton from '../atoms/AppButton.vue';
 const auth = useAuth();
 const router = useRouter();
 
+// Logger ud og sender chefen tilbage til log ind.
 async function logout() {
   await auth.logout();
   router.replace('/login');

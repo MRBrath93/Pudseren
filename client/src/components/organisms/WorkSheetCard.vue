@@ -24,10 +24,12 @@ const props = defineProps({
   maxDate: { type: String, required: true },
   menuFor: { type: Function, required: true }, // (kunde, seddel) → grupperne til ⋯-menuen
 });
+// reorder: ny rækkefølge på sedlen. assign: ny medarbejder eller dag. Siden gemmer det.
 const emit = defineEmits(['reorder', 'assign']);
 
 // ════════ Medarbejder og dag ════════
-// Den gemte medarbejder, ellers den foreslåede fra sidste gang.
+// Felterne til medarbejder og dag. Medarbejderen er den gemte, ellers den foreslåede fra sidste gang.
+// Felterne fyldes igen, hver gang sedlen ændrer sig.
 const form = ref({});
 watch(
   () => props.sheet,
@@ -41,6 +43,7 @@ watch(
   { immediate: true },
 );
 
+// Gemmer, hvem der tager sedlen, og hvilken dag.
 function save() {
   emit('assign', {
     worker_id: form.value.worker_id ? Number(form.value.worker_id) : null,
@@ -50,6 +53,7 @@ function save() {
 }
 
 // ════════ Rækkefølge ════════
+// Kundernes id'er i den nye rækkefølge, når én kunde flyttes fra plads from til plads to.
 function idsWithMove(from, to) {
   const ids = [];
   for (const c of props.sheet.customer_list) ids.push(c.id);
@@ -58,37 +62,43 @@ function idsWithMove(from, to) {
   return ids;
 }
 
+// Pilene op og ned flytter en kunde én plads.
 function move(index, step) {
   emit('reorder', idsWithMove(index, index + step));
 }
 
 // Træk og slip er en genvej. Pilene er stadig der, så det ikke er den eneste vej.
-const dragIndex = ref(null);
-const overIndex = ref(null);
+const dragIndex = ref(null); // pladsen på kunden, der trækkes
+const overIndex = ref(null); // pladsen, kunden holdes over
 
+// Chefen kan trække kunderne rundt på sedlen. Pilene gør det samme uden mus.
 function onDragStart(index, event) {
   dragIndex.value = index;
   event.dataTransfer.effectAllowed = 'move';
 }
 
+// Viser, hvor kunden lander.
 function onDragOver(index, event) {
   if (dragIndex.value === null) return;
   event.preventDefault();
   overIndex.value = index;
 }
 
+// Kunden er sluppet på sin nye plads, og den nye rækkefølge gemmes.
 function onDrop(index) {
   const from = dragIndex.value;
   onDragEnd();
   if (from !== null && from !== index) emit('reorder', idsWithMove(from, index));
 }
 
+// Trækket er slut, også hvis det blev afbrudt.
 function onDragEnd() {
   dragIndex.value = null;
   overIndex.value = null;
 }
 
 // ════════ Linjen på den lukkede seddel ════════
+// Sedlen har både medarbejder og dag.
 const assigned = computed(() => Boolean(props.sheet.worker_id && props.sheet.work_date));
 // Sedlen er husket fra sidste gang, rullet kom: medarbejderen er foreslået, men dagen mangler (C9 i Figma).
 const suggested = computed(() => !props.sheet.worker_id && Boolean(props.sheet.suggested_worker_id));
@@ -102,16 +112,19 @@ const missingText = computed(() => {
   if (props.sheet.work_date && !hasWorker) return 'Mangler medarbejder';
   return 'Mangler medarbejder og dag';
 });
+// Medarbejderens fornavn, fx "Lars".
 const firstName = computed(() => (props.sheet.worker_name ?? '').split(' ')[0]);
 // Ejefald på dansk: "Lars' telefon", men "Camillas telefon".
 const owner = computed(() => (firstName.value.endsWith('s') ? `${firstName.value}'` : `${firstName.value}s`));
 
+// Linjen på den lukkede seddel, fx "6 kunder · Lars · tir 24. nov.".
 const summary = computed(() => {
   const parts = [count(props.sheet.customer_list.length, 'kunde', 'kunder')];
   if (assigned.value) parts.push(props.sheet.worker_name, shortDate(props.sheet.work_date));
   return parts.join(' · ');
 });
 
+// Teksten om, hvornår sedlen kommer på medarbejderens telefon.
 const phoneText = computed(() => {
   // Det mest sandsynlige først: sedlen er tildelt, men rullet er ikke godkendt endnu.
   if (assigned.value && !props.approved) return `Sendes til ${owner.value} telefon, når ${props.roll}. rul er godkendt.`;

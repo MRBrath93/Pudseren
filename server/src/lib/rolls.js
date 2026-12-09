@@ -33,8 +33,8 @@ export function monthsBetween(from, to) {
   return first === last ? [first] : [first, last];
 }
 
-// Dagens dato i Danmark. Serveren kører i UTC, så mellem midnat og kl. 1 (2 om sommeren)
-// ville toISOString() ellers give gårsdagens dato.
+// Dagens dato i Danmark. Serverens ur går efter UTC, som er en time efter dansk tid (to om sommeren).
+// Uden tidszonen ville datoen mellem midnat og kl. 1 være gårsdagens.
 export function todayInDenmark(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Copenhagen' }).format(now);
 }

@@ -12,6 +12,7 @@ const props = defineProps({
   height: { type: Number, default: 6 },
 });
 
+// Hvor stor en del af linjen der er fyldt, fra 0 til 100 procent.
 const percent = computed(() => (props.max ? Math.min(100, (props.value / props.max) * 100) : 0));
 </script>
 

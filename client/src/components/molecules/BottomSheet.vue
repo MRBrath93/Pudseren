@@ -1,12 +1,14 @@
 <script setup>
-import AppButton from '../atoms/AppButton.vue';
 // Molekyle: ark, der glider op nedefra på telefonen, over en mørkeblå baggrund.
 // Lukkes med "Annuller" eller ved at trykke uden for arket.
-// center: overskrift og tekst i midten, med plads til et ikon over (slot "icon"), fx ved nøglekoden.
+// center: overskrift og tekst står i midten med plads til et ikon over, fx ved nøglekoden.
+import AppButton from '../atoms/AppButton.vue';
+
 defineProps({
   title: { type: String, required: true },
   center: { type: Boolean, default: false },
 });
+// close: arket skal lukkes.
 const emit = defineEmits(['close']);
 </script>
 

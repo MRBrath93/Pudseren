@@ -100,6 +100,7 @@ const NOTES = [
 
 const KEY_LOCATIONS = ['Under urtepotten ved bagdøren', 'I nøgleboksen ved garagen', 'Bag skuret, på krogen'];
 
+// Laver de 250 testkunder ud fra ROLLS og TOWNS. De gemmes i databasen af insertCustomers længere nede.
 export function buildTestCustomers() {
   const groups = [];
   for (const [roll, lanes] of Object.entries(ROLLS)) {
@@ -210,6 +211,7 @@ export async function insertSheets(client, sheets) {
   }
 }
 
+// Lægger testkunderne ind og fordeler dem på sedler (npm run db:testkunder). Stopper, hvis de allerede findes.
 export async function addTestCustomers(pool, encryption) {
   const client = await pool.connect();
   try {

@@ -12,22 +12,27 @@ import ProgressBar from '../components/atoms/ProgressBar.vue';
 import InstallHint from '../components/molecules/InstallHint.vue';
 import RouteSheet from '../components/organisms/RouteSheet.vue';
 
+// Hent dagens rute, når siden åbnes.
 const today = useToday();
 onMounted(today.load);
 
-const dateText = longDate(todayIso());
+const dateText = longDate(todayIso()); // fx "Mandag 23. november"
+// Ruten er startet, når hun har trykket ved den første kunde.
 const started = computed(() => today.done.value > 0);
+// Alle kunder er klaret.
 const finished = computed(() => today.total.value > 0 && today.done.value === today.total.value);
 
 // ════════ Hvilken seddel er åben ════════
 // Sedlen med den næste kunde, medmindre hun selv har trykket på en anden.
-const chosen = ref(null);
+const chosen = ref(null); // den seddel, hun selv har trykket på, eller null
 const openId = computed(() => chosen.value ?? today.next.value?.sheet.assignment_id ?? null);
 
+// Åbner eller lukker en seddel i listen. -1 betyder, at medarbejderen selv har lukket alle.
 function toggle(sheet) {
   chosen.value = openId.value === sheet.assignment_id ? -1 : sheet.assignment_id;
 }
 
+// Før dagen er startet, vises sedlerne som oversigt. Bagefter er kun den valgte åben.
 function modeFor(sheet) {
   if (!started.value) return 'summary';
   return sheet.assignment_id === openId.value ? 'open' : 'closed';

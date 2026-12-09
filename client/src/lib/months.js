@@ -1,5 +1,6 @@
 // Måneder og datoer på dansk til rul-siderne.
 
+// Månedernes navne. MONTHS[0] er januar.
 export const MONTHS = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 
 // Måneden fra adressen (?year=2026&month=11). Står den der ikke, bruges denne måned.
@@ -9,10 +10,12 @@ export function periodFrom(query, now = new Date()) {
   return { year, month };
 }
 
+// Måneden skrevet ind i en adresse, fx "year=2026&month=11".
 export function periodQuery({ year, month }) {
   return `year=${year}&month=${month}`;
 }
 
+// 1 → "januar".
 export function monthName(month) {
   return MONTHS[month - 1];
 }
@@ -53,7 +56,7 @@ export function dayWord(iso, today) {
   return iso === today ? 'i dag' : 'i morgen';
 }
 
-// "1 kunde" / "3 kunder"
+// Tal og ord i ental eller flertal, fx "1 kunde" eller "3 kunder".
 export function count(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -65,13 +68,14 @@ export function mondayOf(iso) {
   return d.toISOString().slice(0, 10);
 }
 
+// Lægger dage til en dato. Der regnes kl. 12 midt på dagen, så skiftet til sommertid ikke kan flytte datoen.
 export function addDays(iso, days) {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-// Ugenummer efter ISO 8601, som i den danske kalender: uge 1 er ugen med årets første torsdag.
+// Ugenummeret, som det står i den danske kalender: uge 1 er ugen med årets første torsdag.
 export function weekNumber(iso) {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
@@ -80,7 +84,7 @@ export function weekNumber(iso) {
   return 1 + Math.round((d - firstThursday) / (7 * 24 * 3600 * 1000));
 }
 
-// Dagens dato som ÅÅÅÅ-MM-DD i brugerens tidszone.
+// Dagens dato som ÅÅÅÅ-MM-DD, som det er på brugerens egen computer eller telefon.
 export function todayIso(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE').format(now);
 }

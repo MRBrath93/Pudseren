@@ -22,8 +22,10 @@ const route = useRoute();
 const router = useRouter();
 const today = useToday();
 
+// Er dagens rute ikke hentet endnu, fx efter en genindlæsning, hentes den nu.
 if (!today.loaded.value) today.load();
 
+// Kunden, der står i adressen, fx /dagens-rute/kunde/12.
 const stop = computed(() => today.stops.value.find((s) => s.id === Number(route.params.id)) ?? null);
 // Den kunde, der kommer efter denne på ruten, til linjen "Næste: …".
 const after = computed(() => {
@@ -38,15 +40,15 @@ const afterText = computed(() => {
   return after.value.sheet.assignment_id === stop.value.sheet.assignment_id ? who : `${after.value.sheet.name} · ${who}`;
 });
 
-const busy = ref(false);
+const busy = ref(false); // true, mens trykket gemmes
 const error = ref('');
 
 // ════════ Registrér ════════
 // Knapperne er låst et halvt sekund efter et tryk, så et hurtigt dobbelttryk ikke også registrerer næste kunde.
 const locked = ref(false);
-const undo = ref(null); // { stop, text }
+const undo = ref(null); // kunden og teksten til beskeden "Fortryd", eller null
 
-// "Camilla Holst er markeret som pudset" (M5 i Figma).
+// Teksten i beskeden efter et tryk, fx "Camilla Holst er markeret som pudset" (M5 i Figma).
 function undoText(customer, result) {
   switch (result) {
     // Det mest sandsynlige først: pudset.
@@ -59,6 +61,7 @@ function undoText(customer, result) {
   }
 }
 
+// Registrerer besøget og går videre til næste kunde. Låst, mens det gemmes, så et dobbelttryk ikke tæller to gange.
 async function register(action, reason = {}) {
   if (busy.value || locked.value) return;
   const current = stop.value;
@@ -70,16 +73,18 @@ async function register(action, reason = {}) {
     const saved = today.stops.value.find((s) => s.id === current.id);
     undo.value = { stop: current, text: undoText(current, saved?.visit_result) };
     reasonOpen.value = false;
+    // Videre til næste kunde, der ikke er klaret. Er alle klaret, tilbage til dagens rute.
     const next = today.next.value;
     router.replace(next ? `/dagens-rute/kunde/${next.id}` : '/dagens-rute');
   } catch (e) {
     error.value = e.message;
   } finally {
     busy.value = false;
-    setTimeout(() => (locked.value = false), 500);
+    setTimeout(() => (locked.value = false), 500); // knapperne virker igen efter et halvt sekund
   }
 }
 
+// Fortryd det sidste tryk inden for 10 sekunder og gå tilbage til kunden.
 async function undoLast() {
   const registered = undo.value.stop;
   undo.value = null;
@@ -90,20 +95,23 @@ async function undoLast() {
 // ════════ Ikke muligt: grunden vælges i arket (NotPossibleSheet, M2b) ════════
 const reasonOpen = ref(false);
 
+// "Ikke muligt" åbner arket, hvor medarbejderen vælger en grund.
 function openReason() {
   reasonOpen.value = true;
 }
 
 // ════════ Nøglekode (M3) ════════
 // Først et ark, der fortæller, at visningen logges. Så åbner koden på sin egen side (M4).
-// confirmed sendes med i historikken, så siden med koden ved, at hun har bekræftet.
-const codeConfirm = ref(false);
+// Siden med koden får besked med, så den ved, at hun har bekræftet.
+const codeConfirm = ref(false); // true, mens arket "Vis nøglekoden" er åbent
 
+// Medarbejderen har bekræftet, så nøglekoden åbnes. Siden får besked om, at hun har bekræftet.
 function showCode() {
   codeConfirm.value = false;
   router.push({ path: `/dagens-rute/kunde/${stop.value.id}/noeglekode`, state: { confirmed: true } });
 }
 
+// Adressen som link til kortet på telefonen, så hun kan få vej.
 const mapsLink = computed(() =>
   stop.value ? `https://maps.apple.com/?q=${encodeURIComponent(`${stop.value.address}, ${stop.value.postal_code} ${stop.value.city}`)}` : '',
 );

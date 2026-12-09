@@ -21,16 +21,17 @@ const props = defineProps({
   approving: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
+// approve: chefen trykker "Godkend og send sedler". Siden sender det til serveren.
 const emit = defineEmits(['approve']);
 
-// "Hjallerup, Klokkerholm og Asaa"
+// Byerne som en sætning, fx "Hjallerup, Klokkerholm og Asaa".
 function list(names) {
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} og ${names.at(-1)}`;
 }
 
-// Problemerne delt i to i ét gennemløb: kunder uden seddel (én linje pr. by) og sedler uden
-// medarbejder og dag, lagt sammen pr. by: "2 arbejdssedler i Dronninglund".
+// Problemerne delt i to: kunder uden seddel (én linje pr. by) og sedler uden medarbejder og dag,
+// lagt sammen pr. by, fx "2 arbejdssedler i Dronninglund".
 const split = computed(() => {
   const unplaced = [];
   const byTown = new Map();
@@ -43,6 +44,7 @@ const split = computed(() => {
   for (const [town, sheets] of byTown) unassigned.push({ town, sheets });
   return { unplaced, unassigned };
 });
+// Kunder uden seddel og sedler uden medarbejder og dag, hver for sig.
 const unplaced = computed(() => split.value.unplaced);
 const unassigned = computed(() => split.value.unassigned);
 

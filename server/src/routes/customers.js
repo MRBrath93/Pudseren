@@ -1,6 +1,6 @@
-// Kunder: ruterne til chefens kunderegister. Kun chefen har adgang (Vagt 2 i middleware/auth.js).
+// Kunde-delen af serveren: chefens kundekartotek, altså papkortene. Kun chefen og demobrugeren kan bruge den.
 //
-// Ruterne:
+// Det kan chefens sider spørge om:
 //   GET    /                Kundelisten, evt. med søgning, filter på rul eller "mangler oplysninger".
 //   GET    /:id             Én kunde.
 //   GET    /:id/key-code    Vis kundens nøglekode og hvor nøglen ligger. Hver visning logges.
@@ -8,13 +8,14 @@
 //   PUT    /:id             Ret en kunde. Formularen sender altid hele kunden.
 //   PUT    /:id/key-code    Gem eller fjern kundens nøglekode og hvor nøglen ligger.
 //   DELETE /:id             Slet en kunde.
-// Alle ændringer skrives i loggen customer_changes: hvem, hvad, hvornår og hvilke felter, men aldrig værdierne.
+// Alle ændringer skrives i loggen customer_changes: hvem, hvad, hvornår og hvilke felter.
+// Selve værdierne gemmes ikke i loggen, så loggen ikke bliver en ekstra kopi af kunderne.
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../middleware/auth.js';
 
 // ════════ Regler for kundedata ════════
-// Tjekkes, før noget gemmes. Fejler et felt, svarer serveren 400 og fortæller hvilket felt (se app.js).
+// Tjekkes, før noget gemmes. Er et felt forkert, afviser serveren og fortæller, hvilket felt det er (se app.js).
 const customerSchema = z.object({
   name: z.string().trim().min(1).max(200),
   address: z.string().trim().min(1).max(200),
@@ -33,6 +34,7 @@ const customerSchema = z.object({
   price_outside: z.coerce.number().int().min(0).max(100000).nullable().optional(),
   price_inside: z.coerce.number().int().min(0).max(100000).nullable().optional(),
   notes: z.string().trim().max(2000).optional(),
+  // Kundens placering på et kort. Bruges ikke i appen endnu.
   lat: z.number().min(-90).max(90).nullable().optional(),
   lng: z.number().min(-180).max(180).nullable().optional(),
   // Nøglekoden kan sendes med ved oprettelse. Bagefter rettes den kun gennem sin egen rute.
@@ -40,11 +42,13 @@ const customerSchema = z.object({
   key_location: z.string().trim().max(200).optional(),
 });
 
+// Det, der sendes, når chefen gemmer en ny nøglekode.
 const keyCodeSchema = z.object({
   key_code: z.string().trim().max(100),
   key_location: z.string().trim().max(200).optional(),
 });
 
+// Et id er et positivt heltal, fx 12.
 const idSchema = z.coerce.number().int().positive();
 
 // Laver de tjekkede oplysninger om til de værdier, der gemmes. Tomme felter gemmes som null,
@@ -74,13 +78,15 @@ function toRow(c) {
 const MISSING_INFO = `(roll IS NULL OR cardinality(months) = 0
                        OR (price_outside IS NULL AND price_inside IS NULL))`;
 
-// De kolonner, der sendes til brugerfladen. Nøglekoden og nøglens placering er ikke med, kun om de findes.
+// De oplysninger, der sendes til chefens sider. Nøglekoden og stedet, hvor nøglen ligger, er ikke med.
+// Der står kun, om kunden har dem.
 const PUBLIC_COLUMNS = `id, name, address, postal_code, city, district, phone, email,
   roll, months, price_outside, price_inside, notes, lat, lng, sms_opt_out, status,
   key_code_enc IS NOT NULL AS has_key_code,
   key_location_enc IS NOT NULL AS has_key_location,
   ${MISSING_INFO} AS missing_info`;
 
+// Laver ruterne. De findes på /api/customers (se app.js). Kun chefen og demobrugeren kommer igennem.
 export function customersRouter({ pool, encryption }) {
   const router = Router();
   router.use(requireRole('chef'));
@@ -112,6 +118,7 @@ export function customersRouter({ pool, encryption }) {
     );
   }
 
+  // Én kunde med de oplysninger, der må sendes til browseren (uden nøglekoden).
   async function findCustomer(id) {
     const { rows } = await pool.query(`SELECT ${PUBLIC_COLUMNS} FROM customers WHERE id = $1`, [id]);
     return rows[0];
@@ -131,6 +138,7 @@ export function customersRouter({ pool, encryption }) {
 
   router.get('/', async (req, res) => {
     const q = listQuerySchema.parse(req.query);
+    // ILIKE søger uden at skelne mellem store og små bogstaver. % betyder "hvad som helst før eller efter".
     const { rows } = await pool.query(
       `SELECT ${PUBLIC_COLUMNS} FROM customers
        WHERE status <> 'opsagt'
@@ -153,7 +161,8 @@ export function customersRouter({ pool, encryption }) {
 
   // ════════ Nøglekoden ════════
 
-  // Vis nøglekoden og hvor nøglen ligger. De hentes for sig, sendes uden cache, og hver visning logges med bruger og tidspunkt.
+  // Vis nøglekoden, og hvor nøglen ligger. De hentes for sig, og browseren må ikke gemme dem.
+  // Hver visning logges med bruger og tidspunkt.
   router.get('/:id/key-code', async (req, res) => {
     const id = idSchema.parse(req.params.id);
     const { rows } = await pool.query('SELECT key_code_enc, key_location_enc FROM customers WHERE id = $1', [id]);
@@ -167,7 +176,8 @@ export function customersRouter({ pool, encryption }) {
     });
   });
 
-  // Gem eller fjern nøglekoden og hvor nøglen ligger. Tom tekst fjerner dem. De gemmes krypteret, og ændringen logges.
+  // Gem eller fjern nøglekoden, og hvor nøglen ligger. Tom tekst fjerner dem.
+  // De gemmes krypteret, og ændringen logges.
   router.put('/:id/key-code', async (req, res) => {
     const id = idSchema.parse(req.params.id);
     const { key_code, key_location = '' } = keyCodeSchema.parse(req.body);
@@ -217,7 +227,7 @@ export function customersRouter({ pool, encryption }) {
     const row = toRow(customerSchema.parse(req.body));
 
     const found = await inTransaction(async (client) => {
-      // a) Hent kunden, som den ser ud nu. FOR UPDATE låser rækken, til ændringen er gemt.
+      // a) Hent kunden, som den ser ud nu. FOR UPDATE gør, at ingen andre kan ændre kunden, før vi er færdige.
       const { rows } = await client.query(`SELECT ${PUBLIC_COLUMNS} FROM customers WHERE id = $1 FOR UPDATE`, [id]);
       const before = rows[0];
       if (!before) return false;
@@ -225,7 +235,7 @@ export function customersRouter({ pool, encryption }) {
       // b) Find de felter, der faktisk er ændret, så loggen kun nævner dem.
       const changed = [];
       for (const [field, value] of Object.entries(row)) {
-        // String() gør, at fx tallet 24 og teksten "24" og listerne [3,11] og [3,11] sammenlignes ens.
+        // String() gør, at fx tallet 24 og teksten "24" tælles som ens, og det samme med to ens lister.
         if (String(before[field] ?? '') !== String(value ?? '')) changed.push(field);
       }
 

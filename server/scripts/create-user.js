@@ -37,7 +37,7 @@ try {
   );
   console.log(`Brugeren er oprettet med id ${rows[0].id}.`);
 } catch (error) {
-  // 23505 = unique_violation: e-mailen findes allerede.
+  // Fejlkode 23505 betyder, at e-mailen findes allerede.
   const message = error.code === '23505' ? 'Der findes allerede en bruger med den e-mail.' : error.message;
   console.error(`Fejl: ${message}`);
   process.exitCode = 1;

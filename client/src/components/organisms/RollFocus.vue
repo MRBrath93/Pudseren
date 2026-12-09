@@ -16,6 +16,7 @@ const props = defineProps({
   intro: { type: Boolean, default: false }, // tallet ruller op lige efter login
 });
 
+// Tallet: kunder, der mangler at blive pudset i rullet nu, eller alle kunder i måneden.
 const missing = computed(() => (props.current ? props.current.customers - props.current.visited : props.total));
 </script>
 

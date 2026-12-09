@@ -18,10 +18,12 @@ const props = defineProps({
   maxDate: { type: String, required: true },
   busy: { type: Boolean, default: false },
 });
+// save: gem sedlen. cancel: chefen fortryder den nye seddel.
 const emit = defineEmits(['save', 'cancel']);
 
 // ════════ Rækkefølge ════════
-// order er kundernes id'er. Nye markeringer kommer sidst, fjernede tages ud. Resten bliver, hvor chefen satte dem.
+// order er kunderne i den rækkefølge, chefen har sat dem. Nye markeringer kommer sidst,
+// og fjernede tages ud. Resten bliver, hvor chefen satte dem.
 const order = ref([]);
 watch(
   () => props.customers,
@@ -41,8 +43,10 @@ watch(
   },
   { immediate: true },
 );
+// Hele kunden ud fra et id, så sedlen kan vise navn og adresse.
 const byId = (id) => props.customers.find((c) => c.id === id);
 
+// Flytter en kunde fra én plads til en anden i den nye seddel.
 function moveTo(from, to) {
   const ids = [...order.value];
   const [id] = ids.splice(from, 1);
@@ -51,9 +55,10 @@ function moveTo(from, to) {
 }
 
 // Træk og slip er en genvej. Pilene er der også, så det virker med tastaturet.
-const dragIndex = ref(null);
-const overIndex = ref(null);
+const dragIndex = ref(null); // pladsen på kunden, der trækkes
+const overIndex = ref(null); // pladsen, kunden holdes over
 
+// En kunde, der trækkes, er sluppet på en ny plads.
 function onDrop(index) {
   if (dragIndex.value !== null && dragIndex.value !== index) moveTo(dragIndex.value, index);
   dragIndex.value = null;
@@ -65,6 +70,7 @@ function onDrop(index) {
 const workDate = ref('');
 const workerId = ref('');
 
+// Gemmer den nye seddel. Medarbejder og dag kan vælges nu eller senere.
 function save() {
   emit('save', {
     customer_ids: order.value,

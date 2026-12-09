@@ -1,3 +1,4 @@
+// Tests af to-faktor-koderne (lib/totp.js) med de eksempler, standarden selv giver.
 import { describe, expect, it } from 'vitest';
 import { base32Decode, base32Encode, currentStep, generateSecret, hotp, otpauthUrl, totp, verifyTotp } from '../src/lib/totp.js';
 

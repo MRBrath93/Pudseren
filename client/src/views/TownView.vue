@@ -23,17 +23,19 @@ import WorkSheetCard from '../components/organisms/WorkSheetCard.vue';
 const route = useRoute();
 const router = useRouter();
 
+// Måned, rul og by læses fra adressen, fx /rul/4/Flauenskjold?year=2026&month=11.
 const period = computed(() => periodFrom(route.query));
 const roll = computed(() => Number(route.params.roll));
 const town = computed(() => route.params.town);
 const month = computed(() => monthName(period.value.month));
 
-const data = ref(null);
-const workers = ref([]);
+const data = ref(null); // byen fra serveren: kunder uden seddel, sedlerne og dem, der er sprunget over
+const workers = ref([]); // medarbejderne, chefen kan vælge på en seddel
 const error = ref('');
-const busy = ref(false);
-const selected = ref(new Set());
+const busy = ref(false); // true, mens en ændring gemmes
+const selected = ref(new Set()); // de kunder, chefen har markeret
 
+// Henter byen i rullet (kunder med og uden seddel og sedlerne) og medarbejderne til tildelingen.
 async function load() {
   error.value = '';
   try {
@@ -48,6 +50,7 @@ async function load() {
     error.value = e.message;
   }
 }
+// Hent byen, når siden åbnes, og igen, hvis rul, by eller måned skifter.
 watch([roll, town, period], load, { immediate: true });
 
 // Kører en ændring, viser fejlen, hvis den fejler, og henter siden igen.
@@ -65,6 +68,7 @@ async function change(work) {
 }
 
 // ════════ Markér kunder og saml dem på en seddel ════════
+// Markér eller fjern markeringen af én kunde.
 function toggle(id) {
   const next = new Set(selected.value);
   if (next.has(id)) next.delete(id);
@@ -75,6 +79,7 @@ function toggle(id) {
 // De markerede kunder i den rækkefølge, de blev markeret. Den nye seddel starter i den rækkefølge.
 // "Vælg alle" markerer alle kunder uden seddel på én gang (brugertest, chefen).
 const allSelected = computed(() => data.value?.unplaced.length > 0 && selected.value.size === data.value.unplaced.length);
+// Markerer alle kunder uden seddel, eller fjerner markeringen, hvis alle allerede er valgt.
 function toggleAll() {
   const next = new Set();
   if (!allSelected.value) {
@@ -83,6 +88,7 @@ function toggleAll() {
   selected.value = next;
 }
 
+// De markerede kunder som hele kunder, ikke kun id'er, så den nye seddel kan vise navnene.
 const selectedCustomers = computed(() => {
   const result = [];
   for (const id of selected.value) {
@@ -91,11 +97,13 @@ const selectedCustomers = computed(() => {
   }
   return result;
 });
+// Kun id'erne på de markerede kunder. Det er dem, serveren skal have.
 const selectedIds = computed(() => {
   const ids = [];
   for (const c of selectedCustomers.value) ids.push(c.id);
   return ids;
 });
+// Hvor mange kunder i byen der allerede står på en seddel.
 const placedCount = computed(() => {
   let sum = 0;
   for (const s of data.value?.sheets ?? []) sum += s.customer_list.length;
@@ -116,6 +124,7 @@ const createSheet = ({ customer_ids, worker_id, work_date }) =>
       await api.put(`/rolls/${roll.value}/sheets/${sheet_id}/assignment?${periodQuery(period.value)}`, { worker_id, work_date });
     }
   });
+// Det, chefen kan gøre med sedlerne. Bagefter hentes byen igen, og går noget galt, vises fejlen.
 const addToSheet = (sheetId, ids = selectedIds.value) =>
   change(() => api.post(`/rolls/sheets/${sheetId}/customers`, { customer_ids: ids }));
 const removeFromSheet = (sheetId, customerId) =>
@@ -128,6 +137,7 @@ const assign = (sheetId, body) =>
 // Tre grupper: arbejdssedlen, rullet og kunden (C5 i Figma).
 const firstName = (c) => c.name.split(' ')[0];
 
+// Punkterne i ⋯-menuen ved en kunde. Står kunden på en seddel, er der også punkter til sedlen.
 function menuFor(c, sheet = null) {
   const who = firstName(c);
   const sheetGroup = [];
@@ -160,6 +170,7 @@ function menuFor(c, sheet = null) {
   ];
 }
 
+// ⋯-menuen ved byens navn: flyt hele byen til et andet rul.
 const townMenu = computed(() => [
   [
     {
@@ -171,19 +182,22 @@ const townMenu = computed(() => [
 ]);
 
 // ════════ Spring over (kan fortrydes) ════════
-const undo = ref(null);
+const undo = ref(null); // kunden, der lige er sprunget over, så beskeden "Fortryd" kan vises
 
+// Spring kunden over i måneden. Beskeden "Fortryd" vises bagefter.
 async function skip(c) {
   await change(() => api.post(`/rolls/${roll.value}/skips?${periodQuery(period.value)}`, { customer_id: c.id }));
   undo.value = c;
 }
 
+// Fortryd, at kunden springes over.
 function unskip(c) {
   if (undo.value?.id === c.id) undo.value = null;
   return change(() => api.delete(`/rolls/${roll.value}/skips/${c.id}?${periodQuery(period.value)}`));
 }
 
 // ════════ Flyt permanent: én kunde eller hele byen (kræver bekræftelse) ════════
+// De rul, kunden eller byen kan flyttes til: alle andre end det, de er i nu.
 const otherRolls = computed(() => {
   const result = [];
   for (const r of ROLLS) {
@@ -191,9 +205,10 @@ const otherRolls = computed(() => {
   }
   return result;
 });
-const moving = ref(null);
-const movingTown = ref(null);
+const moving = ref(null); // kunden, der skal flyttes, mens chefen bekræfter
+const movingTown = ref(null); // det rul, hele byen skal flyttes til, mens chefen bekræfter
 
+// Flytter kunden til et andet rul, når chefen har bekræftet. Hele kundekortet sendes med, fordi serveren gemmer alle felter på én gang.
 async function confirmMove() {
   const { customer, roll: newRoll } = moving.value;
   await change(async () => {
@@ -203,6 +218,7 @@ async function confirmMove() {
   moving.value = null;
 }
 
+// Flyt hele byen med sedler til et andet rul, efter bekræftelsen.
 async function confirmMoveTown() {
   const toRoll = Number(movingTown.value);
   await change(() => api.post(`/rolls/${roll.value}/towns/${encodeURIComponent(town.value)}/move`, { to_roll: toRoll }));
@@ -213,8 +229,9 @@ async function confirmMoveTown() {
 }
 
 // ════════ Vis kunde: papkortet ovenpå siden ════════
-const shownCustomer = ref(null);
+const shownCustomer = ref(null); // kunden, der vises i dialogen, eller null
 
+// Åbner kundedialogen for en kunde fra listen.
 async function showCustomer(id) {
   shownCustomer.value = (await api.get(`/customers/${id}`)).customer;
 }
@@ -223,6 +240,7 @@ async function showCustomer(id) {
 const monthStart = computed(() => `${period.value.year}-${String(period.value.month).padStart(2, '0')}-01`);
 const monthEnd = computed(() => lastDayIso(period.value.year, period.value.month));
 
+// Brødkrummerne øverst: måned › rul › by.
 const crumbs = computed(() => [
   { label: month.value[0].toUpperCase() + month.value.slice(1), to: `/rul?${periodQuery(period.value)}` },
   { label: `${roll.value}. rul`, to: `/rul/${roll.value}?${periodQuery(period.value)}` },

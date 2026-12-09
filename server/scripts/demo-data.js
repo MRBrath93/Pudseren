@@ -26,6 +26,7 @@ const NEW_TOWN = 'Flauenskjold';
 // Helligdage i perioden (måned-dag), hvor der ikke pudses.
 const HOLIDAYS = ['12-25', '12-26', '01-01'];
 
+// Mandag til fredag og ikke en helligdag.
 function isWorkday(iso) {
   const weekday = new Date(`${iso}T12:00:00Z`).getUTCDay();
   return weekday !== 0 && weekday !== 6 && !HOLIDAYS.includes(iso.slice(5));
@@ -94,6 +95,8 @@ export function scheduleRun(run, sheets, workers) {
   return result;
 }
 
+// Lægger testkunderne ind igen og fordeler sedlerne på hverdage og medarbejdere fra start til end.
+// Enten gemmes det hele eller intet, så en fejl ikke efterlader halve data.
 export async function addDemoData(pool, encryption, { start, end }) {
   const client = await pool.connect();
   try {

@@ -1,6 +1,6 @@
 <script setup>
-// Pudserens logo som inline SVG: ingen skrifttype eller billedfil at hente.
-// Farven følger teksten omkring (currentColor), så logoet kan bruges på både lys og mørk baggrund.
+// Pudserens logo tegnet direkte i koden (SVG), så der ikke er en skrift eller billedfil at hente.
+// Farven følger teksten omkring logoet, så det kan bruges på både lys og mørk baggrund.
 defineProps({ height: { type: Number, default: 22 } });
 </script>
 

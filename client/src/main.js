@@ -1,3 +1,4 @@
+// Starter appen med siderne, skriften og de fælles farver og afstande fra base.css.
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router/index.js';

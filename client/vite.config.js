@@ -1,3 +1,4 @@
+// Indstillinger til Vite, som bygger Vue-appen og kører den under udvikling.
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 

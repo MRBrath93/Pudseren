@@ -1,6 +1,7 @@
 // Samler alle indstillinger fra miljøvariablerne (.env) ét sted
 // og stopper serveren med det samme, hvis noget vigtigt mangler.
 
+// Henter en indstilling fra .env, der skal være udfyldt.
 function required(name) {
   const value = process.env[name];
   if (!value) {
@@ -9,6 +10,7 @@ function required(name) {
   return value;
 }
 
+// Læser indstillingerne én gang, når serveren starter.
 export function loadConfig() {
   const sessionSecret = required('SESSION_SECRET');
   if (sessionSecret.length < 32) {

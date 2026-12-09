@@ -1,3 +1,4 @@
+// Siderne i appen: hvilken adresse der viser hvilken side, og hvem der må se dem.
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuth } from '../composables/useAuth.js';
 
@@ -7,14 +8,14 @@ import { useAuth } from '../composables/useAuth.js';
 const routes = [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { guest: true } },
   {
-    // Chefens sider deler navigationsrail'en i ChefLayout.
+    // Chefens sider deler menuen i ChefLayout.
     path: '/',
     component: () => import('../components/templates/ChefLayout.vue'),
     // Demobrugeren ser de samme sider som chefen og kan det samme.
     meta: { roles: ['chef', 'demo'] },
     children: [
       { path: '', redirect: '/rul' },
-      // Rul i måneden → ét rul → én by. Måneden står i adressen, fx /rul/24?year=2026&month=11.
+      // Rul i måneden → ét rul → én by. Måneden står i adressen, fx /rul/4?year=2026&month=11.
       { path: 'rul', component: () => import('../views/RollsView.vue') },
       { path: 'rul/:roll', component: () => import('../views/RollView.vue') },
       { path: 'rul/:roll/:town', component: () => import('../views/TownView.vue') },
@@ -41,6 +42,7 @@ const routes = [
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
+// Routeren bruger almindelige adresser som /rul/4 (uden # i adressen).
 const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -49,16 +51,20 @@ const router = createRouter({
 // Beskytter siderne efter rolle. Serveren tjekker også rollen på hvert API-kald,
 // så dette er for brugervenlighed – ikke sikkerheden i sig selv.
 router.beforeEach(async (to) => {
+  // Første gang spørges serveren, hvem der er logget ind.
   const auth = useAuth();
   if (!auth.loaded.value) await auth.fetchMe();
   const user = auth.user.value;
 
   // Det mest sandsynlige først: en logget ind bruger på en side, han har adgang til.
   if (user && to.meta.roles?.includes(user.role)) {
+    // Chefen skal slå to-faktor til, før han må se de andre sider.
     if (auth.needsTwoFactorSetup.value && to.path !== '/to-faktor') return '/to-faktor';
     return true;
   }
+  // Log ind-siden: er man allerede logget ind, sendes man videre til sin forside.
   if (to.meta.guest) return user ? auth.homeRoute.value : true;
+  // Ikke logget ind: til log ind. Forkert rolle: til sin egen forside.
   if (!user) return '/login';
   return auth.homeRoute.value;
 });

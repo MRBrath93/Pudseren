@@ -15,17 +15,20 @@ import AuthLayout from '../components/templates/AuthLayout.vue';
 const auth = useAuth();
 const router = useRouter();
 
+// Hvilket trin der vises: 'password' (e-mail og adgangskode) eller 'code' (koden fra appen).
 const step = ref('password');
 const email = ref('');
 const password = ref('');
 const showPassword = ref(false);
 const code = ref('');
-const useRecoveryCode = ref(false);
+const useRecoveryCode = ref(false); // true, når chefen skriver en gendannelseskode i stedet
 const error = ref('');
 const busy = ref(false);
+// Felterne og knappen selv, så siden kan sætte markøren i kodefeltet og starte pengeskabet.
 const codeField = ref(null);
 const safeButton = ref(null);
 
+// Første trin: e-mail og adgangskode. Chefen skal bagefter skrive koden fra sin app.
 async function submitPassword() {
   if (busy.value) return;
   error.value = '';
@@ -34,7 +37,7 @@ async function submitPassword() {
   const login = auth.login(email.value, password.value);
   const unlocked = new Promise((resolve) => safeButton.value.play(resolve, login));
   try {
-    const needsCode = await login;
+    const needsCode = await login; // true, hvis brugeren også skal skrive en kode
     password.value = '';
     await unlocked; // brugeren sendes først videre, når fluebenet er vist
     if (!needsCode) return router.replace(auth.homeRoute.value);
@@ -49,6 +52,7 @@ async function submitPassword() {
   }
 }
 
+// Andet trin for chefen: koden fra appen eller en gendannelseskode.
 async function submitCode() {
   error.value = '';
   busy.value = true;
@@ -66,6 +70,7 @@ async function submitCode() {
   }
 }
 
+// Skifter mellem koden fra appen og en gendannelseskode, hvis telefonen er væk.
 function toggleRecovery() {
   useRecoveryCode.value = !useRecoveryCode.value;
   code.value = '';

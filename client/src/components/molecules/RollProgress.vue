@@ -11,6 +11,7 @@ const props = defineProps({
   started: { type: Boolean, default: false }, // true: tæl pudsede. false: tæl placerede
 });
 
+// Teksten under linjen, fx "31 af 38 pudset".
 const caption = computed(() => (props.started
   ? `${props.value} af ${props.total} pudset`
   : `${props.value} af ${props.total} på arbejdssedler`));

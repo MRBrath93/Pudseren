@@ -10,14 +10,16 @@ defineProps({
   name: { type: String, required: true }, // kundens navn til overskriften
   busy: { type: Boolean, default: false },
 });
+// submit: send grunden. close: hun fortryder.
 const emit = defineEmits(['submit', 'close']);
 
+// De grunde, hun kan vælge imellem.
 const REASONS = [
   { value: 'ingen_adgang', title: 'Ingen adgang', text: 'Fx låst port eller bil foran indkørslen' },
   { value: 'andet', title: 'Andet', text: '' },
 ];
-const reason = ref('ingen_adgang');
-const reasonText = ref('');
+const reason = ref('ingen_adgang'); // den valgte grund. "Ingen adgang" er valgt fra start
+const reasonText = ref(''); // noten til chefen
 
 // Sender grunden og noten, hvis der er skrevet en: { reason, reason_text }.
 function submit() {

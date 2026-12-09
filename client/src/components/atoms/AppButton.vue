@@ -4,7 +4,7 @@
 //   outlined  knap med kant til en handling ved siden af
 //   text      knap uden kant, fx Annuller
 // Med "to" bliver knappen et link til en anden side i appen, men ser ud som en knap.
-// Ekstra klasser (fx "danger") og hændelser som @click sendes videre til knappen af Vue selv.
+// Ekstra klasser, fx "danger", og klik sendes automatisk videre til knappen.
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -14,6 +14,7 @@ const props = defineProps({
   to: { type: [String, Object], default: null },
 });
 
+// Klasserne fra base.css, der giver knappen dens udseende.
 const classes = computed(() => {
   const result = ['btn'];
   switch (props.variant) {

@@ -1,12 +1,14 @@
+// Fælles for medarbejderens sider: dagens rute og registrering af besøg.
 import { computed, ref } from 'vue';
 import { api } from '../api.js';
 
 // Dagens rute for medarbejderen. Variablerne ligger uden for funktionen, så listen og
 // kundesiden deler de samme data og ikke skal hente dem hver for sig.
-const sheets = ref([]);
-const loaded = ref(false);
+const sheets = ref([]); // dagens sedler med kunderne
+const loaded = ref(false); // true, når ruten er hentet
 const error = ref('');
 
+// Henter dagens sedler med kunderne i chefens rækkefølge.
 async function load() {
   error.value = '';
   try {
@@ -31,6 +33,7 @@ const stops = computed(() => {
   return result;
 });
 
+// Hvor mange kunder der er i dag, og hvor mange der er klaret.
 const total = computed(() => stops.value.length);
 const done = computed(() => {
   let count = 0;
@@ -42,6 +45,7 @@ const done = computed(() => {
 // Den næste kunde er den første, der ikke er registreret endnu.
 const next = computed(() => stops.value.find((s) => !s.visit_result) ?? null);
 
+// Gemmer besøget og henter ruten igen, så telefonen viser det samme som serveren.
 async function register(stop, action, reason = {}) {
   await api.post('/route/visits', {
     assignment_id: stop.sheet.assignment_id,
@@ -52,11 +56,13 @@ async function register(stop, action, reason = {}) {
   await load();
 }
 
+// Fortryder en registrering, fx efter et fejltryk.
 async function undo(stop) {
   await api.delete(`/route/visits/${stop.sheet.assignment_id}/${stop.id}`);
   await load();
 }
 
+// Det, siderne kan bruge fra useToday.
 export function useToday() {
   return { sheets, loaded, error, stops, total, done, next, load, register, undo };
 }

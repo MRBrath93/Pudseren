@@ -7,6 +7,7 @@ defineProps({
   label: { type: String, required: true },
 });
 
+// Teksten i søgefeltet. Siden får besked, når den ændrer sig (v-model).
 const model = defineModel({ type: String, default: '' });
 </script>
 

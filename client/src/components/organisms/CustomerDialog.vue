@@ -18,14 +18,16 @@ import MonthPicker from '../molecules/MonthPicker.vue';
 const props = defineProps({
   customer: { type: Object, default: null }, // null = ny kunde
 });
+// close: dialogen lukkes. saved: kunden er gemt, så listen skal hentes igen.
 const emit = defineEmits(['close', 'saved']);
 
-const dialog = ref(null);
+const dialog = ref(null); // selve dialog-elementet, så det kan åbnes
 const isNew = computed(() => !props.customer);
-// Læs eller rediger.
+// true: formularen vises. false: kortet vises til at læse.
 const editing = ref(!props.customer);
 
-// Formularen arbejder på en kopi, så listen ikke ændrer sig, før der er gemt.
+// Formularen arbejder på en kopi af kunden, så listen ikke ændrer sig, før der er gemt.
+// emptyForm er alle felter tomme, som på et nyt papkort.
 function emptyForm() {
   return {
     name: '', address: '', price_outside: '', price_inside: '', postal_code: '', city: '', district: '',
@@ -34,6 +36,7 @@ function emptyForm() {
 }
 const form = ref(emptyForm());
 
+// Fylder formularen med kundens oplysninger, eller med tomme felter til en ny kunde.
 function fill(c) {
   form.value = c
     ? {
@@ -51,6 +54,7 @@ function fill(c) {
     : emptyForm();
 }
 
+// Når dialogen åbnes: fyld felterne og vis den oven på siden.
 onMounted(() => {
   fill(props.customer);
   dialog.value.showModal();
@@ -72,7 +76,8 @@ function pickRoll(r) {
 }
 
 // ════════ Postby ud fra postnummeret ════════
-const cityHint = ref('');
+// Når chefen har skrevet fire cifre, slår appen postbyen op og skriver den i feltet.
+const cityHint = ref(''); // besked, hvis postnummeret ikke findes
 watch(
   () => form.value.postal_code,
   async (code) => {
@@ -89,18 +94,21 @@ watch(
 );
 
 // ════════ Gem ════════
-const saving = ref(false);
+const saving = ref(false); // true, mens kunden gemmes
 const error = ref('');
-const fieldErrors = ref({});
+const fieldErrors = ref({}); // fejl ved de enkelte felter, fx { postal_code: 'Postnummer skal være 4 cifre.' }
 
+// Et tomt prisfelt gemmes som "ingen pris" og ikke som 0 kr., fordi tomt betyder, at arbejdet ikke udføres.
 function toNumber(value) {
   return value === '' || value === null ? null : Number(value);
 }
 
 // Skift af rul er en permanent flytning, så den skal bekræftes ligesom i ⋯-menuen (fund 10).
 const confirmRoll = ref(false);
+// true, når chefen har valgt et andet rul end det, kunden har nu.
 const rollChanged = computed(() => !isNew.value && toNumber(form.value.roll) !== props.customer.roll);
 
+// Gemmer kunden. En ny kunde gemmes sammen med nøglekoden. Hos en kunde, der findes, gemmes nøglekoden for sig.
 async function save() {
   // Første tryk på "Gem" viser bekræftelsen. "Flyt permanent" er også en gem-knap og gemmer så.
   if (rollChanged.value && !confirmRoll.value) {
@@ -111,6 +119,7 @@ async function save() {
   saving.value = true;
   error.value = '';
   fieldErrors.value = {};
+  // Det, der sendes til serveren. Telefonnummeret skrives pænt, og tomme priser bliver til "ingen pris".
   const f = form.value;
   const body = {
     name: f.name, address: f.address, postal_code: f.postal_code, city: f.city, district: f.district,
@@ -126,6 +135,7 @@ async function save() {
     emit('saved');
   } catch (e) {
     error.value = e.message;
+    // Serveren fortæller, hvilke felter der er forkerte. Fejlen vises ved feltet.
     for (const field of e.data?.fields ?? []) fieldErrors.value[field.field] = field.message ?? 'Tjek feltet.';
   } finally {
     saving.value = false;
@@ -134,10 +144,11 @@ async function save() {
 
 // ════════ Nøglekode (kun for en kunde, der findes) ════════
 // Koden vises i 20 sekunder (KeyCodeReveal), og hver visning logges på serveren.
-const code = ref(null);
-const editingCode = ref(false);
+const code = ref(null); // den viste nøglekode, eller null
+const editingCode = ref(false); // true, mens chefen skriver en ny nøglekode
 const newCode = ref({ key_code: '', key_location: '' });
 
+// Henter nøglekoden for sig. Serveren logger hver visning.
 async function showCode() {
   error.value = '';
   try {
@@ -147,6 +158,7 @@ async function showCode() {
   }
 }
 
+// Gemmer en ny nøglekode. Tomme felter fjerner koden.
 async function saveCode() {
   error.value = '';
   try {
@@ -159,8 +171,9 @@ async function saveCode() {
 }
 
 // ════════ Slet: kræver bekræftelse, fordi det ikke kan fortrydes ════════
-const confirmDelete = ref(false);
+const confirmDelete = ref(false); // true, mens "Slet kunde?" vises
 
+// Sletter kunden efter bekræftelsen i bunden af dialogen.
 async function remove() {
   try {
     await api.delete(`/customers/${props.customer.id}`);
@@ -170,6 +183,7 @@ async function remove() {
   }
 }
 
+// Skifter fra at læse kortet til at rette det. Vises nøglekoden, skjules den.
 function startEditing() {
   code.value = null;
   editing.value = true;
@@ -188,6 +202,7 @@ function cancel() {
   editing.value = false;
 }
 
+// Lukker dialogen og skjuler nøglekoden, hvis den vises.
 function close() {
   code.value = null;
   emit('close');

@@ -1,3 +1,4 @@
+// Fælles hjælpere til testene: indstillinger, oprettelse af brugere og login med eller uden to-faktor.
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { createEncryption } from '../src/lib/encryption.js';

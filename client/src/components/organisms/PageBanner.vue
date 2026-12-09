@@ -1,7 +1,8 @@
 <script setup>
 // Organisme: den blå top på Kunder og Ugeoversigt (C8 og C10 i mockup v2).
 // Samme blå som bunkerne, så siderne føles som en del af samme app.
-// Slots: crumbs (brødkrummer over titlen), standard (linjen under titlen) og actions (knapper til højre).
+// Indholdet sættes ind tre steder: crumbs (brødkrummer over titlen), linjen under titlen
+// og actions (knapper til højre).
 defineProps({
   title: { type: String, required: true },
 });
@@ -42,8 +43,8 @@ h1 {
   color: var(--on-accent-muted);
 }
 
-/* Brødkrummerne er hvide på den blå baggrund. Reglerne nævner BreadCrumbs' egen .crumbs, så de vejer
-   tungere end BreadCrumbs' blå farver, uanset hvilken CSS-fil browseren indlæser sidst. */
+/* Brødkrummerne er hvide på den blå baggrund. Reglerne er skrevet mere præcist end i BreadCrumbs,
+   så de altid vinder over BreadCrumbs' blå farver. */
 .crumbs {
   margin-bottom: var(--space-2);
 }

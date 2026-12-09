@@ -1,12 +1,12 @@
-import crypto from 'node:crypto';
-
-// Krypterer følsomme felter, før de gemmes i databasen: to-faktor-hemmeligheder og senere nøglekoder.
+// Krypterer følsomme felter, før de gemmes i databasen: to-faktor-hemmeligheder, nøglekoder og stedet, hvor nøglen ligger.
 // AES-256-GCM giver både hemmeligholdelse og integritet: en ændret værdi kan ikke dekrypteres.
 // Gemt format: base64(iv).base64(authTag).base64(ciphertext)
+import crypto from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12; // anbefalet længde for GCM
 
+// Giver funktionerne til at kryptere og dekryptere med nøglen fra .env. Serveren stopper, hvis nøglen har forkert længde.
 export function createEncryption(keyHex) {
   if (!/^[0-9a-f]{64}$/i.test(keyHex ?? '')) {
     throw new Error('Krypteringsnøglen skal være 64 hex-tegn (32 bytes).');

@@ -7,7 +7,7 @@
 //   filled     grå flade uden kant, til et lille valgfrit felt, fx noten under "Ikke muligt" (M2b)
 //   hideLabel  labelen læses kun af skærmlæsere, og pladsholderen står i feltet i stedet
 //   hint/error en linje under feltet. En fejl vises med rødt og bliver læst op.
-// Slot "label" bruges, når labelen skal have mere end tekst. Slot "trailing" er en knap inde i feltet.
+// Med "label" kan labelen have mere end tekst. "trailing" er en knap inde i feltet.
 import { ref } from 'vue';
 
 defineProps({
@@ -31,10 +31,10 @@ defineProps({
   error: { type: String, default: '' },
 });
 
-const model = defineModel({ type: [String, Number], default: '' });
-const control = ref(null);
+const model = defineModel({ type: [String, Number], default: '' }); // teksten i feltet (v-model)
+const control = ref(null); // selve feltet
 
-// Siden kan sætte fokus i feltet, fx når kodetrinnet vises.
+// Siden kan sætte markøren i feltet, fx når kodetrinnet vises.
 defineExpose({ focus: () => control.value?.focus() });
 </script>
 

@@ -11,16 +11,16 @@ import CustomerDialog from '../components/organisms/CustomerDialog.vue';
 import CustomerTable from '../components/organisms/CustomerTable.vue';
 import PageBanner from '../components/organisms/PageBanner.vue';
 
-
-const customers = ref([]);
-const total = ref(0);
-const missingCount = ref(0);
+const customers = ref([]); // kunderne, der passer til søgning og filter
+const total = ref(0); // alle kunder, til tallet øverst
+const missingCount = ref(0); // kort, der mangler oplysninger
 const loading = ref(true);
 const error = ref('');
 const search = ref('');
 const filter = ref('Alle');
 const open = ref(null); // { customer } når dialogen er åben. customer = null er en ny kunde.
 
+// Filtrene over listen: Alle, de fire rul og "Mangler oplysninger" med antallet.
 const MISSING = 'Mangler oplysninger';
 const filters = computed(() => {
   const result = ['Alle'];
@@ -33,6 +33,7 @@ const filters = computed(() => {
 let timer = null;
 async function load() {
   error.value = '';
+  // Byg adressen med søgning og filter, fx ?search=ole&roll=4.
   const params = new URLSearchParams();
   if (search.value.trim()) params.set('search', search.value.trim());
   const roll = filter.value.match(/^(\d+)\. rul$/);
@@ -54,6 +55,8 @@ async function load() {
     loading.value = false;
   }
 }
+// Hent listen, når siden åbnes, og igen, når filteret skifter.
+// Ved søgning ventes 250 ms efter sidste tastetryk.
 onMounted(load);
 watch(filter, load);
 watch(search, () => {
@@ -66,6 +69,7 @@ watch(missingCount, (n) => {
   if (filter.value.startsWith(MISSING)) filter.value = `${MISSING} · ${n}`;
 });
 
+// Efter en ændring hentes listen igen. Skal dialogen blive åben, fx efter en ny nøglekode, vises den rettede kunde i den.
 async function saved(options = {}) {
   await load();
   if (options.keepOpen && open.value?.customer) {

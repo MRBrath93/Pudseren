@@ -1,7 +1,7 @@
 <script setup>
-// Molekyle: kortet på Konto-siden med avatar, navn og e-mail. Klik på avataren for at vælge et billede
-// på computeren eller telefonen. Billedet gøres lille i browseren, før det sendes, så det fylder lidt
-// på serveren og ikke koster medarbejderen meget data.
+// Molekyle: kortet på Konto-siden med avatar, navn og e-mail.
+// Klik på avataren for at vælge et billede på computeren eller telefonen.
+// Billedet gøres lille, før det sendes. Så fylder det lidt og bruger ikke meget mobildata.
 import { ref } from 'vue';
 import { PhCamera } from '@phosphor-icons/vue';
 import { api } from '../../api.js';
@@ -11,12 +11,13 @@ import AppAvatar from '../atoms/AppAvatar.vue';
 import AppButton from '../atoms/AppButton.vue';
 
 const auth = useAuth();
-const busy = ref(false);
+const busy = ref(false); // true, mens billedet gemmes
 const error = ref('');
 
+// Et billede er valgt: gør det lille, send det, og vis det med det samme.
 async function choose(event) {
   const file = event.target.files[0];
-  // Nulstil feltet, så det samme billede kan vælges igen.
+  // Tøm feltet, så det samme billede kan vælges igen.
   event.target.value = '';
   if (!file) return;
   busy.value = true;
@@ -26,13 +27,15 @@ async function choose(event) {
     const data = await api.put('/avatar', { image });
     auth.setAvatar(data.avatar);
   } catch (e) {
-    // Fejl fra serveren har en status. Ellers kunne browseren ikke læse filen, fx et billede i HEIC.
+    // Svarer serveren med en fejl, vises dens besked.
+    // Ellers kunne browseren ikke læse billedet, fx et iPhone-billede i formatet HEIC.
     error.value = e.status === undefined ? 'Billedet kunne ikke læses. Vælg et JPEG- eller PNG-billede.' : e.message;
   } finally {
     busy.value = false;
   }
 }
 
+// Fjern billedet. Så vises forbogstaverne igen.
 async function remove() {
   busy.value = true;
   error.value = '';

@@ -18,17 +18,20 @@ const visibleGroups = computed(() => {
   return result;
 });
 
-const open = ref(false);
-const root = ref(null);
+const open = ref(false); // true, mens menuen er åben
+const root = ref(null); // selve menuen, så et klik udenfor kan findes
 
+// Et klik uden for menuen lukker den.
 function onDocumentClick(event) {
   if (!root.value?.contains(event.target)) close();
 }
 
+// Escape lukker menuen.
 function onKey(event) {
   if (event.key === 'Escape') close();
 }
 
+// Åbner eller lukker menuen. Mens den er åben, lukker et klik udenfor eller Escape den.
 function toggle() {
   open.value = !open.value;
   if (open.value) {
@@ -39,17 +42,20 @@ function toggle() {
   }
 }
 
+// Lukker menuen.
 function close() {
   open.value = false;
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onKey);
 }
 
+// Et punkt i menuen er valgt.
 function choose(item) {
   close();
   item.action();
 }
 
+// Luk menuen, hvis siden skifter, mens den er åben.
 onBeforeUnmount(close);
 </script>
 

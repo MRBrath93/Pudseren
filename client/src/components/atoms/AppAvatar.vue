@@ -1,6 +1,6 @@
 <script setup>
-// Atom: rund avatar med brugerens profilbillede eller forbogstaver, fx "LJ" for Lars Jensen (Avatar i Figma).
-// Med "to" bliver den et link til brugerens Konto-side.
+// Atom: rund avatar med brugerens billede eller forbogstaver, fx "LJ" for Lars Jensen (Avatar i Figma).
+// Med "to" bliver avataren et link til brugerens Konto-side.
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -10,7 +10,7 @@ const props = defineProps({
   src: { type: String, default: null }, // profilbilledet. Uden billede vises forbogstaverne.
 });
 
-// Højst to forbogstaver: det første og det andet ord i navnet.
+// Højst to forbogstaver: fra det første og det andet ord i navnet.
 const initials = computed(() => {
   let result = '';
   for (const part of props.name.split(' ')) {

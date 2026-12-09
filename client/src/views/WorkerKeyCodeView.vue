@@ -15,15 +15,18 @@ const route = useRoute();
 const router = useRouter();
 const today = useToday();
 
+// Kunden, der står i adressen.
 const id = Number(route.params.id);
 const stop = computed(() => today.stops.value.find((s) => s.id === id) ?? null);
-const code = ref(null);
+const code = ref(null); // nøglekoden og stedet, hvor nøglen ligger, når den er hentet
 const error = ref('');
 
+// Tilbage til kunden. Nøglekoden fjernes fra historikken, så telefonens tilbage-knap ikke viser den igen.
 function back() {
   router.replace(`/dagens-rute/kunde/${id}`);
 }
 
+// Når siden åbnes: har hun ikke bekræftet, sendes hun tilbage. Ellers hentes koden fra serveren.
 onMounted(async () => {
   if (!history.state?.confirmed) return back();
   if (!today.loaded.value) await today.load();

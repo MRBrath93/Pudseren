@@ -1,7 +1,7 @@
 <script setup>
 // Organisme: medarbejderens tre knapper (M2 i Figma), nederst hvor tommelfingeren er.
 // "Pudset" er stor og står alene, så den er let at ramme. "Ikke muligt" er rød, så den ikke trykkes ved en fejl.
-// Slot'en over knapperne bruges til fortryd-beskeden.
+// Over knapperne kan siden sætte fortryd-beskeden ind.
 import { computed } from 'vue';
 import { PhCheck } from '@phosphor-icons/vue';
 import AppButton from '../atoms/AppButton.vue';
@@ -11,6 +11,7 @@ const props = defineProps({
   outside: { type: Boolean, default: true }, // kunden skal have pudset ude
   inside: { type: Boolean, default: false }, // kunden skal have pudset inde
 });
+// De tre knapper: done er Pudset, not-home er Ikke hjemme, og not-possible er Ikke muligt.
 const emit = defineEmits(['done', 'not-home', 'not-possible']);
 
 // ════════ Den midterste knap ════════

@@ -12,6 +12,7 @@ const auth = useAuth();
 const route = useRoute();
 const today = useToday();
 
+// Medarbejderens fornavn til hilsenen.
 const firstName = computed(() => (auth.user.value?.name ?? '').split(' ')[0]);
 
 // Godmorgen før kl. 10, goddag til kl. 18 og godaften efter.
@@ -28,6 +29,7 @@ const title = computed(() => {
   return 'I dag';
 });
 
+// De tre faner i bunden.
 const tabs = [
   { to: '/dagens-rute', label: 'I dag', icon: PhPath },
   { to: '/dagens-rute/uge', label: 'Uge', icon: PhCalendarBlank },

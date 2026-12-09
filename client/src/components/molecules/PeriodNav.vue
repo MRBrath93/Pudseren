@@ -7,6 +7,7 @@ defineProps({
   label: { type: String, required: true },
   unit: { type: String, required: true }, // "måned" eller "uge", til knappernes tekst for skærmlæsere
 });
+// step: -1 for forrige og 1 for næste.
 const emit = defineEmits(['step']);
 </script>
 

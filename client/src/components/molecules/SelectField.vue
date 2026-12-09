@@ -1,13 +1,14 @@
 <script setup>
 // Molekyle: valgliste med label i kanten. Samme udseende som TextField, så felterne står ens side om side,
-// fx Dag og Medarbejder på en arbejdsseddel. Valgmulighederne sendes med som <option> i slot'en.
-// Slot "label" bruges, når labelen skal have mere end tekst, fx "· foreslået".
+// fx Dag og Medarbejder på en arbejdsseddel. Valgmulighederne sættes ind af den side, der bruger feltet.
+// Med "label" kan labelen have mere end tekst, fx "· foreslået".
 defineProps({
   id: { type: String, required: true },
   label: { type: String, default: '' },
   required: { type: Boolean, default: false },
 });
 
+// Det valgte. Siden får besked, når valget skifter (v-model).
 const model = defineModel({ type: [String, Number], default: '' });
 </script>
 

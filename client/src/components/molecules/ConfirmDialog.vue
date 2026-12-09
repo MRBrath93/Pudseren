@@ -1,12 +1,15 @@
 <script setup>
-import AppButton from '../atoms/AppButton.vue';
 // Molekyle: bekræftelse før en handling, der er svær at fortryde, fx "Flyt permanent" (fund 10).
-// Knappen siger, hvad den gør, ikke bare "OK". Indholdet (forklaring og evt. felter) sættes ind i slot'en.
+// Knappen siger, hvad den gør, og ikke bare "OK".
+// Forklaringen og eventuelle felter sættes ind af den side, der bruger dialogen.
+import AppButton from '../atoms/AppButton.vue';
+
 defineProps({
   title: { type: String, required: true },
   confirmLabel: { type: String, required: true },
   disabled: { type: Boolean, default: false },
 });
+// confirm: chefen bekræfter. cancel: chefen fortryder.
 const emit = defineEmits(['confirm', 'cancel']);
 </script>
 

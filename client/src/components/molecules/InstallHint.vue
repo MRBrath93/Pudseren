@@ -5,13 +5,14 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import AppButton from '../atoms/AppButton.vue';
 
-const KEY = 'pudseren-install-hint-lukket';
+const KEY = 'pudseren-install-hint-lukket'; // navnet, beskeden huskes under i browseren
 const show = ref(false);
-const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-let installEvent = null;
-const canInstall = ref(false);
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent); // iPhone får en anden forklaring
+let installEvent = null; // browserens tilbud om at installere appen
+const canInstall = ref(false); // true, når browseren har tilbudt at installere
 
-// localStorage kan være slået fra (fx privat browsing), så fejl ignoreres.
+// Har medarbejderen lukket beskeden før?
+// Browserens lager kan være slået fra, fx i privat browsing. Så ignoreres fejlen.
 function dismissed() {
   try {
     return localStorage.getItem(KEY) === '1';
@@ -20,6 +21,7 @@ function dismissed() {
   }
 }
 
+// Skjuler beskeden og husker det i browseren, så den ikke kommer igen.
 function close() {
   show.value = false;
   try {
@@ -29,18 +31,21 @@ function close() {
   }
 }
 
+// På Android og i Chrome tilbyder browseren selv at installere appen. Tilbuddet gemmes, til medarbejderen trykker på knappen.
 function onPrompt(event) {
   event.preventDefault();
   installEvent = event;
   canInstall.value = true;
 }
 
+// Viser browserens egen installér-dialog.
 async function install() {
   installEvent?.prompt();
   await installEvent?.userChoice;
   close();
 }
 
+// Når siden åbnes: vis beskeden, medmindre appen allerede er åbnet fra hjemmeskærmen eller beskeden er lukket.
 onMounted(() => {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   show.value = !standalone && !dismissed();

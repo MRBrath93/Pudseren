@@ -1,4 +1,6 @@
 <script setup>
+// Side: chefen slår to-faktor til, før han kan se kunderne. Han scanner en QR-kode med sin app,
+// skriver den første kode og gemmer sine gendannelseskoder.
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api.js';
@@ -12,11 +14,11 @@ const router = useRouter();
 
 // Trinene: henter QR-kode → skriv første kode → gem gendannelseskoder → færdig.
 const step = ref('loading');
-const qr = ref('');
-const secret = ref('');
+const qr = ref(''); // QR-koden som billede
+const secret = ref(''); // samme hemmelighed som tekst
 const code = ref('');
 const recoveryCodes = ref([]);
-const saved = ref(false);
+const saved = ref(false); // chefen har sat flueben ved, at koderne er gemt
 const error = ref('');
 const busy = ref(false);
 
@@ -27,6 +29,7 @@ const secretGroups = computed(() => {
   return groups.join(' ');
 });
 
+// Når siden åbnes, laver serveren en ny hemmelighed og sender QR-koden.
 onMounted(async () => {
   try {
     const data = await api.post('/auth/2fa/setup');
@@ -34,12 +37,13 @@ onMounted(async () => {
     secret.value = data.secret;
     step.value = 'scan';
   } catch (e) {
-    // 409: to-faktor er allerede slået til.
+    // Fejl 409 betyder, at to-faktor allerede er slået til.
     step.value = e.status === 409 ? 'already' : 'error';
     error.value = e.message;
   }
 });
 
+// Tjekker den første kode fra appen. Passer den, slås to-faktor til, og gendannelseskoderne vises.
 async function enable() {
   error.value = '';
   busy.value = true;
@@ -58,10 +62,12 @@ async function enable() {
   }
 }
 
+// Gemmer gendannelseskoderne som en tekstfil, chefen kan lægge et sikkert sted.
 function downloadCodes() {
   const text = `Pudseren – gendannelseskoder for ${auth.user.value.email}\n` +
     'Hver kode kan bruges én gang, hvis du mister telefonen.\n\n' +
     recoveryCodes.value.join('\n') + '\n';
+  // Et usynligt link, der henter teksten som en fil, klikkes én gang og fjernes igen.
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   link.download = 'pudseren-gendannelseskoder.txt';
@@ -69,6 +75,7 @@ function downloadCodes() {
   URL.revokeObjectURL(link.href);
 }
 
+// Færdig: koderne glemmes i browseren, og chefen sendes videre til sine sider.
 function finish() {
   auth.markTwoFactorEnabled();
   recoveryCodes.value = [];

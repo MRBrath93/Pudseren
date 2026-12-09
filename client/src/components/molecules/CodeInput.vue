@@ -9,25 +9,29 @@ const props = defineProps({
   length: { type: Number, default: 6 },
   label: { type: String, default: 'Kode' },
 });
-const model = defineModel({ type: String, default: '' });
-const inputs = ref([]);
+const model = defineModel({ type: String, default: '' }); // hele koden, fx "482913"
+const inputs = ref([]); // de seks felter
 
+// Siden kan sætte markøren i det første felt, fx når kodetrinnet vises.
 defineExpose({ focus: () => inputs.value[0]?.focus() });
 
+// Skriver cifrene ind i felterne fra det felt, man står i. Bogstaver og mellemrum springes over.
 function setDigits(start, text) {
   const digits = model.value.padEnd(props.length, ' ').split('');
   const clean = text.replace(/\D/g, '');
   for (let i = 0; i < clean.length && start + i < props.length; i++) digits[start + i] = clean[i];
   model.value = digits.join('').trimEnd().replace(/ /g, '');
-  // Fokus på det næste tomme felt, eller det sidste.
+  // Markøren flytter til det næste tomme felt, eller det sidste.
   inputs.value[Math.min(start + clean.length, props.length - 1)]?.focus();
 }
 
+// Et ciffer skrevet i et felt.
 function onInput(index, event) {
   setDigits(index, event.target.value);
   event.target.value = model.value[index] ?? '';
 }
 
+// Sletter man i et tomt felt, slettes cifferet i feltet før, og markøren flytter tilbage.
 function onKeydown(index, event) {
   // Det mest sandsynlige først: et almindeligt ciffer, som onInput tager sig af.
   if (event.key !== 'Backspace' || model.value[index]) return;
@@ -38,6 +42,7 @@ function onKeydown(index, event) {
   }
 }
 
+// Indsæt hele koden på én gang, fx kopieret fra appen.
 function onPaste(index, event) {
   event.preventDefault();
   setDigits(index, event.clipboardData.getData('text'));

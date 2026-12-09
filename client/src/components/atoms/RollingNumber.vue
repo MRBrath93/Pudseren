@@ -18,13 +18,13 @@ const FADE = 150; // ud og ind, når tallet skifter
 
 // Hjulene gemmes fra højre: plads 0 er enerne, plads 1 er tierne osv.
 const wheels = ref([]);
-const settled = ref(false);
+const settled = ref(false); // true i det korte øjeblik, hjulene falder i hak
 const faded = ref(false);   // tallet er fadet ud
 const instant = ref(false); // hjulene skifter uden at rulle
-let timers = [];
-let run = 0; // tæller op ved hver ændring, så frames fra en gammel ændring ikke rammer en ny
+let timers = []; // ventende trin i animationen
+let run = 0; // tæller op ved hver ændring, så en gammel ændring ikke blander sig i en ny
 
-// Kører fn om to frames, så browseren har tegnet det nuværende, før næste skridt.
+// Venter, til browseren har tegnet skærmen to gange, før næste skridt.
 function afterPaint(fn) {
   const id = run;
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -32,7 +32,9 @@ function afterPaint(fn) {
   }));
 }
 
+// Har brugeren slået animationer fra på sin computer, springer tallet direkte på plads.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Lyden af kodelåsen.
 const audio = new Audio(`${import.meta.env.BASE_URL}kodelaas.mp3`);
 audio.preload = 'auto';
 audio.volume = 1;
@@ -45,6 +47,7 @@ function digitsOf(value) {
   return digits;
 }
 
+// Stopper ventende animationer, fx når tallet skifter, før de forrige er færdige.
 function clearTimers() {
   for (const timer of timers) clearTimeout(timer);
   timers = [];
@@ -67,7 +70,7 @@ function rollIn(value) {
   });
 }
 
-// Filter o.l.: det gamle tal fader ud, hjulene springer til det nye, og det fader ind.
+// Når tallet skifter, fx ved et filter: det gamle tal fader ud, hjulene springer til det nye, og det fader ind.
 function fadeTo(value) {
   run++;
   clearTimers();
@@ -86,10 +89,12 @@ function fadeTo(value) {
 
 // Uden intro vises tallet med det samme, uden animation og lyd.
 if (!props.intro) wheels.value = digitsOf(props.value);
+// Med intro ruller tallet op, når det vises. Skifter tallet bagefter, fader det over til det nye.
 onMounted(() => {
   if (props.intro) rollIn(props.value);
 });
 watch(() => props.value, fadeTo);
+// Stop animationen, hvis tallet forsvinder fra siden.
 onBeforeUnmount(clearTimers);
 </script>
 

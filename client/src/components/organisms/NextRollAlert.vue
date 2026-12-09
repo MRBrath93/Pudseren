@@ -14,13 +14,16 @@ const props = defineProps({
   today: { type: String, required: true },
 });
 
+// Det, der mangler, lagt sammen: kunder uden seddel og sedler uden medarbejder og dag.
 const summary = computed(() => problemSummary(props.roll.problems));
 // "starter i morgen" eller "starter 8. december".
 const when = computed(() => `starter ${dayWord(props.roll.from, props.today)}`);
+// Linket til rullets side.
 const rollLink = computed(() => `/rul/${props.roll.roll}?${periodQuery(props.period)}`);
 // Ugeoversigten for rullets første uge.
 const weekFrom = computed(() => mondayOf(props.roll.from));
 
+// Linket til byen, hvor problemet kan rettes, i samme måned.
 function townLink(town) {
   return `/rul/${props.roll.roll}/${encodeURIComponent(town)}?${periodQuery(props.period)}`;
 }

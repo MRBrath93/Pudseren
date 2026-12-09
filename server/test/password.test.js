@@ -1,3 +1,4 @@
+// Tests af adgangskoderne: at de gemmes ulæseligt, og at kun den rigtige adgangskode godkendes.
 import { describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword } from '../src/lib/password.js';
 

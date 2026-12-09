@@ -26,10 +26,12 @@ function cityFor(code) {
   return null;
 }
 
+// Ruterne sættes på /api/postal-codes i app.js. Kun chefen bruger dem, når han opretter eller retter en kunde.
 export function postalCodesRouter() {
   const router = Router();
   router.use(requireRole('chef'));
 
+  // Postbyen for et postnummer, fx 9330 → Dronninglund. 404, hvis postnummeret ikke findes.
   router.get('/:code', (req, res) => {
     const code = z.string().regex(/^\d{4}$/).parse(req.params.code);
     const city = cityFor(code);

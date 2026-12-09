@@ -8,11 +8,13 @@ const props = defineProps({
   seconds: { type: Number, default: 10 },
   floating: { type: Boolean, default: false },
 });
+// undo: der er trykket "Fortryd". expire: tiden er gået, og beskeden forsvinder.
 const emit = defineEmits(['undo', 'expire']);
 
-const left = ref(props.seconds);
+const left = ref(props.seconds); // sekunder tilbage
 let timer = null;
 
+// Tæl ned hvert sekund. Ved 0 forsvinder beskeden.
 onMounted(() => {
   timer = setInterval(() => {
     left.value -= 1;
@@ -23,6 +25,7 @@ onMounted(() => {
   }, 1000);
 });
 
+// Stop nedtællingen, hvis beskeden forsvinder før tid.
 onBeforeUnmount(() => clearInterval(timer));
 </script>
 

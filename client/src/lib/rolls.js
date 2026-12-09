@@ -1,5 +1,6 @@
 // Rullene: chefen kører 1., 2., 3. og 4. rul hver måned. De starter altid den 1., 6., 15. og 24.,
 // og det er de tal, han skriver på papkortet. Serveren sender datoerne med (from og to).
+// De fire rul og den dag i måneden, hvert rul starter.
 export const ROLLS = [1, 2, 3, 4];
 export const START_DAYS = { 1: 1, 2: 6, 3: 15, 4: 24 };
 

@@ -1,3 +1,4 @@
+// Tests af vagten requireRole i middleware/auth.js: login, roller og to-faktor for chefen.
 import { describe, expect, it } from 'vitest';
 import { requireRole } from '../src/middleware/auth.js';
 

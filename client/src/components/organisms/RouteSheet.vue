@@ -16,9 +16,10 @@ const props = defineProps({
   number: { type: Number, required: true }, // sedlens nummer på dagen
   mode: { type: String, default: 'open' }, // summary | open | closed
 });
+// toggle: hun trykker på overskriften for at åbne eller lukke sedlen.
 const emit = defineEmits(['toggle']);
 
-// Tre tal om sedlen, talt i ét gennemløb: ude + inde, nøglekoder og klarede kunder.
+// Tre tal om sedlen: ude + inde, nøglekoder og klarede kunder.
 const counts = computed(() => {
   const result = { both: 0, keys: 0, done: 0 };
   for (const c of props.sheet.customers) {
@@ -28,10 +29,12 @@ const counts = computed(() => {
   }
   return result;
 });
+// Hvert tal for sig: kunder med ude + inde, kunder med nøglekode og klarede kunder.
 const both = computed(() => counts.value.both);
 const keys = computed(() => counts.value.keys);
 const done = computed(() => counts.value.done);
 
+// Linjen under sedlens navn, fx "6 kunder" eller "6 kunder · færdig".
 const subtitle = computed(() => {
   const text = count(props.sheet.customers.length, 'kunde', 'kunder');
   // Det mest sandsynlige først: sedlen er ikke færdig.

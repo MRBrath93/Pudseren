@@ -7,8 +7,9 @@ import { computed } from 'vue';
 import { PhCheck } from '@phosphor-icons/vue';
 import { MONTHS } from '../../lib/months.js';
 
-const model = defineModel({ type: Array, required: true });
+const model = defineModel({ type: Array, required: true }); // de valgte måneder, fx [3, 6, 11]
 
+// Alle tolv måneder er valgt.
 const allMonths = computed(() => model.value.length === 12);
 
 // Er alle valgt, fjerner knappen dem igen, så chefen kan starte forfra.

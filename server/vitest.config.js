@@ -1,3 +1,4 @@
+// Indstillinger til Vitest. setup.js indlæser .env, så testene kan finde testdatabasen.
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({

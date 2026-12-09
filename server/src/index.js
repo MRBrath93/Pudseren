@@ -1,3 +1,4 @@
+// Starter serveren. Indstillingerne læses fra .env (config.js), og selve appen bygges i app.js.
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';

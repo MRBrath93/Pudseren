@@ -7,6 +7,7 @@ defineProps({
   label: { type: String, required: true },
 });
 
+// Den valgte chip. Siden får besked, når valget skifter (v-model).
 const model = defineModel({ type: String, required: true });
 </script>
 

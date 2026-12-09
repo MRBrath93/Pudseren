@@ -11,6 +11,7 @@ import AppLogo from '../atoms/AppLogo.vue';
 const auth = useAuth();
 const router = useRouter();
 
+// Punkterne i menuen.
 const links = [
   { to: '/rul', label: 'Rul', icon: PhClipboardText },
   { to: '/uge', label: 'Uge', icon: PhCalendarBlank },
@@ -21,6 +22,7 @@ const links = [
 const route = useRoute();
 const hasActive = computed(() => links.some((link) => route.path.startsWith(link.to)));
 
+// Logger ud og sender brugeren tilbage til log ind.
 async function logout() {
   await auth.logout();
   router.replace('/login');

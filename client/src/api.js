@@ -1,5 +1,5 @@
-// Lille hjælper til kald mod Express-API'et.
-// Session-cookien sendes automatisk med, fordi klient og API ligger på samme adresse.
+// Hjælper til at spørge serveren (API'et).
+// Browseren sender selv login-cookien med, fordi appen og serveren ligger på samme adresse.
 
 class ApiError extends Error {
   constructor(status, message, data = {}) {
@@ -9,6 +9,7 @@ class ApiError extends Error {
   }
 }
 
+// Spørger serveren og giver svaret tilbage. Går det galt, får man serverens fejlbesked.
 async function request(method, path, body) {
   const options = { method, credentials: 'same-origin', headers: {} };
   if (body !== undefined) {

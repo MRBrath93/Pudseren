@@ -1,3 +1,5 @@
+// Tests af de sikkerhedsoplysninger, serveren sender med hvert svar: den skjuler, at den kører Express,
+// siden kan ikke vises inde i en fremmed side, og HTTPS kræves i produktion.
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';

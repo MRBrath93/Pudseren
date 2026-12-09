@@ -15,14 +15,16 @@ import ApprovePanel from '../components/organisms/ApprovePanel.vue';
 
 const route = useRoute();
 
+// Rul og måned står i adressen, fx /rul/4?year=2026&month=11.
 const period = computed(() => periodFrom(route.query));
 const roll = computed(() => Number(route.params.roll));
-const data = ref(null);
+const data = ref(null); // rullet fra serveren
 const loading = ref(true);
 const error = ref('');
-const approving = ref(false);
-const approveError = ref('');
+const approving = ref(false); // true, mens godkendelsen gemmes
+const approveError = ref(''); // fejlen, hvis godkendelsen blev afvist
 
+// Henter rullet med postnumre, byer og det, der mangler, før det kan godkendes.
 async function load() {
   loading.value = true;
   error.value = '';
@@ -34,13 +36,16 @@ async function load() {
     loading.value = false;
   }
 }
+// Hent rullet, når siden åbnes, og igen, hvis rul eller måned skifter.
 watch([roll, period], load, { immediate: true });
 
+// Brødkrummerne øverst: måned › rul.
 const crumbs = computed(() => [
   { label: monthName(period.value.month)[0].toUpperCase() + monthName(period.value.month).slice(1), to: `/rul?${periodQuery(period.value)}` },
   { label: `${roll.value}. rul` },
 ]);
 
+// Linket til en by i rullet i samme måned.
 function townLink(town) {
   return `/rul/${roll.value}/${encodeURIComponent(town)}?${periodQuery(period.value)}`;
 }
@@ -53,6 +58,7 @@ const towns = computed(() => {
   }
   return result;
 });
+// Kun byernes navne. Panelet "Godkend rul" viser dem, der er klar.
 const townNames = computed(() => {
   const names = [];
   for (const t of towns.value) names.push(t.town);
@@ -61,6 +67,7 @@ const townNames = computed(() => {
 // Ugeoversigten for rullets første uge.
 const weekLink = computed(() => ({ path: '/uge', query: { from: mondayOf(data.value.from) } }));
 
+// Godkender rullet og sender sedlerne til medarbejdernes telefoner. Serveren afviser, hvis noget mangler.
 async function approve() {
   approving.value = true;
   approveError.value = '';

@@ -13,6 +13,7 @@ defineProps({
   sheetName: { type: String, default: '' }, // vises som mærke, når kunden står på en seddel
   menu: { type: Array, default: null }, // grupperne til ⋯-menuen. null = ingen menu
 });
+// toggle: chefen markerer kunden eller fjerner markeringen.
 const emit = defineEmits(['toggle']);
 </script>
 

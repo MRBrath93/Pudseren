@@ -1,3 +1,4 @@
+// Selve serveren: sikkerhed, login og alle API-ruterne samlet ét sted.
 import express from 'express';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
@@ -22,13 +23,15 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
   const PgStore = connectPgSimple(session);
 
   if (config.isProduction) {
-    // Bag Nginx: stol på den første proxy, så Secure-cookies og IP-adresser virker.
+    // Serveren står bag Nginx og skal stole på den for at kende brugerens IP-adresse,
+    // og om forbindelsen er HTTPS. Ellers virker de sikre cookies ikke.
     app.set('trust proxy', 1);
   }
 
-  // Sikkerheds-headers. Fjerner bl.a. X-Powered-By, forhindrer at siden vises i en ramme
-  // på en fremmed side (clickjacking) og begrænser, hvilke scripts browseren må køre (CSP).
-  // HTTPS-tvang (HSTS) slås kun til i produktion, så localhost virker over http.
+  // Ekstra sikkerhed i hvert svar (helmet): Serveren skjuler, at den kører Express,
+  // siden kan ikke vises inde i en fremmed side (clickjacking),
+  // og browseren må kun køre appens egne scripts (CSP).
+  // HTTPS kræves kun i produktion, så udviklingen kan køre på localhost.
   app.use(
     helmet({
       strictTransportSecurity: config.isProduction,
@@ -81,7 +84,8 @@ export function createApp({ pool, config, loginLimit, codeLimit, pruneSessions =
     res.status(404).json({ error: 'Findes ikke.' });
   });
 
-  // Fejl: valideringsfejl bliver til 400, alt andet til en generel 500 uden tekniske detaljer.
+  // Fejl: Forkerte oplysninger giver svaret 400 med de felter, der er forkerte.
+  // Andre fejl giver en generel besked uden tekniske detaljer. Detaljerne skrives i serverens log.
   app.use((error, req, res, next) => {
     if (error instanceof ZodError) {
       const fields = [];

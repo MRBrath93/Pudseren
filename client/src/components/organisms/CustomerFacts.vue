@@ -1,7 +1,7 @@
 <script setup>
 // Organisme: papkortet til at læse (C6 i Figma). Chefen ser kunden uden at kunne komme til at ændre noget.
 // Til venstre det, der står på papkortet. Til højre nøglekoden i en blå boks for sig, fordi den er hemmelig.
-// Selve visningen af koden (og loggen) styres af CustomerDialog. Her sendes kun "show-code".
+// Når chefen trykker "Vis i 20 sek.", giver kortet besked til CustomerDialog, som henter koden.
 import { computed } from 'vue';
 import { PhLock } from '@phosphor-icons/vue';
 import { rollName, rollSpan } from '../../lib/rolls.js';
@@ -12,6 +12,7 @@ const props = defineProps({
   customer: { type: Object, required: true },
   code: { type: Object, default: null }, // { keyCode, keyLocation }, når koden er vist
 });
+// show-code: chefen vil se nøglekoden. hide-code: koden skal skjules igen.
 const emit = defineEmits(['show-code', 'hide-code']);
 
 // "4. rul (24.–31.)": rullets dage i den måned, vi er i nu, som chefen kender dem fra papkortet.

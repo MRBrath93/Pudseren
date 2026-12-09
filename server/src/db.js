@@ -1,3 +1,4 @@
+// Forbindelsen til PostgreSQL. Bruges af serveren, scripts og testene.
 import pg from 'pg';
 
 // PostgreSQL returnerer "date" som tekst (ÅÅÅÅ-MM-DD) i stedet for et Date-objekt,
